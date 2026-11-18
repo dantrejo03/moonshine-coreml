@@ -1,1 +1,7 @@
+.DS_Store
+__pycache__/
 .venv/
+
+# Converted Core ML models: rebuilt by the conversion scripts, too large for git
+*.mlpackage
+*.mlmodelc
