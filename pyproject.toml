@@ -12,3 +12,9 @@ requires-python = ">=3.11"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# tests/pytorch and tests/coreml hold files with the same names (test_encoder.py, ...); importlib mode allows that.
+addopts = "--import-mode=importlib"
+markers = ["integration: joins the pieces into a pipeline and runs many clips (about a minute); skip with -m 'not integration'"]

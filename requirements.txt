@@ -13,6 +13,8 @@ numpy==2.4.6
 soundfile==0.14.0
 # Draws the encoder window sweep graph.
 matplotlib==3.11.2
+# Runs the correctness tests in tests/.
+pytest==9.2.0
 
 # Trusted HTTPS certificates for scripts/download_librispeech.py. Python from python.org on macOS
 # does not use the system certificate store, so plain urllib cannot verify https sites without it.

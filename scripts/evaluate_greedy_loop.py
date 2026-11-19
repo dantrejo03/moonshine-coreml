@@ -1,9 +1,9 @@
-"""Measures the split model's WER on LibriSpeech test-clean, using our own greedy loop in place of generate().
+"""Measures the naive PyTorch pipeline's WER on LibriSpeech test-clean (our greedy loop in place of generate()).
 
 Done when it matches the reference: generate() with window B (4.34% WER on all of test-clean), with
 transcripts in results/window_comparison/before=16_after=4.jsonl (made by compare_window_variants.py).
 The reference WER is recomputed on the same clips, so a partial run is compared like for like.
-If Core ML scores worse later, this run shows the split was not the cause.
+tests/pytorch/test_pipeline.py checks the same thing pass/fail on fewer clips; this run measures and logs it.
 
 Run from the top of the repo: .venv/bin/python scripts/evaluate_greedy_loop.py
 Uses every 10th clip by default (262 of 2620, a few minutes): the naive decoder recomputes every token
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from moonshine_coreml.evaluation import evaluate_transcriber
 from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
-from moonshine_coreml.split_model import load_split_moonshine, transcribe_with_greedy_loop
+from moonshine_coreml.pytorch.pipeline import load_naive_pytorch_pipeline, transcribe_with_greedy_loop
 
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results"
 REFERENCE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / "before=16_after=4.jsonl"
@@ -38,12 +38,12 @@ def main() -> None:
     reference_results = load_results_by_utterance_id(REFERENCE_RESULTS_PATH)
 
     utterances = load_librispeech_test_clean_utterances()[:: arguments.utterance_step]
-    encoder_wrapper, decoder_wrapper, tokenizer = load_split_moonshine()
+    naive_encoder, naive_decoder, tokenizer = load_naive_pytorch_pipeline()
     result = evaluate_transcriber(
-        lambda audio_samples: transcribe_with_greedy_loop(encoder_wrapper, decoder_wrapper, tokenizer, audio_samples),
+        lambda audio_samples: transcribe_with_greedy_loop(naive_encoder, naive_decoder, tokenizer, audio_samples),
         utterances,
         GREEDY_LOOP_RESULTS_PATH,
-        progress_label="greedy loop",
+        progress_label="naive pipeline",
     )
 
     greedy_loop_results = load_results_by_utterance_id(GREEDY_LOOP_RESULTS_PATH)

@@ -50,6 +50,15 @@ def load_librispeech_test_clean_utterances() -> list[LibriSpeechUtterance]:
     return utterances
 
 
+def select_utterances_spread_by_length(
+    utterances: list[LibriSpeechUtterance], count: int
+) -> list[LibriSpeechUtterance]:
+    """count utterances evenly spaced from the shortest to the longest, both included."""
+    utterances_by_length = sorted(utterances, key=lambda utterance: soundfile.info(utterance.audio_path).frames)
+    spacing = (len(utterances_by_length) - 1) / (count - 1)
+    return [utterances_by_length[round(position * spacing)] for position in range(count)]
+
+
 def load_audio_samples(audio_path: Path) -> numpy.ndarray:
     audio_samples, sample_rate = soundfile.read(audio_path, dtype="float32")
     if sample_rate != SAMPLE_RATE:
