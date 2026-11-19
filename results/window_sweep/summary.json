@@ -1,0 +1,272 @@
+{
+  "before=4_after=0_every5": {
+    "frames_before": 4,
+    "frames_after": 0,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 10572,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 98.82220975883342
+  },
+  "before=4_after=1_every5": {
+    "frames_before": 4,
+    "frames_after": 1,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 9864,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 92.20415030846887
+  },
+  "before=4_after=2_every5": {
+    "frames_before": 4,
+    "frames_after": 2,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 10697,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 99.99065245840345
+  },
+  "before=4_after=4_every5": {
+    "frames_before": 4,
+    "frames_after": 4,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 11085,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 103.61749859786876
+  },
+  "before=4_after=8_every5": {
+    "frames_before": 4,
+    "frames_after": 8,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 11867,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 110.92727612637876
+  },
+  "before=4_after=all_every5": {
+    "frames_before": 4,
+    "frames_after": null,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 13271,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 124.05122452794915
+  },
+  "before=8_after=0_every5": {
+    "frames_before": 8,
+    "frames_after": 0,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 8967,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 83.81940549635446
+  },
+  "before=8_after=1_every5": {
+    "frames_before": 8,
+    "frames_after": 1,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 2527,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 23.621237614507386
+  },
+  "before=8_after=2_every5": {
+    "frames_before": 8,
+    "frames_after": 2,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 1411,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 13.189381192746307
+  },
+  "before=8_after=4_every5": {
+    "frames_before": 8,
+    "frames_after": 4,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 947,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 8.852121891942419
+  },
+  "before=8_after=8_every5": {
+    "frames_before": 8,
+    "frames_after": 8,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 1181,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 11.039446625537483
+  },
+  "before=8_after=all_every5": {
+    "frames_before": 8,
+    "frames_after": null,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 12259,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 114.59151243223032
+  },
+  "before=16_after=0_every5": {
+    "frames_before": 16,
+    "frames_after": 0,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 6687,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 62.50701065619742
+  },
+  "before=16_after=1_every5": {
+    "frames_before": 16,
+    "frames_after": 1,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 759,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 7.094784071789119
+  },
+  "before=16_after=2_every5": {
+    "frames_before": 16,
+    "frames_after": 2,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 583,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 5.449616750794541
+  },
+  "before=16_after=4_every5": {
+    "frames_before": 16,
+    "frames_after": 4,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 501,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 4.6831183398766125
+  },
+  "before=16_after=8_every5": {
+    "frames_before": 16,
+    "frames_after": 8,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 499,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 4.6644232566834924
+  },
+  "before=16_after=all_every5": {
+    "frames_before": 16,
+    "frames_after": null,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 8726,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 81.56664797158348
+  },
+  "before=32_after=0_every5": {
+    "frames_before": 32,
+    "frames_after": 0,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 9707,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 90.73658627780894
+  },
+  "before=32_after=1_every5": {
+    "frames_before": 32,
+    "frames_after": 1,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 2460,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 22.994952327537856
+  },
+  "before=32_after=2_every5": {
+    "frames_before": 32,
+    "frames_after": 2,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 1528,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 14.28304355954384
+  },
+  "before=32_after=4_every5": {
+    "frames_before": 32,
+    "frames_after": 4,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 767,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 7.1695644045616005
+  },
+  "before=32_after=8_every5": {
+    "frames_before": 32,
+    "frames_after": 8,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 719,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 6.720882407926715
+  },
+  "before=32_after=all_every5": {
+    "frames_before": 32,
+    "frames_after": null,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 11897,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 111.20770237427557
+  },
+  "before=all_after=0_every5": {
+    "frames_before": null,
+    "frames_after": 0,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 12061,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 112.74069919611142
+  },
+  "before=all_after=1_every5": {
+    "frames_before": null,
+    "frames_after": 1,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 12103,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 113.13329594316694
+  },
+  "before=all_after=2_every5": {
+    "frames_before": null,
+    "frames_after": 2,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 12169,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 113.75023368853991
+  },
+  "before=all_after=4_every5": {
+    "frames_before": null,
+    "frames_after": 4,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 11556,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 108.02019068984858
+  },
+  "before=all_after=8_every5": {
+    "frames_before": null,
+    "frames_after": 8,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 11635,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 108.75864647597682
+  },
+  "before=all_after=all_every5": {
+    "frames_before": null,
+    "frames_after": null,
+    "utterance_step": 5,
+    "utterance_count": 524,
+    "word_error_count": 15694,
+    "reference_word_count": 10698,
+    "word_error_rate_percent": 146.70031781641427
+  }
+}
