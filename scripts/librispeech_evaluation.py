@@ -1,6 +1,6 @@
 """Measures Moonshine's word error rate (WER) on LibriSpeech test-clean with a chosen encoder attention window.
 
-Shared by compare_window_variants.py and sweep_encoder_windows.py.
+Shared by compare_window_variants.py, sweep_encoder_windows.py and evaluate_greedy_loop.py.
 
 An encoder window says which neighbouring 20 ms steps each step may attend to: frames_before steps of the
 past and frames_after steps of the future. frames_after only applies to the layers that were trained with
@@ -9,6 +9,7 @@ lookahead (0, 1, 4 and 5); the other layers stay past-only, keeping the model's 
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -60,6 +61,13 @@ def load_librispeech_test_clean_utterances() -> list[LibriSpeechUtterance]:
     return utterances
 
 
+def load_audio_samples(audio_path: Path) -> numpy.ndarray:
+    audio_samples, sample_rate = soundfile.read(audio_path, dtype="float32")
+    if sample_rate != SAMPLE_RATE:
+        raise ValueError(f"{audio_path} is {sample_rate} Hz, expected {SAMPLE_RATE}")
+    return audio_samples
+
+
 def load_model_and_tokenizer() -> tuple[MoonshineStreamingForConditionalGeneration, AutoTokenizer]:
     # sdpa is named explicitly: attention backends handle the window differently (flash-attention ignores it).
     model = MoonshineStreamingForConditionalGeneration.from_pretrained(
@@ -93,9 +101,13 @@ def set_encoder_window(
     ]
 
 
-def transcribe(
-    model: MoonshineStreamingForConditionalGeneration, tokenizer: AutoTokenizer, audio_samples: numpy.ndarray
-) -> str:
+def max_token_count_for_audio(sample_count: int) -> int:
+    """The transcript length cap, counted the way generate()'s max_length counts it: start token included."""
+    return int(sample_count / SAMPLE_RATE * MAX_TOKENS_PER_SECOND_OF_AUDIO)
+
+
+def prepare_hugging_face_inputs(audio_samples: numpy.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
+    """Pads to a whole number of frames and builds the mask saying which samples are real."""
     sample_count = len(audio_samples)
     padded_sample_count = -(-sample_count // SAMPLES_PER_FRAME) * SAMPLES_PER_FRAME
     input_values = torch.zeros(1, padded_sample_count)
@@ -103,7 +115,14 @@ def transcribe(
     # Always passed: without it the HF encoder skips the window entirely and attends to everything.
     attention_mask = torch.zeros(1, padded_sample_count, dtype=torch.long)
     attention_mask[0, :sample_count] = 1
-    max_length = int(sample_count / SAMPLE_RATE * MAX_TOKENS_PER_SECOND_OF_AUDIO)
+    return input_values, attention_mask
+
+
+def transcribe(
+    model: MoonshineStreamingForConditionalGeneration, tokenizer: AutoTokenizer, audio_samples: numpy.ndarray
+) -> str:
+    input_values, attention_mask = prepare_hugging_face_inputs(audio_samples)
+    max_length = max_token_count_for_audio(len(audio_samples))
     with torch.no_grad():
         token_ids = model.generate(input_values, attention_mask=attention_mask, max_length=max_length)
     return tokenizer.decode(token_ids[0], skip_special_tokens=True)
@@ -124,8 +143,7 @@ def count_word_errors(reference_words: list[str], hypothesis_words: list[str]) -
 
 
 @dataclass(frozen=True)
-class WindowEvaluationResult:
-    window: EncoderWindow
+class TranscriptionEvaluationResult:
     utterance_count: int
     word_error_count: int
     reference_word_count: int
@@ -136,25 +154,21 @@ class WindowEvaluationResult:
         return 100 * self.word_error_count / self.reference_word_count
 
 
-def evaluate_encoder_window(
-    model: MoonshineStreamingForConditionalGeneration,
-    tokenizer: AutoTokenizer,
+def evaluate_transcriber(
+    transcribe_audio: Callable[[numpy.ndarray], str],
     utterances: list[LibriSpeechUtterance],
-    window: EncoderWindow,
     per_utterance_results_path: Path,
-) -> WindowEvaluationResult:
-    """Transcribes every utterance with this window and writes one JSON line per utterance."""
-    set_encoder_window(model, window, lookahead_layer_indices(model))
+    progress_label: str,
+) -> TranscriptionEvaluationResult:
+    """Transcribes every utterance with transcribe_audio and writes one JSON line per utterance."""
     per_utterance_results_path.parent.mkdir(parents=True, exist_ok=True)
     total_word_errors = 0
     total_reference_words = 0
     start_time = time.perf_counter()
     with per_utterance_results_path.open("w") as results_file:
         for utterance_number, utterance in enumerate(utterances, start=1):
-            audio_samples, sample_rate = soundfile.read(utterance.audio_path, dtype="float32")
-            if sample_rate != SAMPLE_RATE:
-                raise ValueError(f"{utterance.audio_path} is {sample_rate} Hz, expected {SAMPLE_RATE}")
-            hypothesis_transcript = transcribe(model, tokenizer, audio_samples)
+            audio_samples = load_audio_samples(utterance.audio_path)
+            hypothesis_transcript = transcribe_audio(audio_samples)
             reference_words = normalize_transcript(utterance.reference_transcript).split()
             hypothesis_words = normalize_transcript(hypothesis_transcript).split()
             word_errors = count_word_errors(reference_words, hypothesis_words)
@@ -168,12 +182,28 @@ def evaluate_encoder_window(
                 "reference_word_count": len(reference_words),
             }) + "\n")
             if utterance_number % 250 == 0:
-                print(f"  {window.label}: {utterance_number}/{len(utterances)}, "
+                print(f"  {progress_label}: {utterance_number}/{len(utterances)}, "
                       f"WER so far {100 * total_word_errors / total_reference_words:.2f}%", flush=True)
-    return WindowEvaluationResult(
-        window=window,
+    return TranscriptionEvaluationResult(
         utterance_count=len(utterances),
         word_error_count=total_word_errors,
         reference_word_count=total_reference_words,
         seconds_taken=time.perf_counter() - start_time,
+    )
+
+
+def evaluate_encoder_window(
+    model: MoonshineStreamingForConditionalGeneration,
+    tokenizer: AutoTokenizer,
+    utterances: list[LibriSpeechUtterance],
+    window: EncoderWindow,
+    per_utterance_results_path: Path,
+) -> TranscriptionEvaluationResult:
+    """Transcribes every utterance with HF's generate() and this window."""
+    set_encoder_window(model, window, lookahead_layer_indices(model))
+    return evaluate_transcriber(
+        lambda audio_samples: transcribe(model, tokenizer, audio_samples),
+        utterances,
+        per_utterance_results_path,
+        progress_label=window.label,
     )
