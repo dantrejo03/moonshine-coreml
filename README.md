@@ -6,7 +6,7 @@ recognition to Core ML, to run on Apple Watch (watchOS 11+, Series 9 and later, 
 The approach is naive first: convert the simplest correct version, measure the Core ML models to see
 where the time goes, and add each optimization only when a measurement shows the need for it. Every
 version goes through the same loop: build in PyTorch, unit and integration tests, convert, the same tests
-against Core ML, then performance measurements. The full process is in [CLAUDE.md](CLAUDE.md).
+against Core ML, then performance measurements.
 
 ## Setup
 
