@@ -27,6 +27,11 @@ MODEL_FILE_NAMES = [
     "tokenizer_config.json",
 ]
 
+# From the model's generation_config.json (decoder_start_token_id, eos_token_id), as fixed numbers so the Swift
+# loop can use the same ones. tests/pytorch/test_decoder.py checks them against the config.
+START_OF_TRANSCRIPT_TOKEN_ID = 1
+END_OF_TRANSCRIPT_TOKEN_ID = 2
+
 SAMPLE_RATE = 16000
 SAMPLES_PER_FRAME = 80  # 5 ms; the model splits audio into frames of this size, so input length must be a multiple
 # From the model card: caps the transcript at 6.5 tokens per second of audio to stop runaway repetition.

@@ -1,6 +1,0 @@
-  greedy loop: 250/262, WER so far 4.87%
-
-262 utterances (every 10th)
-  Reference (generate(), window B) WER 5.07%  (280 errors / 5521 words)
-  Greedy loop                      WER 5.07%  (280 errors / 5521 words, 228 s)
-  Transcripts differ from the reference on 0 of 262 utterances

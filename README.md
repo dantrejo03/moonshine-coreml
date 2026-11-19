@@ -1,49 +1,73 @@
 # moonshine-coreml
 
-Converting [Moonshine Streaming Tiny](https://huggingface.co/UsefulSensors/moonshine-streaming-tiny) speech
-recognition to Core ML, to run on Apple Watch (watchOS 11+, Series 9 and later, Neural Engine).
+Running [Moonshine Streaming Tiny](https://huggingface.co/UsefulSensors/moonshine-streaming-tiny) speech
+recognition efficiently on Apple Watch: watchOS 11+, Series 9 and later, on the Neural Engine.
 
-The approach is naive first: convert the simplest correct version, measure the Core ML models to see
-where the time goes, and add each optimization only when a measurement shows the need for it. Every
-version goes through the same loop: build in PyTorch, unit and integration tests, convert, the same tests
-against Core ML, then performance measurements.
+The plan is to build an **Apple-native baseline** first: the model split into an encoder and a decoder, converted
+to Core ML with coremltools, and proven accurate against the original. Optimizations come after, measured on
+the Core ML models themselves, so every measurement is about the environment that ships.
 
-## Setup
+## Stages
+
+| # | Stage | Status | Where |
+| --- | --- | --- | --- |
+| 1 | Encoder and decoder as separate PyTorch modules | done | `src/moonshine_coreml/pytorch/` |
+| 2 | Each module proven against HF on its own | done: 311 tests pass | `tests/pytorch/` |
+| 3 | Convert both to Core ML | done: 4 packages written | `src/moonshine_coreml/coreml/conversion.py`, `scripts/convert_baseline.py` |
+| 4 | Test each Core ML model's accuracy on its own | **next**: approach to be decided | |
+| 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | | |
+| 6 | Measure the baseline (speed, compute units, memory, on the Mac then the watch), then optimize | | |
+
+Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
+reference, and the joined Core ML pipeline gets its own tests in stage 5.
+
+## Setup and commands
 
 Needs macOS and Python 3.11.
 
 ```sh
 ./setup.sh                                         # virtualenv, pinned packages, this package, model weights
 .venv/bin/python scripts/download_librispeech.py   # LibriSpeech test-clean into data/ (about 350 MB)
-.venv/bin/python -m pytest -m "not integration"    # unit tests, about 15 s
-.venv/bin/python -m pytest                         # unit and integration tests, about 1 min
+.venv/bin/python -m pytest                         # stage 2 tests, about 70 s
+.venv/bin/python scripts/convert_baseline.py       # stage 3, writes models/baseline/, about 1 min
 ```
 
 ## Layout
 
 ```
-src/moonshine_coreml/        importable code
-  hugging_face_model.py      pinned model, loading it, HF's generate() reference
+src/moonshine_coreml/        the Python package (Swift will go in apple/ when that stage starts)
+  hugging_face_model.py      the pinned HF model, its generate() reference, token ids
   encoder_window.py          encoder attention window settings, including the reference window B
   librispeech.py             downloading and loading LibriSpeech test-clean
   text_normalization.py      Whisper's normalizer, applied before counting word errors
   evaluation.py              word error rate (WER) for any transcribe function
-  pytorch/                   the pieces we convert: encoder.py, decoder.py, and pipeline.py (the greedy loop)
-tests/pytorch/               unit tests per piece, integration test of the pipeline, against HF
-scripts/                     entry points, run from the top of the repo with .venv/bin/python
-results/                     logs and summaries we keep (per-clip transcripts are regenerated, not committed)
+  pytorch/encoder.py         BaselineEncoder: 35 s of audio + frame mask in, encoder frames out
+  pytorch/decoder.py         BaselineDecoder: tokens so far + encoder frames in, next-token scores out
+  coreml/conversion.py       converts both, with the coremltools op fixes
+tests/pytorch/               stage 2: test_encoder.py and test_decoder.py, each against HF
+scripts/                     entry points; run from the top of the repo with .venv/bin/python
+models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
+results/                     the encoder window study's logs and summaries
 data/                        downloaded test audio (not committed)
 ```
 
-## Progress
+## Settled decisions
 
-Each script's and test's docstring says what it checks and how long it takes.
-
-| Step | Checked by | Result |
-| --- | --- | --- |
-| Pick the reference encoder window | `compare_window_variants.py`, `sweep_encoder_windows.py` | Window B (16 frames before, 4 after): 4.34% WER on test-clean, against 4.49% published |
-| Naive encoder and decoder, in PyTorch | `tests/pytorch/test_encoder.py`, `test_decoder.py` | Frames and logits match HF to float32 rounding; same next token at every step |
-| Naive pipeline (greedy loop in place of `generate()`) | `tests/pytorch/test_pipeline.py`, `scripts/evaluate_greedy_loop.py` | Transcripts identical to the reference on 262/262 clips |
-| Convert the encoder and decoder to Core ML | | |
-| Same unit and integration tests against the Core ML models | | |
-| Measure the Core ML models: step time, compute units, memory | | |
+- **Reference: HF with encoder window B** (16 frames before, 4 after): 4.34% WER on test-clean, against 4.49%
+  published (`scripts/compare_window_variants.py`, `scripts/sweep_encoder_windows.py`, `results/`).
+  Use the sdpa backend and always pass an attention mask, or HF ignores the window entirely.
+- **The encoder takes a fixed 35 s input**, zero-padded: the longest test-clean clip is 34.96 s, and Core ML
+  is simplest with fixed shapes.
+- **The caller computes the encoder frame mask** (`prepare_encoder_inputs`) and passes it to both models.
+  Inside the model, coremltools turned that integer arithmetic into float, and float16 miscounted long clips.
+  The embedder runs without a mask, which changes no real frame: its convolutions are causal.
+- **Masks are built with plain tensor operations**, not HF's mask builders, which use `torch.vmap` and other
+  code that tracing or coremltools can't handle. The tests check each mask is identical to HF's.
+- **coremltools op fixes** (`coreml/conversion.py`): `asinh` (9.0 emits a Core ML op that doesn't exist),
+  `|` on bools (not translated), and SiLU as `(x/2)·(1 + tanh(x/2))` (Core ML's built-in is inaccurate near 0
+  in float16).
+- **float16 ships; float32 is a test instrument.** The Neural Engine only computes in float16. A float32 package
+  on the Mac's CPU shows whether the conversion itself is right, so float16 differences can be read as
+  precision loss.
+- **Pinned together:** coremltools 9.0 with torch 2.7.0 (the newest torch it was tested with), and numpy 2.3.5
+  (coremltools 9.0 calls `int()` on one-element arrays, an error from numpy 2.4).

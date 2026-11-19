@@ -7,7 +7,9 @@ torch==2.7.0
 
 transformers==5.22.2
 huggingface_hub==2.4.0
-numpy==2.4.6
+# coremltools 9.0 calls int() on one-element arrays while converting (for example the decoder's rotary
+# embedding). numpy deprecated that in 1.25 and made it an error in 2.4, so numpy stays below 2.4.
+numpy==2.3.5
 
 # Reads LibriSpeech's .flac audio files.
 soundfile==0.14.0
