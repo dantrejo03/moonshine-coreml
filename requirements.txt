@@ -8,3 +8,12 @@ torch==2.7.0
 transformers==5.22.2
 huggingface_hub==2.4.0
 numpy==2.4.6
+
+# Reads LibriSpeech's .flac audio files.
+soundfile==0.14.0
+# Draws the encoder window sweep graph.
+matplotlib==3.11.2
+
+# Trusted HTTPS certificates for scripts/download_librispeech.py. Python from python.org on macOS
+# does not use the system certificate store, so plain urllib cannot verify https sites without it.
+certifi==2026.10.23

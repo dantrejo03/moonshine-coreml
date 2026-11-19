@@ -1,11 +1,12 @@
-"""Downloads Moonshine Streaming Tiny, pinned to one exact commit, into the Hugging Face cache.
+"""Downloads Moonshine Streaming Tiny and its tokenizer, pinned to one exact commit, into the Hugging Face cache.
 
 Run from the top of the repo: .venv/bin/python scripts/download_model.py
 Safe to re-run: files already in the cache are not downloaded again.
 
-Other scripts load the model with the same pinned values:
+Other scripts load the model and tokenizer with the same pinned values:
     from download_model import HUGGING_FACE_MODEL_ID, HUGGING_FACE_MODEL_REVISION
     MoonshineStreamingForConditionalGeneration.from_pretrained(HUGGING_FACE_MODEL_ID, revision=HUGGING_FACE_MODEL_REVISION)
+    AutoTokenizer.from_pretrained(HUGGING_FACE_MODEL_ID, revision=HUGGING_FACE_MODEL_REVISION)
 """
 
 from pathlib import Path
@@ -18,7 +19,14 @@ HUGGING_FACE_MODEL_ID = "UsefulSensors/moonshine-streaming-tiny"
 HUGGING_FACE_MODEL_REVISION = "f8e9dfd8c562c257c151a907b7b7f2fe8ff8511a"
 
 # Only what from_pretrained reads; the model repo holds other files this project does not use.
-MODEL_FILE_NAMES = ["config.json", "generation_config.json", "model.safetensors"]
+# The tokenizer turns the token IDs the model outputs into text; the model itself never sees text.
+MODEL_FILE_NAMES = [
+    "config.json",
+    "generation_config.json",
+    "model.safetensors",
+    "tokenizer.json",
+    "tokenizer_config.json",
+]
 
 
 def download_model() -> Path:
