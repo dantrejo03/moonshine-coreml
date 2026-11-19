@@ -9,19 +9,27 @@ Test signals, one set for every test:
   - 5 s of silence and of faint noise: unusual input, where numeric problems show up first.
 """
 
+from dataclasses import dataclass
+
 import numpy
 import pytest
+import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
 from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import SAMPLE_RATE, load_model_and_tokenizer
+from moonshine_coreml.hugging_face_model import (
+    SAMPLE_RATE,
+    load_model_and_tokenizer,
+    max_token_count_for_audio,
+    prepare_hugging_face_inputs,
+)
 from moonshine_coreml.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,
 )
 from moonshine_coreml.pytorch.decoder import BaselineDecoder
-from moonshine_coreml.pytorch.encoder import BaselineEncoder
+from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, BaselineEncoder
 
 QUIET_SIGNAL_SECONDS = 5
 # Faint noise levels, as standard deviations of the samples. Speech in test-clean peaks around 0.1 to 1.
@@ -73,3 +81,36 @@ def test_audio_samples(request) -> numpy.ndarray:
     if request.param in QUIET_SIGNALS:
         return QUIET_SIGNALS[request.param]
     return load_audio_samples(TEST_UTTERANCES_BY_ID[request.param].audio_path)
+
+
+@dataclass(frozen=True)
+class GenerateReference:
+    """What HF produced for one signal: its encoder frames as the decoder's input, and generate()'s choices."""
+
+    encoder_frames: torch.Tensor  # [1, ENCODER_FRAME_COUNT, 320], HF's real frames then zeros
+    encoder_frame_mask: torch.Tensor  # int32 [1, ENCODER_FRAME_COUNT]
+    token_ids: torch.Tensor  # int32 [1, token count], the start token then generate()'s picks
+    logits_per_step: tuple[torch.Tensor, ...]  # step i: scores after the first i + 1 tokens, [1, vocabulary]
+
+
+@pytest.fixture(scope="module")
+def generate_reference(reference_model_and_tokenizer, test_audio_samples) -> GenerateReference:
+    model, _ = reference_model_and_tokenizer
+    input_values, attention_mask = prepare_hugging_face_inputs(test_audio_samples)
+    with torch.no_grad():
+        hugging_face_frames = model.model.encoder(input_values, attention_mask=attention_mask).last_hidden_state
+        generation = model.generate(
+            input_values,
+            attention_mask=attention_mask,
+            max_length=max_token_count_for_audio(len(test_audio_samples)),
+            output_logits=True,
+            return_dict_in_generate=True,
+        )
+    real_frame_count = hugging_face_frames.shape[1]
+    encoder_frames = torch.zeros(1, ENCODER_FRAME_COUNT, hugging_face_frames.shape[2])
+    encoder_frames[:, :real_frame_count] = hugging_face_frames
+    encoder_frame_mask = torch.zeros(1, ENCODER_FRAME_COUNT, dtype=torch.int32)
+    encoder_frame_mask[:, :real_frame_count] = 1
+    return GenerateReference(
+        encoder_frames, encoder_frame_mask, generation.sequences.to(torch.int32), generation.logits
+    )

@@ -5,18 +5,10 @@ so a failure here can only be the decoder's. Each step it gets the tokens HF's g
 scores are compared with the scores generate() produced at that step using its cache.
 """
 
-from dataclasses import dataclass
-
-import pytest
 import torch
 from transformers.masking_utils import create_bidirectional_mask, create_causal_mask
 
-from moonshine_coreml.hugging_face_model import (
-    END_OF_TRANSCRIPT_TOKEN_ID,
-    START_OF_TRANSCRIPT_TOKEN_ID,
-    max_token_count_for_audio,
-    prepare_hugging_face_inputs,
-)
+from moonshine_coreml.hugging_face_model import END_OF_TRANSCRIPT_TOKEN_ID, START_OF_TRANSCRIPT_TOKEN_ID
 from moonshine_coreml.pytorch.decoder import (
     MAX_DECODER_TOKEN_COUNT,
     build_causal_attention_mask,
@@ -26,39 +18,6 @@ from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT
 
 # float32 rounding gives differences around 5e-5. Logits themselves range over tens.
 MAX_ALLOWED_LOGIT_DIFFERENCE = 1e-3
-
-
-@dataclass(frozen=True)
-class GenerateReference:
-    """What HF produced for one signal: its encoder frames as the decoder's input, and generate()'s choices."""
-
-    encoder_frames: torch.Tensor  # [1, ENCODER_FRAME_COUNT, 320], HF's real frames then zeros
-    encoder_frame_mask: torch.Tensor  # int32 [1, ENCODER_FRAME_COUNT]
-    token_ids: torch.Tensor  # int32 [1, token count], the start token then generate()'s picks
-    logits_per_step: tuple[torch.Tensor, ...]  # step i: scores after the first i + 1 tokens, [1, vocabulary]
-
-
-@pytest.fixture(scope="module")
-def generate_reference(reference_model_and_tokenizer, test_audio_samples) -> GenerateReference:
-    model, _ = reference_model_and_tokenizer
-    input_values, attention_mask = prepare_hugging_face_inputs(test_audio_samples)
-    with torch.no_grad():
-        hugging_face_frames = model.model.encoder(input_values, attention_mask=attention_mask).last_hidden_state
-        generation = model.generate(
-            input_values,
-            attention_mask=attention_mask,
-            max_length=max_token_count_for_audio(len(test_audio_samples)),
-            output_logits=True,
-            return_dict_in_generate=True,
-        )
-    real_frame_count = hugging_face_frames.shape[1]
-    encoder_frames = torch.zeros(1, ENCODER_FRAME_COUNT, hugging_face_frames.shape[2])
-    encoder_frames[:, :real_frame_count] = hugging_face_frames
-    encoder_frame_mask = torch.zeros(1, ENCODER_FRAME_COUNT, dtype=torch.int32)
-    encoder_frame_mask[:, :real_frame_count] = 1
-    return GenerateReference(
-        encoder_frames, encoder_frame_mask, generation.sequences.to(torch.int32), generation.logits
-    )
 
 
 def test_token_ids_match_the_model_config(reference_model_and_tokenizer):
