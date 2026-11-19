@@ -61,8 +61,12 @@ def load_model_and_tokenizer() -> tuple[MoonshineStreamingForConditionalGenerati
         attn_implementation="sdpa",
         dtype=torch.float32,
     ).eval()
-    tokenizer = AutoTokenizer.from_pretrained(HUGGING_FACE_MODEL_ID, revision=HUGGING_FACE_MODEL_REVISION)
-    return model, tokenizer
+    return model, load_tokenizer()
+
+
+def load_tokenizer() -> AutoTokenizer:
+    """Turns token ids into text. Loads on its own for code that runs the Core ML packages without the PyTorch model."""
+    return AutoTokenizer.from_pretrained(HUGGING_FACE_MODEL_ID, revision=HUGGING_FACE_MODEL_REVISION)
 
 
 def max_token_count_for_audio(sample_count: int) -> int:

@@ -12,11 +12,10 @@ Per-utterance transcripts are written to results/window_comparison/<window>.json
 """
 
 import argparse
-import json
 from pathlib import Path
 
 from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
-from moonshine_coreml.evaluation import evaluate_encoder_window
+from moonshine_coreml.evaluation import evaluate_encoder_window, find_differing_transcripts
 from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
 from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
 
@@ -26,15 +25,6 @@ CANDIDATE_WINDOWS = {
     "B (paper)": REFERENCE_ENCODER_WINDOW,
 }
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results" / "window_comparison"
-
-
-def count_utterances_with_different_transcripts(first_results_path: Path, second_results_path: Path) -> int:
-    first_lines = first_results_path.read_text().splitlines()
-    second_lines = second_results_path.read_text().splitlines()
-    return sum(
-        json.loads(first)["hypothesis_transcript"] != json.loads(second)["hypothesis_transcript"]
-        for first, second in zip(first_lines, second_lines, strict=True)
-    )
 
 
 def main() -> None:
@@ -57,7 +47,7 @@ def main() -> None:
     for candidate_name, result in results_by_name.items():
         print(f"  {candidate_name:20} WER {result.word_error_rate_percent:.2f}%  "
               f"({result.word_error_count} errors / {result.reference_word_count} words, {result.seconds_taken:.0f} s)")
-    differing = count_utterances_with_different_transcripts(*results_paths)
+    differing = len(find_differing_transcripts(*results_paths))
     print(f"  Transcripts differ on {differing} of {len(utterances)} utterances")
 
 

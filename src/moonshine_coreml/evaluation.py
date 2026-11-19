@@ -2,6 +2,7 @@
 
     evaluate_transcriber(transcribe_audio, utterances, results_path, progress_label)  # any audio -> text function
     evaluate_encoder_window(model, tokenizer, utterances, window, results_path)       # HF generate() with a window
+    find_differing_transcripts(results_path, reference_results_path)                 # two results files compared
 """
 
 import json
@@ -98,3 +99,32 @@ def evaluate_encoder_window(
         per_utterance_results_path,
         progress_label=window.label,
     )
+
+
+def load_per_utterance_results(per_utterance_results_path: Path) -> dict[str, dict]:
+    """An evaluate_transcriber results file, by utterance id."""
+    with per_utterance_results_path.open() as results_file:
+        return {result["utterance_id"]: result for result in map(json.loads, results_file)}
+
+
+@dataclass(frozen=True)
+class TranscriptDifference:
+    utterance_id: str
+    reference_transcript: str  # LibriSpeech's
+    first_result: dict  # one line of each results file
+    second_result: dict
+
+
+def find_differing_transcripts(first_results_path: Path, second_results_path: Path) -> list[TranscriptDifference]:
+    """Utterances whose transcript differs between two evaluate_transcriber results files, over the utterances in the
+    first. Every one of them must be in the second, which may hold more (a full run, against a quick check)."""
+    first_results = load_per_utterance_results(first_results_path)
+    second_results = load_per_utterance_results(second_results_path)
+    missing_utterance_ids = first_results.keys() - second_results.keys()
+    if missing_utterance_ids:
+        raise KeyError(f"{second_results_path} is missing {len(missing_utterance_ids)} of {first_results_path}'s utterances")
+    return [
+        TranscriptDifference(utterance_id, first_result["reference_transcript"], first_result, second_results[utterance_id])
+        for utterance_id, first_result in first_results.items()
+        if first_result["hypothesis_transcript"] != second_results[utterance_id]["hypothesis_transcript"]
+    ]
