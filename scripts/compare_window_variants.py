@@ -15,17 +15,15 @@ import argparse
 import json
 from pathlib import Path
 
-from librispeech_evaluation import (
-    EncoderWindow,
-    evaluate_encoder_window,
-    load_librispeech_test_clean_utterances,
-    load_model_and_tokenizer,
-)
+from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
+from moonshine_coreml.evaluation import evaluate_encoder_window
+from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
 
 PUBLISHED_TEST_CLEAN_WER_PERCENT = 4.49
 CANDIDATE_WINDOWS = {
     "A (HF as shipped)": EncoderWindow(frames_before=15, frames_after=3),
-    "B (paper)": EncoderWindow(frames_before=16, frames_after=4),
+    "B (paper)": REFERENCE_ENCODER_WINDOW,
 }
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results" / "window_comparison"
 

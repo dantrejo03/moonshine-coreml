@@ -8,10 +8,10 @@ been checked against HF, so the conversion is to blame rather than the split.
   transcribe_with_greedy_loop  what model.generate() does internally, written out. Later rewritten in Swift.
 
 Both wrappers are naive on purpose: no cache, so the decoder recomputes everything on every call.
-Checked by check_split_against_hf.py (pieces vs HF) and evaluate_greedy_loop.py (WER vs the reference).
+Checked by scripts/check_split_against_hf.py (pieces vs HF) and scripts/evaluate_greedy_loop.py (WER vs
+the reference).
 
-Usage from another script in scripts/:
-    from split_moonshine import load_split_moonshine, transcribe_with_greedy_loop
+    from moonshine_coreml.split_model import load_split_moonshine, transcribe_with_greedy_loop
     encoder_wrapper, decoder_wrapper, tokenizer = load_split_moonshine()
     transcribe_with_greedy_loop(encoder_wrapper, decoder_wrapper, tokenizer, audio_samples)
 """
@@ -23,18 +23,13 @@ from transformers import AutoTokenizer, MoonshineStreamingForConditionalGenerati
 from transformers.masking_utils import create_bidirectional_mask
 from transformers.models.moonshine_streaming.modeling_moonshine_streaming import sliding_window_mask_function
 
-from librispeech_evaluation import (
-    SAMPLES_PER_FRAME,
+from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
+from moonshine_coreml.hugging_face_model import (
     SAMPLE_RATE,
-    EncoderWindow,
+    SAMPLES_PER_FRAME,
     load_model_and_tokenizer,
-    lookahead_layer_indices,
     max_token_count_for_audio,
-    set_encoder_window,
 )
-
-# Window B, our reference: 4.34% WER on test-clean (results/window_comparison.log).
-REFERENCE_ENCODER_WINDOW = EncoderWindow(frames_before=16, frames_after=4)
 
 # Core ML is simplest and fastest with fixed input shapes, so the encoder always takes this many samples.
 # Shorter clips are zero-padded and the mask marks which samples are real. 35 s is the shortest whole

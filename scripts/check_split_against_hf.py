@@ -1,4 +1,4 @@
-"""Checks that the split model (split_moonshine.py) computes the same numbers as HF's model.generate().
+"""Checks that the split model (src/moonshine_coreml/split_model.py) computes the same numbers as HF's model.generate().
 
   Encoder: EncoderWrapper's frames vs HF's encoder frames, on the real (non-padding) frames.
            HF gets each clip at its own length; the wrapper gets it padded to the fixed 35 s, so this also
@@ -15,15 +15,14 @@ import argparse
 import soundfile
 import torch
 
-from librispeech_evaluation import (
+from moonshine_coreml.hugging_face_model import (
     SAMPLE_RATE,
-    load_audio_samples,
-    load_librispeech_test_clean_utterances,
     load_model_and_tokenizer,
     max_token_count_for_audio,
     prepare_hugging_face_inputs,
 )
-from split_moonshine import DecoderWrapper, EncoderWrapper, pad_to_fixed_length
+from moonshine_coreml.librispeech import load_audio_samples, load_librispeech_test_clean_utterances
+from moonshine_coreml.split_model import DecoderWrapper, EncoderWrapper, pad_to_fixed_length
 
 # float32 values that differ only by rounding are well below these. A real mismatch (wrong window, mask or
 # position embedding) gives differences of 0.1 or more.

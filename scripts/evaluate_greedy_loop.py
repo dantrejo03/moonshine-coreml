@@ -15,8 +15,9 @@ import argparse
 import json
 from pathlib import Path
 
-from librispeech_evaluation import evaluate_transcriber, load_librispeech_test_clean_utterances
-from split_moonshine import load_split_moonshine, transcribe_with_greedy_loop
+from moonshine_coreml.evaluation import evaluate_transcriber
+from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
+from moonshine_coreml.split_model import load_split_moonshine, transcribe_with_greedy_loop
 
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results"
 REFERENCE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / "before=16_after=4.jsonl"
@@ -54,7 +55,7 @@ def main() -> None:
         for utterance_id, greedy_loop_result in greedy_loop_results.items()
         if greedy_loop_result["hypothesis_transcript"] != reference_results[utterance_id]["hypothesis_transcript"]
     ]
-    print(f"\n{result.utterance_count} utterances (every {arguments.utterance_step}th)")
+    print(f"\n{result.utterance_count} utterances (1 in every {arguments.utterance_step} of test-clean)")
     print(f"  Reference (generate(), window B) WER {100 * reference_word_errors_on_same_clips / result.reference_word_count:.2f}%  "
           f"({reference_word_errors_on_same_clips} errors / {result.reference_word_count} words)")
     print(f"  Greedy loop                      WER {result.word_error_rate_percent:.2f}%  "

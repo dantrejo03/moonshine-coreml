@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "moonshine-coreml"
+version = "0.1.0"
+description = "Converting Moonshine Streaming Tiny speech recognition to Core ML for Apple Watch"
+readme = "README.md"
+requires-python = ">=3.11"
+# No dependencies listed here: exact versions are pinned in requirements.txt and installed by setup.sh.
+
+[tool.setuptools.packages.find]
+where = ["src"]

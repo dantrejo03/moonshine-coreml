@@ -24,16 +24,14 @@ import matplotlib.pyplot as pyplot
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 
-from librispeech_evaluation import (
-    EncoderWindow,
-    evaluate_encoder_window,
-    load_librispeech_test_clean_utterances,
-    load_model_and_tokenizer,
-)
+from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
+from moonshine_coreml.evaluation import evaluate_encoder_window
+from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
 
 FRAMES_BEFORE_VALUES = [4, 8, 16, 32, None]  # None = unlimited
 FRAMES_AFTER_VALUES = [0, 1, 2, 4, 8, None]
-PAPER_TRAINED_WINDOW = EncoderWindow(frames_before=16, frames_after=4)  # outlined on the graph
+PAPER_TRAINED_WINDOW = REFERENCE_ENCODER_WINDOW  # outlined on the graph
 MILLISECONDS_PER_ENCODER_FRAME = 20
 
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results" / "window_sweep"

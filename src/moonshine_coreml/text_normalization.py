@@ -5,8 +5,7 @@ Moonshine's published WER numbers come from. Using the same normalizer keeps our
 It lowercases, removes punctuation, spells out numbers consistently and maps British spellings to American.
 Apply it to both sides: the model's output ("Hello, world.") and the LibriSpeech transcript ("HELLO WORLD").
 
-Usage from another script in scripts/:
-    from text_normalization import normalize_transcript
+    from moonshine_coreml.text_normalization import normalize_transcript
     normalize_transcript("He counselled 2 men.")  # -> "he counseled 2 men"
 """
 
@@ -39,6 +38,7 @@ def normalize_transcript(transcript: str) -> str:
     return load_english_text_normalizer()(transcript)
 
 
+# Shows what the normalizer does: .venv/bin/python -m moonshine_coreml.text_normalization
 if __name__ == "__main__":
     examples = [
         ("Model output", "Stuff it into you, his belly counselled him."),
