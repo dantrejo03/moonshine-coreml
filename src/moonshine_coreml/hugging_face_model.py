@@ -86,11 +86,17 @@ def prepare_hugging_face_inputs(audio_samples: numpy.ndarray) -> tuple[torch.Ten
     return input_values, attention_mask
 
 
-def transcribe_with_generate(
-    model: MoonshineStreamingForConditionalGeneration, tokenizer: AutoTokenizer, audio_samples: numpy.ndarray
-) -> str:
+def generate_token_ids(model: MoonshineStreamingForConditionalGeneration, audio_samples: numpy.ndarray) -> list[int]:
+    """generate()'s token ids for one clip: the start token, then its picks, ending with the end token unless the
+    length cap stopped it first."""
     input_values, attention_mask = prepare_hugging_face_inputs(audio_samples)
     max_length = max_token_count_for_audio(len(audio_samples))
     with torch.no_grad():
         token_ids = model.generate(input_values, attention_mask=attention_mask, max_length=max_length)
-    return tokenizer.decode(token_ids[0], skip_special_tokens=True)
+    return token_ids[0].tolist()
+
+
+def transcribe_with_generate(
+    model: MoonshineStreamingForConditionalGeneration, tokenizer: AutoTokenizer, audio_samples: numpy.ndarray
+) -> str:
+    return tokenizer.decode(generate_token_ids(model, audio_samples), skip_special_tokens=True)

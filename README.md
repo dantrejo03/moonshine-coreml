@@ -16,12 +16,54 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 3 | Convert both to Core ML | done: 4 packages written | `src/moonshine_coreml/coreml/conversion.py`, `scripts/convert_baseline.py` |
 | 4 | Test each Core ML model's accuracy on its own | done: float32 matches to 4e-5; 5 known float16 failures (below) | `tests/coreml/test_encoder.py`, `tests/coreml/test_decoder.py` |
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_baseline.py` |
-| 6 | Measure the baseline (speed, compute units, memory, on the Mac then the watch), then optimize | | |
+| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 (below): 0.9 s to 1.9 s from release to text for clips up to 9.6 s, 15.6 s for 35 s; next steps not chosen yet | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
 so a difference can only come from conversion or precision. Stage 5 tests the joined Core ML pipeline against HF's
 full model only, never against other code we wrote.
+
+### Stage 6 metrics
+
+The use case is push-to-talk: the text appears once the recording ends. The watch benchmark measures, on the 5 test
+clips spread by length (1.3 s to 35 s; 5 to 166 tokens):
+- **Release to text:** audio in memory to final token ids, per clip.
+- **Where the time goes:** the encoder call, every decoder step (to see how a step grows with the tokens before it),
+  and everything else (padding, building Core ML inputs, picking each step's highest score).
+- **Startup:** model load on the first launch after install (includes compiling for the Neural Engine) and on later
+  launches; the first transcription after load compared with later ones.
+- **Memory:** footprint after load and after each clip, peak since launch, and what's left before watchOS stops the app.
+- **Accuracy on the watch:** token ids identical to HF `generate()`, or the first position where they differ.
+- **Run conditions:** 1 warm-up and 5 timed runs per clip (median and range); device, watchOS version, thermal state,
+  Low Power Mode. A run where the app left the foreground is marked invalid and left out of the medians.
+
+Not measured: battery use, and which processor ran each operation (Instruments' Neural Engine track can, if needed).
+
+### Stage 6 baseline on the watch
+
+Apple Watch Series 9 (Watch7,4), watchOS 26.3, 2026-11-20. Medians of 5 timed runs, in ms. Every run was valid,
+thermal state stayed nominal, and runs varied by a few percent. Full log: `results/watch_baseline.log`.
+
+| Clip | Audio | Tokens | Release to text | Encoder | Decoder (steps) | Everything else | Same token ids as HF |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 672-122797-0033 | 1.3 s | 5 | 881 | 665 | 138 (4) | 79 | yes |
+| 8463-294825-0004 | 3.7 s | 13 | 1,209 | 658 | 378 (12) | 171 | yes |
+| 2830-3980-0075 | 5.8 s | 20 | 1,558 | 667 | 628 (19) | 259 | yes |
+| 7729-102255-0028 | 9.6 s | 26 | 1,902 | 666 | 869 (25) | 349 | yes |
+| 4507-16021-0047 | 35.0 s | 169 | 15,603 | 668 | 12,834 (168) | 2,101 | parts at position 165 of 166, the same as on the Mac |
+
+- **Encoder:** about 665 ms for every clip, since it always processes 35 s.
+- **Decoder step:** 23 ms with 1 token. Steps 2 to 5 take 37 to 40 ms and steps 6 to 12 about 30 ms, which is
+  unexplained. After that, each step costs about 0.6 ms more per token before it: about 47 ms at step 40, 72 at 80,
+  96 at 120 and 131 at 168. So the decoder's total grows with roughly the square of the transcript's length.
+- **Everything else:** about 30 ms per transcription plus about 12 ms per decoder step, spent outside the two
+  prediction calls. Not broken down yet.
+- **Model load:** 22.7 s (encoder 14.4 s, decoder 8.3 s) on the second launch after install.
+- **First transcription after load:** 1,090 ms against 881 ms later (encoder 831 against 665).
+- **Memory:** 122 MB after load and 129 MB while transcribing; the peak, 150 MB, came during the load. watchOS reported
+  about 185 MB more available, so the limit is about 315 MB.
+- Core ML printed `Error: Cannot retrieve vector from IRValue format int32` twice during the load. It doesn't appear on
+  the Mac, and every output was correct.
 
 ## Setup and commands
 
@@ -34,12 +76,17 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/convert_baseline.py       # stage 3, writes models/baseline/, about 1 min
 .venv/bin/python -m pytest tests/coreml -s         # stages 4 and 5 tests, about 3.5 min; -s prints the numbers
 .venv/bin/python scripts/evaluate_coreml_baseline.py | tee results/coreml_baseline.log   # stage 5 full run
+.venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
+
+The watch benchmark is the `WristWhisperBenchmark` target in the wrist-whisper repo, which is expected next to this
+one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/` and the clips from
+`data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then rebuild there.
 
 ## Layout
 
 ```
-src/moonshine_coreml/        the Python package (Swift will go in apple/ when that stage starts)
+src/moonshine_coreml/        the Python package (the Swift benchmark is in the wrist-whisper repo)
   hugging_face_model.py      the pinned HF model, its generate() reference, token ids
   encoder_window.py          encoder attention window settings, including the reference window B
   librispeech.py             downloading and loading LibriSpeech test-clean
@@ -56,7 +103,7 @@ tests/coreml/                stages 4 and 5: each package against its PyTorch mo
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
 results/                     logs and summaries: the encoder window study, the Core ML baseline's full run
-data/                        downloaded test audio (not committed)
+data/                        downloaded test audio and the watch benchmark's exported clips (not committed)
 ```
 
 ## Settled decisions
