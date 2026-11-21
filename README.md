@@ -18,6 +18,7 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_pipeline.py` |
 | 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
 | 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | done. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Watch (below): decoder 3% (1.3 s) to 12% (35 s) faster; release to text 0.84 s to 1.50 s for clips up to 9.6 s (baseline 0.81 to 1.55), 11.5 s for 35 s (13.0); step 1 is 30 ms slower, unexplained; 56 MB more memory while transcribing | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log`, `results/watch_cross_attention_cache.log` |
+| 8 | Explain the cross-attention cache's two unexpected costs on the watch, each by a measured cause, then remove what a shippable change can | next. Time: decoder step 1 takes about 31 ms more than the baseline's, once per transcription (the builder's 17 ms is expected: it is the moved work). Memory: about 56 MB more, 21 MB of it right after load and 36 MB during transcription, against a 13.4 MB cache. Both point at how the cache is handed to the decoder, which the self-attention cache will do on every step, so this comes first. The step pattern after step 1 is rechecked afterwards. Not in scope: the encoder's fixed 35 s input, a design question for later | the `WristWhisperBenchmark` target in the wrist-whisper repo |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -95,7 +96,14 @@ baseline wasn't rerun that day, and its encoder medians were within about 2% of 
 
 - **Overall:** the decoder is 3% faster for the 1.3 s clip and up to 12% for 35 s. Release to text is 4% slower for
   1.3 s, 1% to 4% faster up to 9.6 s, and 11.5% faster for 35 s. Far less than the multiply-adds suggested: the
-  projections the cache removes were about 98% of step 1's.
+  projections the cache removes were about 98% of step 1's. Short clips gain little because the one-time costs (the
+  builder's 17 ms and step 1's extra 31 ms, less step 2's 17 ms saved) take a few steps of 5 to 11 ms savings to pay
+  back: counting the builder and decoder only, the cache pipeline is ahead from step 5 to 7. The 1.3 s clip (4 steps)
+  is 13 ms behind on them; the rest of its 33 ms is its encoder, 18 ms slower in this run. A second Release baseline
+  run (launch 6, 2026-11-20, the no-gap pass of an experiment logged outside this repo) took 830, 1,074, 1,401, 1,561
+  and 13,273 ms, so the baseline itself varies 2% to 4% between runs: release to text for clips up to 9.6 s is even
+  within that. Step 1 took about 24 ms in both baseline runs. For the 35 s clip, 1,407 of the 1,525 ms saved come from steps 41 to 168 (the slower growth below);
+  steps 3 to 40 save 132 ms.
 - **Step 1:** about 54 ms against 23 ms on every clip, 30 ms more once per transcription. Unexplained. It is the first
   decoder call to get the builder's keys and values (13.4 MB), so handing them over to the Neural Engine is the first
   suspect.
@@ -107,8 +115,10 @@ baseline wasn't rerun that day, and its encoder medians were within about 2% of 
   unexplained.
 - **Cache builder:** 17 ms, once per transcription.
 - **Memory:** 142 MB after load (baseline 121) and 185 MB while transcribing (baseline 129); the peak, 190 MB, came
-  while transcribing (baseline: 150 MB, during the load). The 56 MB more while transcribing is about 4 times the
-  cache's 13.4 MB; where it goes isn't measured. About 129 MB was left before the limit (baseline 186).
+  while transcribing (baseline: 150 MB, during the load). Of the 56 MB more, 21 MB is there right after load, before
+  any cache exists. The rest appears during the first transcription: the footprint grows 43 MB against the baseline's
+  7 MB, so 36 MB more, about 2.7 times the cache's 13.4 MB. It stays at 185 MB between clips. Where either part goes
+  isn't measured. About 129 MB was left before the limit (baseline 186).
 - **Model load:** 24.1 s on launch 7: encoder 15.8 s, cache builder 0.6 s, decoder 7.7 s (baseline about 22 s).
 - Core ML printed `Error: Cannot retrieve vector from IRValue format int32` once during the load (twice for the
   baseline).
