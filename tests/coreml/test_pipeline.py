@@ -1,4 +1,6 @@
-"""The joined Core ML pipeline against HF's full model: the same token ids as generate(), on every test signal.
+"""Each joined Core ML pipeline against HF's full model: the same token ids as generate(), on every test signal.
+
+Both pipelines: the baseline (stage 5) and the cross-attention cache (stage 7).
 
 The reference is generate() itself, never other code we wrote. Identical token ids is stricter than word error rate:
 two transcripts can have the same number of word errors and still differ, and a mismatch points to the exact step.
@@ -10,26 +12,49 @@ two transcripts can have the same number of word errors and still differ, and a 
 
 import pytest
 
-from moonshine_coreml.coreml.pipeline import CoreMLTranscriber
+from moonshine_coreml.coreml.pipeline import BaselineTranscriber, CrossAttentionCacheTranscriber
 from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
+PIPELINE_NAMES = ["baseline", "cross_attention_cache"]
+
+
+@pytest.fixture(scope="session")
+def transcribers_by_pipeline_and_precision(
+    coreml_encoders_by_precision,
+    coreml_decoders_by_precision,
+    coreml_cross_attention_cache_builders_by_precision,
+    coreml_cross_attention_cached_decoders_by_precision,
+    reference_model_and_tokenizer,
+) -> dict[tuple[str, str], BaselineTranscriber | CrossAttentionCacheTranscriber]:
+    _, tokenizer = reference_model_and_tokenizer
+    transcribers = {}
+    for precision_name in PRECISION_NAMES:
+        transcribers["baseline", precision_name] = BaselineTranscriber(
+            coreml_encoders_by_precision[precision_name], coreml_decoders_by_precision[precision_name], tokenizer
+        )
+        transcribers["cross_attention_cache", precision_name] = CrossAttentionCacheTranscriber(
+            coreml_encoders_by_precision[precision_name],
+            coreml_cross_attention_cache_builders_by_precision[precision_name],
+            coreml_cross_attention_cached_decoders_by_precision[precision_name],
+            tokenizer,
+        )
+    return transcribers
 
 
 @pytest.mark.parametrize("precision_name", PRECISION_NAMES)
+@pytest.mark.parametrize("pipeline_name", PIPELINE_NAMES)
 def test_token_ids_match_generate(
-    coreml_encoders_by_precision,
-    coreml_decoders_by_precision,
+    transcribers_by_pipeline_and_precision,
     reference_model_and_tokenizer,
     generate_reference,
     test_audio_samples,
+    pipeline_name,
     precision_name,
     request,
 ):
     _, tokenizer = reference_model_and_tokenizer
-    transcriber = CoreMLTranscriber(
-        coreml_encoders_by_precision[precision_name], coreml_decoders_by_precision[precision_name], tokenizer
-    )
+    transcriber = transcribers_by_pipeline_and_precision[pipeline_name, precision_name]
     coreml_token_ids = transcriber.transcribe_token_ids(test_audio_samples)
     hugging_face_token_ids = generate_reference.token_ids[0].tolist()
 

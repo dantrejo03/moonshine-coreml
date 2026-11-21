@@ -15,9 +15,9 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 2 | Each module proven against HF on its own | done: 311 tests pass | `tests/pytorch/` |
 | 3 | Convert both to Core ML | done: 4 packages written | `src/moonshine_coreml/coreml/conversion.py`, `scripts/convert_baseline.py` |
 | 4 | Test each Core ML model's accuracy on its own | done: float32 matches to 4e-5; 5 known float16 failures (below) | `tests/coreml/test_encoder.py`, `tests/coreml/test_decoder.py` |
-| 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_baseline.py` |
+| 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_pipeline.py` |
 | 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
-| 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | in progress. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py` |
+| 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | in progress. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Next: the watch | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log` |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -89,7 +89,8 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/convert_baseline.py       # stage 3, writes models/baseline/, about 1 min
 .venv/bin/python scripts/convert_cross_attention_cache.py   # stage 7, writes models/cross_attention_cache/, about 20 s
 .venv/bin/python -m pytest tests/coreml -s         # stages 4, 5 and 7 tests; -s prints the numbers
-.venv/bin/python scripts/evaluate_coreml_baseline.py | tee results/coreml_baseline.log   # stage 5 full run
+.venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline baseline | tee results/coreml_baseline.log   # stage 5 full run
+.venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache | tee results/coreml_cross_attention_cache.log   # stage 7
 .venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
 
@@ -115,7 +116,8 @@ src/moonshine_coreml/        the Python package (the Swift benchmark is in the w
                              CrossAttentionCachedDecoder: tokens so far + those keys and values in, next-token scores out
   coreml/conversion.py       converts every PyTorch module, with the coremltools op fixes
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
-  coreml/pipeline.py         CoreMLTranscriber: both packages joined with generate()'s greedy loop
+  coreml/pipeline.py         BaselineTranscriber and CrossAttentionCacheTranscriber: each pipeline's packages joined
+                             with generate()'s greedy loop
 tests/pytorch/               stages 2 and 7: each PyTorch module against HF
 tests/coreml/                stages 4, 5 and 7: each package against its PyTorch module; the pipeline against HF
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
@@ -123,7 +125,7 @@ models/baseline/             converted packages (not committed): {encoder,decode
 models/cross_attention_cache/
                              stage 7's packages (not committed): {cross_attention_cache_builder,
                              cross_attention_cached_decoder}_{float16,float32}.mlpackage; the encoder is the baseline's
-results/                     logs and summaries: the encoder window study, the Core ML baseline's full run
+results/                     logs and summaries: the encoder window study, each Core ML pipeline's full run, the watch runs
 data/                        downloaded test audio and the watch benchmark's exported clips (not committed)
 ```
 
@@ -162,5 +164,11 @@ data/                        downloaded test audio and the watch benchmark's exp
     differ, 23 differ only in punctuation or capitals. Of the 35 whose words differ, Core ML is better on 12, worse on
     15 and even on 8: 9 more word errors in 53,027. The worst is 4446-2271-0004, where "Do you know" becomes "Dino"
     twice (2 errors become 8).
+  - The stage 7 pipeline (cross-attention cache) at float16 gives `generate()`'s exact tokens on all 61 test signals,
+    the 35 s clip included: its last-token near-tie happens to fall HF's way. On all of test-clean
+    (`results/coreml_cross_attention_cache.log`) it matches HF's text on 2572 of 2620 clips, and differs from the
+    baseline pipeline's text on 34: 13 only in punctuation or capitals; of the 21 whose words differ, the cache is
+    better on 5, worse on 10 and even on 6, 6 more word errors in 53,027. That split is within chance (about 30%):
+    both are float16, and near-ties fall differently through a different graph.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
     only in float16. It's weighed against the cost of handing data between the two, measured on the watch.

@@ -1,52 +1,65 @@
-"""The full run: the Core ML baseline at float16 (CPU + Neural Engine, as it ships) on LibriSpeech test-clean, against
+"""The full run: a Core ML pipeline at float16 (CPU + Neural Engine, as it ships) on LibriSpeech test-clean, against
 HF's full model.
 
 Run from the top of the repo:
-    .venv/bin/python scripts/evaluate_coreml_baseline.py | tee results/coreml_baseline.log   # all 2620 clips
-    .venv/bin/python scripts/evaluate_coreml_baseline.py --utterance-limit 50              # quick check
+    .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline baseline | tee results/coreml_baseline.log
+    .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache \\
+        | tee results/coreml_cross_attention_cache.log
+    .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache --utterance-limit 50  # quick
+
+Pipelines: baseline (stage 5) and cross_attention_cache (stage 7); see src/moonshine_coreml/coreml/pipeline.py.
 
 HF's transcripts come from the window B run of scripts/compare_window_variants.py
 (results/window_comparison/before=16_after=4.jsonl). Prints both word error rates over the same utterances, then every
-utterance whose transcript differs from HF's, with each side's word errors. There is no pass bar: the first run is
-for reading the differences. Per-utterance transcripts are written to results/coreml_baseline/float16.jsonl.
+utterance whose transcript differs from HF's, with each side's word errors. There is no pass bar: the run is for
+reading the differences. Per-utterance transcripts are written to results/coreml_<pipeline>/float16.jsonl.
 """
 
 import argparse
 from pathlib import Path
 
-from moonshine_coreml.coreml.pipeline import CoreMLTranscriber
+from moonshine_coreml.coreml.pipeline import BaselineTranscriber, CrossAttentionCacheTranscriber
 from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW
 from moonshine_coreml.evaluation import evaluate_transcriber, find_differing_transcripts, load_per_utterance_results
 from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
 
 PRECISION_NAME = "float16"
+TRANSCRIBER_CLASS_BY_PIPELINE_NAME = {
+    "baseline": BaselineTranscriber,
+    "cross_attention_cache": CrossAttentionCacheTranscriber,
+}
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results"
 HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
-COREML_RESULTS_PATH = RESULTS_DIRECTORY / "coreml_baseline" / f"{PRECISION_NAME}.jsonl"
 
 
 def main() -> None:
     argument_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    argument_parser.add_argument("--pipeline", required=True, choices=list(TRANSCRIBER_CLASS_BY_PIPELINE_NAME))
     argument_parser.add_argument("--utterance-limit", type=int, help="only use the first N utterances (quick check)")
     arguments = argument_parser.parse_args()
     if not HUGGING_FACE_RESULTS_PATH.exists():
         raise FileNotFoundError(f"{HUGGING_FACE_RESULTS_PATH} is missing; run scripts/compare_window_variants.py first")
 
     utterances = load_librispeech_test_clean_utterances()[: arguments.utterance_limit]
-    transcriber = CoreMLTranscriber.load(PRECISION_NAME)
-    print(f"Evaluating Core ML {PRECISION_NAME} on {len(utterances)} utterances", flush=True)
+    transcriber = TRANSCRIBER_CLASS_BY_PIPELINE_NAME[arguments.pipeline].load(PRECISION_NAME)
+    coreml_label = f"Core ML {arguments.pipeline} {PRECISION_NAME}"
+    coreml_results_path = RESULTS_DIRECTORY / f"coreml_{arguments.pipeline}" / f"{PRECISION_NAME}.jsonl"
+    print(f"Evaluating {coreml_label} on {len(utterances)} utterances", flush=True)
     coreml_result = evaluate_transcriber(
-        transcriber.transcribe, utterances, COREML_RESULTS_PATH, progress_label=f"Core ML {PRECISION_NAME}"
+        transcriber.transcribe, utterances, coreml_results_path, progress_label=coreml_label
     )
 
     hugging_face_results = load_per_utterance_results(HUGGING_FACE_RESULTS_PATH)
     hugging_face_word_error_count = sum(hugging_face_results[u.utterance_id]["word_errors"] for u in utterances)
     reference_word_count = coreml_result.reference_word_count
-    differences = find_differing_transcripts(COREML_RESULTS_PATH, HUGGING_FACE_RESULTS_PATH)
+    differences = find_differing_transcripts(coreml_results_path, HUGGING_FACE_RESULTS_PATH)
+    hugging_face_label = "HF generate(), window B"
+    hugging_face_word_error_rate_percent = 100 * hugging_face_word_error_count / reference_word_count
+    label_width = max(len(coreml_label), len(hugging_face_label))
     print(f"\n{len(utterances)} utterances, {reference_word_count} words")
-    print(f"  HF generate(), window B  WER {100 * hugging_face_word_error_count / reference_word_count:.2f}%  "
+    print(f"  {hugging_face_label:{label_width}}  WER {hugging_face_word_error_rate_percent:.2f}%  "
           f"({hugging_face_word_error_count} errors)")
-    print(f"  Core ML {PRECISION_NAME:16} WER {coreml_result.word_error_rate_percent:.2f}%  "
+    print(f"  {coreml_label:{label_width}}  WER {coreml_result.word_error_rate_percent:.2f}%  "
           f"({coreml_result.word_error_count} errors, {coreml_result.seconds_taken:.0f} s)")
     print(f"  Transcripts differ on {len(differences)} of {len(utterances)} utterances")
     for difference in differences:
