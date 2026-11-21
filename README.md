@@ -17,7 +17,7 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 4 | Test each Core ML model's accuracy on its own | done: float32 matches to 4e-5; 5 known float16 failures (below) | `tests/coreml/test_encoder.py`, `tests/coreml/test_decoder.py` |
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_pipeline.py` |
 | 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
-| 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | in progress. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Next: the watch | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log` |
+| 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | done. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Watch (below): decoder 3% (1.3 s) to 12% (35 s) faster; release to text 0.84 s to 1.50 s for clips up to 9.6 s (baseline 0.81 to 1.55), 11.5 s for 35 s (13.0); step 1 is 30 ms slower, unexplained; 56 MB more memory while transcribing | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log`, `results/watch_cross_attention_cache.log` |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -78,6 +78,41 @@ Full log: `results/watch_baseline.log`.
   unoptimized against 0.1 ms optimized. Its steps 2 and 6 to about 30 were also about 4 ms faster than in Release,
   which is unexplained.
 
+### Stage 7 cross-attention cache on the watch
+
+The same watch and watchOS, Release build, 2026-11-21, measured as in stage 6. Medians of 5 timed runs, in ms; every
+run was valid and thermal state stayed nominal. In brackets, the stage 6 Release baseline from the day before: the
+baseline wasn't rerun that day, and its encoder medians were within about 2% of this run's. Full log:
+`results/watch_cross_attention_cache.log`.
+
+| Clip | Audio | Tokens | Release to text (baseline) | Encoder | Cache builder | Decoder (baseline) | Everything else | Same token ids as HF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 672-122797-0033 | 1.3 s | 5 | 839 (806) | 681 | 17 | 137 (141) | 2 | yes |
+| 8463-294825-0004 | 3.7 s | 13 | 1,063 (1,077) | 673 | 17 | 367 (415) | 4 | yes |
+| 2830-3980-0075 | 5.8 s | 20 | 1,290 (1,350) | 675 | 18 | 594 (669) | 6 | yes |
+| 7729-102255-0028 | 9.6 s | 26 | 1,502 (1,552) | 672 | 17 | 798 (885) | 8 | yes |
+| 4507-16021-0047 | 35.0 s | 169 | 11,490 (12,983) | 673 | 18 | 10,754 (12,282) | 38 | parts at position 165 of 166, as the baseline did on the watch |
+
+- **Overall:** the decoder is 3% faster for the 1.3 s clip and up to 12% for 35 s. Release to text is 4% slower for
+  1.3 s, 1% to 4% faster up to 9.6 s, and 11.5% faster for 35 s. Far less than the multiply-adds suggested: the
+  projections the cache removes were about 98% of step 1's.
+- **Step 1:** about 54 ms against 23 ms on every clip, 30 ms more once per transcription. Unexplained. It is the first
+  decoder call to get the builder's keys and values (13.4 MB), so handing them over to the Neural Engine is the first
+  suspect.
+- **Steps 2 to 40:** step 2 takes about 30 ms against 48. Steps 3 to about 30 are 5 to 11 ms faster, the gap shrinking
+  as tokens grow, until step 40 is equal (45 ms). So on the watch, the removed projections cost roughly 5 to 10 ms of a
+  30 to 37 ms step; most of a short step is something else.
+- **After step 40:** each step costs about 0.51 ms more per earlier token instead of 0.65, so steps 120 to 160 are 16 to
+  23 ms faster. Self-attention is still recomputed for every token, so growth was expected to stay; why it is smaller is
+  unexplained.
+- **Cache builder:** 17 ms, once per transcription.
+- **Memory:** 142 MB after load (baseline 121) and 185 MB while transcribing (baseline 129); the peak, 190 MB, came
+  while transcribing (baseline: 150 MB, during the load). The 56 MB more while transcribing is about 4 times the
+  cache's 13.4 MB; where it goes isn't measured. About 129 MB was left before the limit (baseline 186).
+- **Model load:** 24.1 s on launch 7: encoder 15.8 s, cache builder 0.6 s, decoder 7.7 s (baseline about 22 s).
+- Core ML printed `Error: Cannot retrieve vector from IRValue format int32` once during the load (twice for the
+  baseline).
+
 ## Setup and commands
 
 Needs macOS and Python 3.11.
@@ -95,9 +130,11 @@ Needs macOS and Python 3.11.
 ```
 
 The watch benchmark is the `WristWhisperBenchmark` target in the wrist-whisper repo, which is expected next to this
-one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/` and the clips from
-`data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then rebuild there. Run it in
-Release (Product > Scheme > Edit Scheme > Run); the log's first line says which build ran.
+one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/` and `models/cross_attention_cache/`
+and the clips from `data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then
+rebuild there. Run it in Release (Product > Scheme > Edit Scheme > Run); the log's first line says which build ran. On
+the watch, load one pipeline per launch (baseline or cross-attention cache), so load time and memory are that
+pipeline's alone; relaunch to run the other.
 
 ## Layout
 
