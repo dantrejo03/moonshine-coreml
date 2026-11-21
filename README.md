@@ -16,7 +16,8 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 3 | Convert both to Core ML | done: 4 packages written | `src/moonshine_coreml/coreml/conversion.py`, `scripts/convert_baseline.py` |
 | 4 | Test each Core ML model's accuracy on its own | done: float32 matches to 4e-5; 5 known float16 failures (below) | `tests/coreml/test_encoder.py`, `tests/coreml/test_decoder.py` |
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_baseline.py` |
-| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; next steps not chosen yet | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
+| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
+| 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | in progress. PyTorch done: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py` |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -108,10 +109,13 @@ src/moonshine_coreml/        the Python package (the Swift benchmark is in the w
   comparison.py              cosine similarity per encoder frame or per decoder step
   pytorch/encoder.py         BaselineEncoder: 35 s of audio + frame mask in, encoder frames out
   pytorch/decoder.py         BaselineDecoder: tokens so far + encoder frames in, next-token scores out
+  pytorch/cross_attention_cache.py
+                             CrossAttentionCacheBuilder: encoder frames in, each decoder layer's keys and values out
+                             CrossAttentionCachedDecoder: tokens so far + those keys and values in, next-token scores out
   coreml/conversion.py       converts both, with the coremltools op fixes
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
   coreml/pipeline.py         CoreMLTranscriber: both packages joined with generate()'s greedy loop
-tests/pytorch/               stage 2: test_encoder.py and test_decoder.py, each against HF
+tests/pytorch/               stages 2 and 7: each PyTorch module against HF
 tests/coreml/                stages 4 and 5: each package against its PyTorch module; the pipeline against HF
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage

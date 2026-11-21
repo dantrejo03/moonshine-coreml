@@ -28,6 +28,7 @@ from moonshine_coreml.librispeech import (
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,
 )
+from moonshine_coreml.pytorch.cross_attention_cache import CrossAttentionCacheBuilder, CrossAttentionCachedDecoder
 from moonshine_coreml.pytorch.decoder import BaselineDecoder
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, BaselineEncoder
 
@@ -73,6 +74,18 @@ def baseline_encoder(reference_model_and_tokenizer) -> BaselineEncoder:
 def baseline_decoder(reference_model_and_tokenizer) -> BaselineDecoder:
     model, _ = reference_model_and_tokenizer
     return BaselineDecoder(model).eval()
+
+
+@pytest.fixture(scope="session")
+def cross_attention_cache_builder(reference_model_and_tokenizer) -> CrossAttentionCacheBuilder:
+    model, _ = reference_model_and_tokenizer
+    return CrossAttentionCacheBuilder(model).eval()
+
+
+@pytest.fixture(scope="session")
+def cross_attention_cached_decoder(reference_model_and_tokenizer) -> CrossAttentionCachedDecoder:
+    model, _ = reference_model_and_tokenizer
+    return CrossAttentionCachedDecoder(model).eval()
 
 
 # Session-scoped, so fixtures that run HF on a signal can be cached per signal and shared by several tests.
