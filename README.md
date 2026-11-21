@@ -58,8 +58,9 @@ Full log: `results/watch_baseline.log`.
 | 4507-16021-0047 | 35.0 s | 169 | 12,983 | 660 | 12,282 (168) | 38 | parts at position 165 of 166, the same as on the Mac |
 
 - **Encoder:** about 660 ms for every clip, since it always processes 35 s.
-- **Decoder step:** 23 ms with 1 token and about 48 ms at step 2. Steps 3 to 30 take about 33 to 40 ms, except step 8 at
-  about 30 ms in every clip, which is unexplained. After that, each step costs about 0.6 ms more per token before it:
+- **Decoder step:** 23 ms with 1 token and about 48 ms at step 2. Steps 3 to 30 take about 33 to 40 ms. Step 8 took
+  about 30 ms in every clip of this run, but in only 2 of 4 clips of a second run (the gap experiment's no-gap pass,
+  below), so it isn't a fixed feature of the model. After that, each step costs about 0.6 ms more per token before it:
   about 45 ms at step 40, 69 at 80, 92 at 120 and 121 at 160. So the decoder's total grows with roughly the square of the
   transcript's length.
 - **Everything else:** 2 ms for the 1.3 s clip to 38 ms for the 35 s clip. About 1 ms is before the encoder (2 ms for
@@ -76,8 +77,21 @@ Full log: `results/watch_baseline.log`.
 - **The first measurement was a Debug build by mistake** (`results/watch_baseline_debug_build.log`). Xcode ran the scheme
   in Debug although its file said Release, and the log didn't yet record the build. Everything else was then about
   29 ms plus 12 ms per step, almost all of it our scan for the highest of 32,768 scores: about 12 ms per step
-  unoptimized against 0.1 ms optimized. Its steps 2 and 6 to about 30 were also about 4 ms faster than in Release,
-  which is unexplained.
+  unoptimized against 0.1 ms optimized. Its steps 2 and 6 to about 30 were also about 4 ms faster than in Release.
+- **The gap experiment** (`results/watch_gap_experiment.log`, launch 6) asked why. Every decoder step was followed by a
+  gap, in one full pass over the clips per kind: none; busy, the CPU spinning on the clock for 12 ms, as Debug's slow
+  scan kept it busy; and sleep, `Thread.sleep` for 12 ms (it lasted about 14.5 ms).
+  - For the 35 s clip, steps 6 to 20 averaged 37.5 ms with no gap, 33.5 busy and 47.4 sleeping (Debug: 31.5). Busy got
+    part of Debug's speed-up in steps 6 to 20 but little or none in steps 2 to 5; sleeping made every step from 3 on
+    slower, by about 7 ms at steps 3 to 5 growing to 16 ms at steps 31 to 40 (the 9.6 s clip likewise). Step 1, which
+    follows the encoder rather than a gap, took about 23 to 25 ms in all three.
+  - So the longer the CPU idles between two predictions, the slower the next one. Why isn't observed; the processors
+    dropping to a lower clock while idle would fit. It isn't Core ML finishing work after `prediction()` returns: a
+    sleeping gap would then have helped as much as a busy one.
+  - For measuring, anything run between two steps changes how long the next one takes, so diagnostics stay out of
+    timed runs.
+  - The no-gap pass doubles as a second Release baseline: release to text 830, 1,074, 1,401, 1,561 and 13,273 ms, 2% to
+    4% from the first run.
 
 ### Stage 7 cross-attention cache on the watch
 
@@ -100,7 +114,7 @@ baseline wasn't rerun that day, and its encoder medians were within about 2% of 
   builder's 17 ms and step 1's extra 31 ms, less step 2's 17 ms saved) take a few steps of 5 to 11 ms savings to pay
   back: counting the builder and decoder only, the cache pipeline is ahead from step 5 to 7. The 1.3 s clip (4 steps)
   is 13 ms behind on them; the rest of its 33 ms is its encoder, 18 ms slower in this run. A second Release baseline
-  run (launch 6, 2026-11-20, the no-gap pass of an experiment logged outside this repo) took 830, 1,074, 1,401, 1,561
+  run (the gap experiment's no-gap pass, stage 6 notes above) took 830, 1,074, 1,401, 1,561
   and 13,273 ms, so the baseline itself varies 2% to 4% between runs: release to text for clips up to 9.6 s is even
   within that. Step 1 took about 24 ms in both baseline runs. For the 35 s clip, 1,407 of the 1,525 ms saved come from steps 41 to 168 (the slower growth below);
   steps 3 to 40 save 132 ms.
