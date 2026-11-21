@@ -16,7 +16,7 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 3 | Convert both to Core ML | done: 4 packages written | `src/moonshine_coreml/coreml/conversion.py`, `scripts/convert_baseline.py` |
 | 4 | Test each Core ML model's accuracy on its own | done: float32 matches to 4e-5; 5 known float16 failures (below) | `tests/coreml/test_encoder.py`, `tests/coreml/test_decoder.py` |
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_baseline.py` |
-| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 (below): 0.9 s to 1.9 s from release to text for clips up to 9.6 s, 15.6 s for 35 s; next steps not chosen yet | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
+| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; next steps not chosen yet | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -29,41 +29,53 @@ The use case is push-to-talk: the text appears once the recording ends. The watc
 clips spread by length (1.3 s to 35 s; 5 to 166 tokens):
 - **Release to text:** audio in memory to final token ids, per clip.
 - **Where the time goes:** the encoder call, every decoder step (to see how a step grows with the tokens before it),
-  and everything else (padding, building Core ML inputs, picking each step's highest score).
+  and everything else, split into parts: before the encoder (padding and the mask), between the encoder and the first
+  step, and in each step building the inputs, fetching the logits, the first read of a score, scanning for the highest,
+  closing the logits' memory, and releasing the step's inputs and outputs. What no part covers is logged as left over.
 - **Startup:** model load on the first launch after install (includes compiling for the Neural Engine) and on later
   launches; the first transcription after load compared with later ones.
 - **Memory:** footprint after load and after each clip, peak since launch, and what's left before watchOS stops the app.
 - **Accuracy on the watch:** token ids identical to HF `generate()`, or the first position where they differ.
-- **Run conditions:** 1 warm-up and 5 timed runs per clip (median and range); device, watchOS version, thermal state,
-  Low Power Mode. A run where the app left the foreground is marked invalid and left out of the medians.
+- **Run conditions:** 1 warm-up and 5 timed runs per clip (median and range); build configuration, device, watchOS
+  version, thermal state, Low Power Mode. A run where the app left the foreground is marked invalid and left out of the medians.
 
 Not measured: battery use, and which processor ran each operation (Instruments' Neural Engine track can, if needed).
 
 ### Stage 6 baseline on the watch
 
-Apple Watch Series 9 (Watch7,4), watchOS 26.3, 2026-11-20. Medians of 5 timed runs, in ms. Every run was valid,
-thermal state stayed nominal, and runs varied by a few percent. Full log: `results/watch_baseline.log`.
+Apple Watch Series 9 (Watch7,4), watchOS 26.3, Release build, 2026-11-20. Medians of 5 timed runs, in ms. Every run
+was valid and thermal state stayed nominal. Runs varied by a few percent, except one 5.8 s run 7% above its median.
+Full log: `results/watch_baseline.log`.
 
 | Clip | Audio | Tokens | Release to text | Encoder | Decoder (steps) | Everything else | Same token ids as HF |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 672-122797-0033 | 1.3 s | 5 | 881 | 665 | 138 (4) | 79 | yes |
-| 8463-294825-0004 | 3.7 s | 13 | 1,209 | 658 | 378 (12) | 171 | yes |
-| 2830-3980-0075 | 5.8 s | 20 | 1,558 | 667 | 628 (19) | 259 | yes |
-| 7729-102255-0028 | 9.6 s | 26 | 1,902 | 666 | 869 (25) | 349 | yes |
-| 4507-16021-0047 | 35.0 s | 169 | 15,603 | 668 | 12,834 (168) | 2,101 | parts at position 165 of 166, the same as on the Mac |
+| 672-122797-0033 | 1.3 s | 5 | 806 | 663 | 141 (4) | 2 | yes |
+| 8463-294825-0004 | 3.7 s | 13 | 1,077 | 657 | 415 (12) | 4 | yes |
+| 2830-3980-0075 | 5.8 s | 20 | 1,350 | 675 | 669 (19) | 6 | yes |
+| 7729-102255-0028 | 9.6 s | 26 | 1,552 | 661 | 885 (25) | 7 | yes |
+| 4507-16021-0047 | 35.0 s | 169 | 12,983 | 660 | 12,282 (168) | 38 | parts at position 165 of 166, the same as on the Mac |
 
-- **Encoder:** about 665 ms for every clip, since it always processes 35 s.
-- **Decoder step:** 23 ms with 1 token. Steps 2 to 5 take 37 to 40 ms and steps 6 to 12 about 30 ms, which is
-  unexplained. After that, each step costs about 0.6 ms more per token before it: about 47 ms at step 40, 72 at 80,
-  96 at 120 and 131 at 168. So the decoder's total grows with roughly the square of the transcript's length.
-- **Everything else:** about 30 ms per transcription plus about 12 ms per decoder step, spent outside the two
-  prediction calls. Not broken down yet.
-- **Model load:** 22.7 s (encoder 14.4 s, decoder 8.3 s) on the second launch after install.
-- **First transcription after load:** 1,090 ms against 881 ms later (encoder 831 against 665).
-- **Memory:** 122 MB after load and 129 MB while transcribing; the peak, 150 MB, came during the load. watchOS reported
-  about 185 MB more available, so the limit is about 315 MB.
+- **Encoder:** about 660 ms for every clip, since it always processes 35 s.
+- **Decoder step:** 23 ms with 1 token and about 48 ms at step 2. Steps 3 to 30 take about 33 to 40 ms, except step 8 at
+  about 30 ms in every clip, which is unexplained. After that, each step costs about 0.6 ms more per token before it:
+  about 45 ms at step 40, 69 at 80, 92 at 120 and 121 at 160. So the decoder's total grows with roughly the square of the
+  transcript's length.
+- **Everything else:** 2 ms for the 1.3 s clip to 38 ms for the 35 s clip. About 1 ms is before the encoder (2 ms for
+  35 s), plus about 0.2 ms per decoder step, almost all of it building the inputs (0.1 ms) and scanning for the highest
+  score (0.1 ms). Core ML's own parts outside the two prediction calls (fetching the logits, first reading them,
+  releasing the outputs) take 0.01 ms or less per step, and under 0.02 ms per step is left over.
+- **Model load:** about 22 s on every launch measured: 22.7 s on launch 2 (encoder 14.4 s, decoder 8.3 s), 22.1 s on
+  launch 3, 21.6 s on launch 5.
+- **First transcription after load:** 1,103 ms against 806 ms later (encoder 871 against 663).
+- **Memory:** 121 MB after load and 129 MB while transcribing; the peak, 150 MB, came during the load. watchOS reported
+  about 186 MB more available, so the limit is about 315 MB.
 - Core ML printed `Error: Cannot retrieve vector from IRValue format int32` twice during the load. It doesn't appear on
   the Mac, and every output was correct.
+- **The first measurement was a Debug build by mistake** (`results/watch_baseline_debug_build.log`). Xcode ran the scheme
+  in Debug although its file said Release, and the log didn't yet record the build. Everything else was then about
+  29 ms plus 12 ms per step, almost all of it our scan for the highest of 32,768 scores: about 12 ms per step
+  unoptimized against 0.1 ms optimized. Its steps 2 and 6 to about 30 were also about 4 ms faster than in Release,
+  which is unexplained.
 
 ## Setup and commands
 
@@ -81,7 +93,8 @@ Needs macOS and Python 3.11.
 
 The watch benchmark is the `WristWhisperBenchmark` target in the wrist-whisper repo, which is expected next to this
 one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/` and the clips from
-`data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then rebuild there.
+`data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then rebuild there. Run it in
+Release (Product > Scheme > Edit Scheme > Run); the log's first line says which build ran.
 
 ## Layout
 
