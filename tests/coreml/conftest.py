@@ -8,7 +8,13 @@ signal, and every load of the float16 package compiles it for the Neural Engine 
 import coremltools
 import pytest
 
-from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION, load_decoder, load_encoder
+from moonshine_coreml.coreml.prediction import (
+    COMPUTE_UNITS_BY_PRECISION,
+    load_cross_attention_cache_builder,
+    load_cross_attention_cached_decoder,
+    load_decoder,
+    load_encoder,
+)
 
 
 @pytest.fixture(scope="session")
@@ -19,3 +25,19 @@ def coreml_encoders_by_precision() -> dict[str, coremltools.models.MLModel]:
 @pytest.fixture(scope="session")
 def coreml_decoders_by_precision() -> dict[str, coremltools.models.MLModel]:
     return {precision_name: load_decoder(precision_name) for precision_name in COMPUTE_UNITS_BY_PRECISION}
+
+
+@pytest.fixture(scope="session")
+def coreml_cross_attention_cache_builders_by_precision() -> dict[str, coremltools.models.MLModel]:
+    return {
+        precision_name: load_cross_attention_cache_builder(precision_name)
+        for precision_name in COMPUTE_UNITS_BY_PRECISION
+    }
+
+
+@pytest.fixture(scope="session")
+def coreml_cross_attention_cached_decoders_by_precision() -> dict[str, coremltools.models.MLModel]:
+    return {
+        precision_name: load_cross_attention_cached_decoder(precision_name)
+        for precision_name in COMPUTE_UNITS_BY_PRECISION
+    }
