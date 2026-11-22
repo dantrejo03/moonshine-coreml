@@ -18,7 +18,7 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_pipeline.py` |
 | 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
 | 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | done. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Watch (below): decoder 3% (1.3 s) to 12% (35 s) faster; release to text 0.84 s to 1.50 s for clips up to 9.6 s (baseline 0.81 to 1.55), 11.5 s for 35 s (13.0); step 1 is 30 ms slower, unexplained; 56 MB more memory while transcribing | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log`, `results/watch_cross_attention_cache.log` |
-| 8 | Explain the cross-attention cache's two unexpected costs on the watch, each by a measured cause, then remove what a shippable change can | in progress. Time explained with Instruments (below): step 1's extra time is the CPU preparing the 13.4 MB cache for the Neural Engine, and in both pipelines only step 1 runs on the Neural Engine; later steps run on the CPU. Memory next. The goal as set: time: decoder step 1 takes about 31 ms more than the baseline's, once per transcription (the builder's 17 ms is expected: it is the moved work). Memory: about 56 MB more, 21 MB of it right after load and 36 MB during transcription, against a 13.4 MB cache. Both point at how the cache is handed to the decoder, which the self-attention cache will do on every step, so this comes first. The step pattern after step 1 is rechecked afterwards. Not in scope: the encoder's fixed 35 s input, a design question for later | the `WristWhisperBenchmark` target in the wrist-whisper repo |
+| 8 | Explain the cross-attention cache's two unexpected costs on the watch, each by a measured cause, then remove what a shippable change can | measured (below). Time: step 1's extra time is the CPU preparing the 13.4 MB cache for the Neural Engine, and in both pipelines only step 1 runs on the Neural Engine; later steps run on the CPU. Memory: the extra is about four copies of the cache that Core ML makes in Neural-Engine-readable buffers (IOSurfaces), plus a fresh pair created and freed every step. Both come from handing the cache to the decoder as an input on every call. The goal as set: time: decoder step 1 takes about 31 ms more than the baseline's, once per transcription (the builder's 17 ms is expected: it is the moved work). Memory: about 56 MB more, 21 MB of it right after load and 36 MB during transcription, against a 13.4 MB cache. Both point at how the cache is handed to the decoder, which the self-attention cache will do on every step, so this comes first. The step pattern after step 1 is rechecked afterwards. Not in scope: the encoder's fixed 35 s input, a design question for later | the `WristWhisperBenchmark` target in the wrist-whisper repo |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -164,6 +164,35 @@ enough to find every transcription and step 1. Medians over the timed runs.
   baseline's 2.2 MB float32 encoder frames cost about 1 ms to hand over in step 1 and nothing in later steps. Why the
   cache is copied every step and the frames aren't is not known yet: its data type (float16) and how the builder's
   output arrays are held in memory are the candidates.
+
+### Stage 8: where the extra memory is, from Instruments
+
+One Allocations + VM Tracker trace per pipeline (2026-11-22, `internal/traces/stage8_memory_*`), exported with
+`scripts/export_instruments_trace.py`. Each holds a VM Tracker snapshot taken at the end of the recording, after about 3
+minutes of clips. The two are told apart by the decoder's CPU program (`bnns_program.bnnsir`): 44.84 MiB in the
+baseline and 41.44 MiB with the cache, 3.40 MiB less, exactly the projection weights and position embedding the cache
+moved out of the decoder. Instruments' own data (about 33 MiB) is left out below.
+
+- **Footprint:** dirty plus compressed memory comes to about 138 MiB for the baseline and 188 MiB with the cache, as in
+  the benchmark (129 and 185 MB).
+- **The whole difference is IOSurfaces,** memory the Neural Engine can read directly: 81.2 MiB with the cache against
+  28.4, so +52.8 MiB. Every other kind of memory differs by a few MiB at most. One array of the cache (keys or values)
+  is 6.41 MiB, and the IOSurfaces only the cache pipeline has are copies of it:
+  - 2 × 6.42 MiB, the cache as plain float16, made by Core ML's runtime (`E5RT::IOBufferObject`). These are created
+    and freed on every step; the live pair is the latest.
+  - 2 × 10.27 MiB, the cache with each row of 40 values padded to 64, the Neural Engine's layout, made by
+    `CVPixelBufferBacking::performStandardMemoryLayoutAndCopyIOSurfaceCreate` (the baseline gets the same for its
+    2.14 MiB encoder frames).
+  - 1 × 20.69 MiB from `E5RT::IOBufferObject`, about keys and values together in the padded layout. Compressed by the
+    end, so unused for a while. Whether it is the 21 MB already there after load can't be told from an end-of-run
+    snapshot.
+- **The churn:** over the recording the cache pipeline created and freed about 4,100 IOSurfaces, 17.7 GB in all,
+  against about 1,400 and 0.24 GB for the baseline. That is the ~3 ms per step of creating and freeing buffers in the
+  time trace.
+- **In both pipelines, the largest item is the encoder's attention masks:** six heap blocks of 11.69 MiB
+  (`Espresso::kern_alloc_uninitialized`, made as the encoder first runs), the size of a 1,750 × 1,750 float32 array,
+  plus two more of that size in the encoder's mapped weights. About 93 MiB of the footprint, identified by size; they
+  scale with the fixed 35 s input. A later topic, outside the cache.
 
 ## Setup and commands
 
