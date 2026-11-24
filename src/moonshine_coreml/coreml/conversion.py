@@ -118,6 +118,26 @@ def bitwise_or(context, node):
     context.add(mil_builder.logical_or(x=left, y=right, name=node.name))
 
 
+def convert_module(
+    module: torch.nn.Module,
+    example_inputs: tuple[torch.Tensor, ...],
+    inputs: list[coremltools.TensorType],
+    outputs: list[coremltools.TensorType],
+    precision: coremltools.precision,
+) -> coremltools.models.MLModel:
+    """The same for every module: traces it on the example inputs and converts the trace. The files in coreml/models/
+    call this. The convert_ functions below, for stages 3 to 9, each have their own copy of these steps."""
+    with torch.no_grad():
+        traced_module = torch.jit.trace(module.eval(), example_inputs)
+    return coremltools.convert(
+        traced_module,
+        inputs=inputs,
+        outputs=outputs,
+        compute_precision=precision,
+        minimum_deployment_target=DEPLOYMENT_TARGET,
+    )
+
+
 def convert_encoder(baseline_encoder: BaselineEncoder, precision: coremltools.precision) -> coremltools.models.MLModel:
     example_audio_samples = torch.randn(1, FIXED_AUDIO_SAMPLE_COUNT) * 0.1
     example_encoder_frame_mask = make_example_encoder_frame_mask()
