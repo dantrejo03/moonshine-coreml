@@ -3,6 +3,7 @@
     evaluate_transcriber(transcribe_audio, utterances, results_path, progress_label)  # any audio -> text function
     evaluate_encoder_window(model, tokenizer, utterances, window, results_path)       # HF generate() with a window
     find_differing_transcripts(results_path, reference_results_path)                 # two results files compared
+    evaluate_against_hugging_face(transcribe_audio, utterances, results_path, label)  # both WERs and every difference
 """
 
 import json
@@ -14,10 +15,18 @@ from pathlib import Path
 import numpy
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.encoder_window import EncoderWindow, lookahead_layer_indices, set_encoder_window
+from moonshine_coreml.encoder_window import (
+    REFERENCE_ENCODER_WINDOW,
+    EncoderWindow,
+    lookahead_layer_indices,
+    set_encoder_window,
+)
 from moonshine_coreml.hugging_face_model import transcribe_with_generate
 from moonshine_coreml.librispeech import LibriSpeechUtterance, load_audio_samples
 from moonshine_coreml.text_normalization import normalize_transcript
+
+RESULTS_DIRECTORY = Path(__file__).resolve().parents[2] / "results"
+HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
 
 
 def count_word_errors(reference_words: list[str], hypothesis_words: list[str]) -> int:
@@ -128,3 +137,49 @@ def find_differing_transcripts(first_results_path: Path, second_results_path: Pa
         for utterance_id, first_result in first_results.items()
         if first_result["hypothesis_transcript"] != second_results[utterance_id]["hypothesis_transcript"]
     ]
+
+
+def raise_if_hugging_face_results_are_missing() -> None:
+    if not HUGGING_FACE_RESULTS_PATH.exists():
+        raise FileNotFoundError(f"{HUGGING_FACE_RESULTS_PATH} is missing; run scripts/compare_window_variants.py first")
+
+
+def evaluate_against_hugging_face(
+    transcribe_audio: Callable[[numpy.ndarray], str],
+    utterances: list[LibriSpeechUtterance],
+    per_utterance_results_path: Path,
+    label: str,
+) -> None:
+    """Transcribes every utterance, then prints the word error rate next to HF's over the same utterances and every
+    transcript that differs from HF's."""
+    raise_if_hugging_face_results_are_missing()
+    print(f"Evaluating {label} on {len(utterances)} utterances", flush=True)
+    result = evaluate_transcriber(transcribe_audio, utterances, per_utterance_results_path, progress_label=label)
+    print_comparison_with_hugging_face(result, utterances, per_utterance_results_path, label)
+
+
+def print_comparison_with_hugging_face(
+    coreml_result: TranscriptionEvaluationResult,
+    utterances: list[LibriSpeechUtterance],
+    per_utterance_results_path: Path,
+    coreml_label: str,
+) -> None:
+    hugging_face_results = load_per_utterance_results(HUGGING_FACE_RESULTS_PATH)
+    hugging_face_word_error_count = sum(hugging_face_results[u.utterance_id]["word_errors"] for u in utterances)
+    reference_word_count = coreml_result.reference_word_count
+    differences = find_differing_transcripts(per_utterance_results_path, HUGGING_FACE_RESULTS_PATH)
+    hugging_face_label = "HF generate(), window B"
+    hugging_face_word_error_rate_percent = 100 * hugging_face_word_error_count / reference_word_count
+    label_width = max(len(coreml_label), len(hugging_face_label))
+    print(f"\n{len(utterances)} utterances, {reference_word_count} words")
+    print(f"  {hugging_face_label:{label_width}}  WER {hugging_face_word_error_rate_percent:.2f}%  "
+          f"({hugging_face_word_error_count} errors)")
+    print(f"  {coreml_label:{label_width}}  WER {coreml_result.word_error_rate_percent:.2f}%  "
+          f"({coreml_result.word_error_count} errors, {coreml_result.seconds_taken:.0f} s)")
+    print(f"  Transcripts differ on {len(differences)} of {len(utterances)} utterances")
+    for difference in differences:
+        print(f"\n  {difference.utterance_id}: word errors HF {difference.second_result['word_errors']}, "
+              f"Core ML {difference.first_result['word_errors']}")
+        print(f"    LibriSpeech: {difference.reference_transcript}")
+        print(f"    HF:          {difference.second_result['hypothesis_transcript']}")
+        print(f"    Core ML:     {difference.first_result['hypothesis_transcript']}")

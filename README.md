@@ -310,12 +310,13 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/convert_cross_attention_cache.py   # stage 7, writes models/cross_attention_cache/, about 20 s
 .venv/bin/python scripts/convert_self_attention_cache.py    # stage 9, writes models/self_attention_cache/, about 15 s
 .venv/bin/python scripts/convert_padded_cross_attention.py  # stage 9 with padded rows, writes models/padded_cross_attention/, about 15 s
-.venv/bin/python scripts/convert_model.py --model v1        # V1's packages, writes models/v1/, about 1 min
+.venv/bin/python scripts/models/convert_model.py --model v1   # V1's packages, writes models/v1/, about 1 min
 .venv/bin/python -m pytest tests/coreml -s         # stages 4, 5, 7 and 9 tests, and V1's; -s prints the numbers
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline baseline | tee results/coreml_baseline.log   # stage 5 full run
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache | tee results/coreml_cross_attention_cache.log   # stage 7
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline self_attention_cache | tee results/coreml_self_attention_cache.log   # stage 9
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline padded_cross_attention | tee results/coreml_padded_cross_attention.log   # stage 9, padded rows
+.venv/bin/python scripts/models/evaluate_model.py --model v1 | tee results/coreml_v1.log   # V1
 .venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
 
@@ -361,6 +362,7 @@ tests/pytorch/models/        each version in pytorch/models/ against HF
 tests/coreml/                stages 4, 5, 7 and 9: each package against its PyTorch module; the pipelines against HF
 tests/coreml/models/         each version's packages against its PyTorch modules, and joined against HF
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
+scripts/models/              converting and evaluating one model version, --model v1
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
 models/cross_attention_cache/
                              stage 7's packages (not committed): {cross_attention_cache_builder,
@@ -436,6 +438,9 @@ data/                        downloaded test audio and the watch benchmark's exp
     baseline encoder package's frames bit for bit on all 61 signals, so any difference is the formula's. With it, 18 of
     88,936 non-silent embedder frames missed 0.999 (on 6 clips; the worst of each is near-silence); now none does, the
     worst at 0.99987. Joined, embedder and encoder miss 0.999 on 4 clips instead of 5, not a gain to count on: the worst
-    clip went from 0.99502 to 0.99397. The packages' WER on test-clean hasn't been measured.
+    clip went from 0.99502 to 0.99397.
+    On all of test-clean (`results/coreml_v1.log`): WER 4.36% (2,311 errors; baseline 4.36%, 2,310; HF 4.34%, 2,301). It
+    matches HF's text on 2,566 of 2,620 clips. Against the baseline it differs on 41: 16 only in punctuation or capitals;
+    of the 25 whose words differ, fewer word errors on 8, more on 9, even on 8, 1 more in all. Within chance.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
     only in float16. It's weighed against the cost of handing data between the two, measured on the watch.

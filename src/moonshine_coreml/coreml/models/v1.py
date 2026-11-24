@@ -77,7 +77,7 @@ def convert_encoder(encoder: Encoder_V1, precision: coremltools.precision) -> co
 
 
 def load_v1_package(package_name: str, precision_name: str) -> coremltools.models.MLModel:
-    return load_package(PACKAGES_DIRECTORY, package_name, precision_name, "convert_model.py --model v1")
+    return load_package(PACKAGES_DIRECTORY, package_name, precision_name, "models/convert_model.py --model v1")
 
 
 def predict_normalized_audio_frames(
@@ -127,3 +127,6 @@ class TranscriberV1:
 
     def transcribe(self, audio_samples: numpy.ndarray) -> str:
         return self.tokenizer.decode(self.transcribe_token_ids(audio_samples), skip_special_tokens=True)
+
+
+load_transcriber = TranscriberV1.load

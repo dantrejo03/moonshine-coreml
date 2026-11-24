@@ -1,6 +1,6 @@
 """Converts one model version to Core ML, at float16 (ships) and float32 (test instrument).
 
-    .venv/bin/python scripts/convert_model.py --model v1
+    .venv/bin/python scripts/models/convert_model.py --model v1
 
 Writes models/<version>/<package name>_{float16,float32}.mlpackage. A version's packages are defined in its file in
 src/moonshine_coreml/coreml/models/. The earlier pipelines have their own convert_ scripts.
@@ -10,10 +10,8 @@ import argparse
 import time
 
 from moonshine_coreml.coreml.conversion import PRECISIONS, package_path, package_size_megabytes
-from moonshine_coreml.coreml.models import v1
+from moonshine_coreml.coreml.models import MODEL_VERSIONS
 from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
-
-MODEL_VERSIONS = {"v1": v1}
 
 
 def main() -> None:

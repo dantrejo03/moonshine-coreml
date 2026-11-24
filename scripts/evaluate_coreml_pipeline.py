@@ -22,15 +22,17 @@ reading the differences. Per-utterance transcripts are written to results/coreml
 """
 
 import argparse
-from pathlib import Path
 
 from moonshine_coreml.coreml.pipeline import (
     BaselineTranscriber,
     CrossAttentionCacheTranscriber,
     SelfAttentionCacheTranscriber,
 )
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW
-from moonshine_coreml.evaluation import evaluate_transcriber, find_differing_transcripts, load_per_utterance_results
+from moonshine_coreml.evaluation import (
+    RESULTS_DIRECTORY,
+    evaluate_against_hugging_face,
+    raise_if_hugging_face_results_are_missing,
+)
 from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
 
 PRECISION_NAME = "float16"
@@ -40,8 +42,6 @@ LOAD_TRANSCRIBER_BY_PIPELINE_NAME = {
     "self_attention_cache": SelfAttentionCacheTranscriber.load,
     "padded_cross_attention": SelfAttentionCacheTranscriber.load_with_padded_cross_attention_rows,
 }
-RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results"
-HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
 
 
 def main() -> None:
@@ -49,37 +49,16 @@ def main() -> None:
     argument_parser.add_argument("--pipeline", required=True, choices=list(LOAD_TRANSCRIBER_BY_PIPELINE_NAME))
     argument_parser.add_argument("--utterance-limit", type=int, help="only use the first N utterances (quick check)")
     arguments = argument_parser.parse_args()
-    if not HUGGING_FACE_RESULTS_PATH.exists():
-        raise FileNotFoundError(f"{HUGGING_FACE_RESULTS_PATH} is missing; run scripts/compare_window_variants.py first")
+    raise_if_hugging_face_results_are_missing()
 
     utterances = load_librispeech_test_clean_utterances()[: arguments.utterance_limit]
     transcriber = LOAD_TRANSCRIBER_BY_PIPELINE_NAME[arguments.pipeline](PRECISION_NAME)
-    coreml_label = f"Core ML {arguments.pipeline} {PRECISION_NAME}"
-    coreml_results_path = RESULTS_DIRECTORY / f"coreml_{arguments.pipeline}" / f"{PRECISION_NAME}.jsonl"
-    print(f"Evaluating {coreml_label} on {len(utterances)} utterances", flush=True)
-    coreml_result = evaluate_transcriber(
-        transcriber.transcribe, utterances, coreml_results_path, progress_label=coreml_label
+    evaluate_against_hugging_face(
+        transcriber.transcribe,
+        utterances,
+        RESULTS_DIRECTORY / f"coreml_{arguments.pipeline}" / f"{PRECISION_NAME}.jsonl",
+        label=f"Core ML {arguments.pipeline} {PRECISION_NAME}",
     )
-
-    hugging_face_results = load_per_utterance_results(HUGGING_FACE_RESULTS_PATH)
-    hugging_face_word_error_count = sum(hugging_face_results[u.utterance_id]["word_errors"] for u in utterances)
-    reference_word_count = coreml_result.reference_word_count
-    differences = find_differing_transcripts(coreml_results_path, HUGGING_FACE_RESULTS_PATH)
-    hugging_face_label = "HF generate(), window B"
-    hugging_face_word_error_rate_percent = 100 * hugging_face_word_error_count / reference_word_count
-    label_width = max(len(coreml_label), len(hugging_face_label))
-    print(f"\n{len(utterances)} utterances, {reference_word_count} words")
-    print(f"  {hugging_face_label:{label_width}}  WER {hugging_face_word_error_rate_percent:.2f}%  "
-          f"({hugging_face_word_error_count} errors)")
-    print(f"  {coreml_label:{label_width}}  WER {coreml_result.word_error_rate_percent:.2f}%  "
-          f"({coreml_result.word_error_count} errors, {coreml_result.seconds_taken:.0f} s)")
-    print(f"  Transcripts differ on {len(differences)} of {len(utterances)} utterances")
-    for difference in differences:
-        print(f"\n  {difference.utterance_id}: word errors HF {difference.second_result['word_errors']}, "
-              f"Core ML {difference.first_result['word_errors']}")
-        print(f"    LibriSpeech: {difference.reference_transcript}")
-        print(f"    HF:          {difference.second_result['hypothesis_transcript']}")
-        print(f"    Core ML:     {difference.first_result['hypothesis_transcript']}")
 
 
 if __name__ == "__main__":
