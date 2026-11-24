@@ -5,9 +5,15 @@ Run from the top of the repo:
     .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline baseline | tee results/coreml_baseline.log
     .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache \\
         | tee results/coreml_cross_attention_cache.log
+    .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline self_attention_cache \\
+        | tee results/coreml_self_attention_cache.log
+    .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline padded_cross_attention \\
+        | tee results/coreml_padded_cross_attention.log
     .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache --utterance-limit 50  # quick
 
-Pipelines: baseline (stage 5) and cross_attention_cache (stage 7); see src/moonshine_coreml/coreml/pipeline.py.
+Pipelines: baseline (stage 5), cross_attention_cache (stage 7), self_attention_cache (stage 9), and
+padded_cross_attention (stage 9 with cross-attention cache rows padded from 40 to 64); see
+src/moonshine_coreml/coreml/pipeline.py.
 
 HF's transcripts come from the window B run of scripts/compare_window_variants.py
 (results/window_comparison/before=16_after=4.jsonl). Prints both word error rates over the same utterances, then every
@@ -18,15 +24,21 @@ reading the differences. Per-utterance transcripts are written to results/coreml
 import argparse
 from pathlib import Path
 
-from moonshine_coreml.coreml.pipeline import BaselineTranscriber, CrossAttentionCacheTranscriber
+from moonshine_coreml.coreml.pipeline import (
+    BaselineTranscriber,
+    CrossAttentionCacheTranscriber,
+    SelfAttentionCacheTranscriber,
+)
 from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW
 from moonshine_coreml.evaluation import evaluate_transcriber, find_differing_transcripts, load_per_utterance_results
 from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
 
 PRECISION_NAME = "float16"
-TRANSCRIBER_CLASS_BY_PIPELINE_NAME = {
-    "baseline": BaselineTranscriber,
-    "cross_attention_cache": CrossAttentionCacheTranscriber,
+LOAD_TRANSCRIBER_BY_PIPELINE_NAME = {
+    "baseline": BaselineTranscriber.load,
+    "cross_attention_cache": CrossAttentionCacheTranscriber.load,
+    "self_attention_cache": SelfAttentionCacheTranscriber.load,
+    "padded_cross_attention": SelfAttentionCacheTranscriber.load_with_padded_cross_attention_rows,
 }
 RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results"
 HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
@@ -34,14 +46,14 @@ HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFEREN
 
 def main() -> None:
     argument_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    argument_parser.add_argument("--pipeline", required=True, choices=list(TRANSCRIBER_CLASS_BY_PIPELINE_NAME))
+    argument_parser.add_argument("--pipeline", required=True, choices=list(LOAD_TRANSCRIBER_BY_PIPELINE_NAME))
     argument_parser.add_argument("--utterance-limit", type=int, help="only use the first N utterances (quick check)")
     arguments = argument_parser.parse_args()
     if not HUGGING_FACE_RESULTS_PATH.exists():
         raise FileNotFoundError(f"{HUGGING_FACE_RESULTS_PATH} is missing; run scripts/compare_window_variants.py first")
 
     utterances = load_librispeech_test_clean_utterances()[: arguments.utterance_limit]
-    transcriber = TRANSCRIBER_CLASS_BY_PIPELINE_NAME[arguments.pipeline].load(PRECISION_NAME)
+    transcriber = LOAD_TRANSCRIBER_BY_PIPELINE_NAME[arguments.pipeline](PRECISION_NAME)
     coreml_label = f"Core ML {arguments.pipeline} {PRECISION_NAME}"
     coreml_results_path = RESULTS_DIRECTORY / f"coreml_{arguments.pipeline}" / f"{PRECISION_NAME}.jsonl"
     print(f"Evaluating {coreml_label} on {len(utterances)} utterances", flush=True)

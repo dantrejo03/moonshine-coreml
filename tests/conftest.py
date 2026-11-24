@@ -28,9 +28,14 @@ from moonshine_coreml.librispeech import (
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,
 )
-from moonshine_coreml.pytorch.cross_attention_cache import CrossAttentionCacheBuilder, CrossAttentionCachedDecoder
+from moonshine_coreml.pytorch.cross_attention_cache import (
+    CrossAttentionCacheBuilder,
+    CrossAttentionCachedDecoder,
+    PaddedCrossAttentionCacheBuilder,
+)
 from moonshine_coreml.pytorch.decoder import BaselineDecoder
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, BaselineEncoder
+from moonshine_coreml.pytorch.self_attention_cache import SelfAttentionCachedDecoder
 
 QUIET_SIGNAL_SECONDS = 5
 # Faint noise levels, as standard deviations of the samples. Speech in test-clean peaks around 0.1 to 1.
@@ -83,9 +88,21 @@ def cross_attention_cache_builder(reference_model_and_tokenizer) -> CrossAttenti
 
 
 @pytest.fixture(scope="session")
+def padded_cross_attention_cache_builder(reference_model_and_tokenizer) -> PaddedCrossAttentionCacheBuilder:
+    model, _ = reference_model_and_tokenizer
+    return PaddedCrossAttentionCacheBuilder(model).eval()
+
+
+@pytest.fixture(scope="session")
 def cross_attention_cached_decoder(reference_model_and_tokenizer) -> CrossAttentionCachedDecoder:
     model, _ = reference_model_and_tokenizer
     return CrossAttentionCachedDecoder(model).eval()
+
+
+@pytest.fixture(scope="session")
+def self_attention_cached_decoder(reference_model_and_tokenizer) -> SelfAttentionCachedDecoder:
+    model, _ = reference_model_and_tokenizer
+    return SelfAttentionCachedDecoder(model).eval()
 
 
 # Session-scoped, so fixtures that run HF on a signal can be cached per signal and shared by several tests.
@@ -104,6 +121,10 @@ class GenerateReference:
     encoder_frame_mask: torch.Tensor  # int32 [1, ENCODER_FRAME_COUNT]
     token_ids: torch.Tensor  # int32 [1, token count], the start token then generate()'s picks
     logits_per_step: tuple[torch.Tensor, ...]  # step i: scores after the first i + 1 tokens, [1, vocabulary]
+    # generate()'s self-attention cache when it finished, each [layer_count, head_count, step count, head_dim]: slot i
+    # holds what step i stored for the token at position i.
+    self_attention_keys: torch.Tensor
+    self_attention_values: torch.Tensor
 
 
 @pytest.fixture(scope="module")
@@ -124,6 +145,12 @@ def generate_reference(reference_model_and_tokenizer, test_audio_samples) -> Gen
     encoder_frames[:, :real_frame_count] = hugging_face_frames
     encoder_frame_mask = torch.zeros(1, ENCODER_FRAME_COUNT, dtype=torch.int32)
     encoder_frame_mask[:, :real_frame_count] = 1
+    self_attention_cache_layers = generation.past_key_values.self_attention_cache.layers
     return GenerateReference(
-        encoder_frames, encoder_frame_mask, generation.sequences.to(torch.int32), generation.logits
+        encoder_frames,
+        encoder_frame_mask,
+        generation.sequences.to(torch.int32),
+        generation.logits,
+        torch.cat([layer.keys for layer in self_attention_cache_layers]),
+        torch.cat([layer.values for layer in self_attention_cache_layers]),
     )

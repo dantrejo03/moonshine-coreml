@@ -7,6 +7,8 @@ CrossAttentionCacheBuilder computes them once, and CrossAttentionCachedDecoder r
 
 The self-attention cache is not here yet: the decoder still gets every token so far, as BaselineDecoder does.
 
+PaddedCrossAttentionCacheBuilder makes the same cache with each row padded to PADDED_CROSS_ATTENTION_ROW_WIDTH numbers.
+
     from moonshine_coreml.pytorch.cross_attention_cache import CrossAttentionCacheBuilder, CrossAttentionCachedDecoder
     cross_attention_keys, cross_attention_values = CrossAttentionCacheBuilder(model)(encoder_frames)
     logits = CrossAttentionCachedDecoder(model)(
@@ -16,11 +18,16 @@ The self-attention cache is not here yet: the decoder still gets every token so 
 
 import torch
 from torch import nn
+from torch.nn import functional
 from transformers import MoonshineStreamingForConditionalGeneration
 from transformers.integrations.sdpa_attention import sdpa_attention_forward
 from transformers.models.moonshine_streaming.modeling_moonshine_streaming import MoonshineStreamingAttention
 
 from moonshine_coreml.pytorch.decoder import build_causal_attention_mask, build_cross_attention_mask
+
+# A padded cache row: a head's 40 numbers (head_dim), then zeros. The Neural Engine keeps rows of 40 in 64 (README, stage
+# 8), and Core ML re-lays out 40-wide cache inputs on every decoder step (README, stage 9).
+PADDED_CROSS_ATTENTION_ROW_WIDTH = 64
 
 
 class CrossAttentionCacheBuilder(nn.Module):
@@ -49,6 +56,16 @@ class CrossAttentionCacheBuilder(nn.Module):
             keys_per_layer.append(split_into_heads(encoder_attention, encoder_attention.k_proj(positioned_frames)))
             values_per_layer.append(split_into_heads(encoder_attention, encoder_attention.v_proj(positioned_frames)))
         return torch.cat(keys_per_layer), torch.cat(values_per_layer)
+
+
+class PaddedCrossAttentionCacheBuilder(CrossAttentionCacheBuilder):
+    """CrossAttentionCacheBuilder's keys and values with zeros after each row's head_dim numbers, up to
+    PADDED_CROSS_ATTENTION_ROW_WIDTH: each [6, 8, 1750, 64]. The decoder never reads the padding."""
+
+    def forward(self, encoder_frames: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        keys, values = super().forward(encoder_frames)
+        padding_width = PADDED_CROSS_ATTENTION_ROW_WIDTH - self.decoder.layers[0].encoder_attn.head_dim
+        return functional.pad(keys, (0, padding_width)), functional.pad(values, (0, padding_width))
 
 
 class CrossAttentionCachedDecoder(nn.Module):
@@ -142,7 +159,8 @@ def split_into_heads(attention: MoonshineStreamingAttention, projected_states: t
 
 def raise_if_head_dim_is_padded(decoder: nn.Module) -> None:
     """HF pads each head's queries, keys and values when the config sets pad_head_dim_to_multiple_of. This model
-    doesn't, so attend_to_cached_encoder_frames leaves that out. (Self-attention is HF's own module, which pads.)"""
+    doesn't, so the attention written out here (attend_to_cached_encoder_frames, and stage 9's
+    attend_with_self_attention_cache) leaves that out."""
     for layer in decoder.layers:
-        if layer.encoder_attn.head_dim_padding:
-            raise NotImplementedError("cross-attention head dim padding (pad_head_dim_to_multiple_of) is not supported")
+        if layer.encoder_attn.head_dim_padding or layer.self_attn.head_dim_padding:
+            raise NotImplementedError("attention head dim padding (pad_head_dim_to_multiple_of) is not supported")

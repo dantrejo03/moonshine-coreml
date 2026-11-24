@@ -14,6 +14,9 @@ from moonshine_coreml.coreml.prediction import (
     load_cross_attention_cached_decoder,
     load_decoder,
     load_encoder,
+    load_padded_cross_attention_cache_builder,
+    load_padded_cross_attention_decoder,
+    load_self_attention_cached_decoder,
 )
 
 
@@ -39,5 +42,29 @@ def coreml_cross_attention_cache_builders_by_precision() -> dict[str, coremltool
 def coreml_cross_attention_cached_decoders_by_precision() -> dict[str, coremltools.models.MLModel]:
     return {
         precision_name: load_cross_attention_cached_decoder(precision_name)
+        for precision_name in COMPUTE_UNITS_BY_PRECISION
+    }
+
+
+@pytest.fixture(scope="session")
+def coreml_self_attention_cached_decoders_by_precision() -> dict[str, coremltools.models.MLModel]:
+    return {
+        precision_name: load_self_attention_cached_decoder(precision_name)
+        for precision_name in COMPUTE_UNITS_BY_PRECISION
+    }
+
+
+@pytest.fixture(scope="session")
+def coreml_padded_cross_attention_cache_builders_by_precision() -> dict[str, coremltools.models.MLModel]:
+    return {
+        precision_name: load_padded_cross_attention_cache_builder(precision_name)
+        for precision_name in COMPUTE_UNITS_BY_PRECISION
+    }
+
+
+@pytest.fixture(scope="session")
+def coreml_padded_cross_attention_decoders_by_precision() -> dict[str, coremltools.models.MLModel]:
+    return {
+        precision_name: load_padded_cross_attention_decoder(precision_name)
         for precision_name in COMPUTE_UNITS_BY_PRECISION
     }

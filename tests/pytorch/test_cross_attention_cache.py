@@ -13,6 +13,7 @@ import torch
 from transformers import MoonshineStreamingForConditionalGeneration
 
 from moonshine_coreml.hugging_face_model import START_OF_TRANSCRIPT_TOKEN_ID
+from moonshine_coreml.pytorch.cross_attention_cache import PADDED_CROSS_ATTENTION_ROW_WIDTH
 from moonshine_coreml.pytorch.decoder import MAX_DECODER_TOKEN_COUNT
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT
 
@@ -58,6 +59,19 @@ def test_builder_matches_hugging_face_cache_exactly(
         assert builder_tensor.shape == hugging_face_tensor.shape, name
         largest_difference = float((builder_tensor - hugging_face_tensor).abs().max())
         assert torch.equal(builder_tensor, hugging_face_tensor), f"{name}: max abs difference {largest_difference:.2e}"
+
+
+def test_padded_builder_matches_the_builder_then_zeros(
+    cross_attention_cache_builder, padded_cross_attention_cache_builder, generate_reference
+):
+    with torch.no_grad():
+        cache = cross_attention_cache_builder(generate_reference.encoder_frames)
+        padded_cache = padded_cross_attention_cache_builder(generate_reference.encoder_frames)
+    for name, rows, padded_rows in zip(["keys", "values"], cache, padded_cache):
+        head_dim = rows.shape[-1]
+        assert padded_rows.shape == (*rows.shape[:-1], PADDED_CROSS_ATTENTION_ROW_WIDTH), name
+        assert torch.equal(padded_rows[..., :head_dim], rows), name
+        assert not padded_rows[..., head_dim:].any(), name
 
 
 def test_decoder_logits_match_generate_at_every_step(

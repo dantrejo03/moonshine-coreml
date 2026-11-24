@@ -1,6 +1,7 @@
 """Each joined Core ML pipeline against HF's full model: the same token ids as generate(), on every test signal.
 
-Both pipelines: the baseline (stage 5) and the cross-attention cache (stage 7).
+Every pipeline: the baseline (stage 5), the cross-attention cache (stage 7), and the self-attention cache (stage 9) with
+cross-attention cache rows of 40 and padded to 64.
 
 The reference is generate() itself, never other code we wrote. Identical token ids is stricter than word error rate:
 two transcripts can have the same number of word errors and still differ, and a mismatch points to the exact step.
@@ -12,11 +13,15 @@ two transcripts can have the same number of word errors and still differ, and a 
 
 import pytest
 
-from moonshine_coreml.coreml.pipeline import BaselineTranscriber, CrossAttentionCacheTranscriber
+from moonshine_coreml.coreml.pipeline import (
+    BaselineTranscriber,
+    CrossAttentionCacheTranscriber,
+    SelfAttentionCacheTranscriber,
+)
 from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
-PIPELINE_NAMES = ["baseline", "cross_attention_cache"]
+PIPELINE_NAMES = ["baseline", "cross_attention_cache", "self_attention_cache", "padded_cross_attention"]
 
 
 @pytest.fixture(scope="session")
@@ -25,8 +30,11 @@ def transcribers_by_pipeline_and_precision(
     coreml_decoders_by_precision,
     coreml_cross_attention_cache_builders_by_precision,
     coreml_cross_attention_cached_decoders_by_precision,
+    coreml_self_attention_cached_decoders_by_precision,
+    coreml_padded_cross_attention_cache_builders_by_precision,
+    coreml_padded_cross_attention_decoders_by_precision,
     reference_model_and_tokenizer,
-) -> dict[tuple[str, str], BaselineTranscriber | CrossAttentionCacheTranscriber]:
+) -> dict[tuple[str, str], BaselineTranscriber | CrossAttentionCacheTranscriber | SelfAttentionCacheTranscriber]:
     _, tokenizer = reference_model_and_tokenizer
     transcribers = {}
     for precision_name in PRECISION_NAMES:
@@ -37,6 +45,18 @@ def transcribers_by_pipeline_and_precision(
             coreml_encoders_by_precision[precision_name],
             coreml_cross_attention_cache_builders_by_precision[precision_name],
             coreml_cross_attention_cached_decoders_by_precision[precision_name],
+            tokenizer,
+        )
+        transcribers["self_attention_cache", precision_name] = SelfAttentionCacheTranscriber(
+            coreml_encoders_by_precision[precision_name],
+            coreml_cross_attention_cache_builders_by_precision[precision_name],
+            coreml_self_attention_cached_decoders_by_precision[precision_name],
+            tokenizer,
+        )
+        transcribers["padded_cross_attention", precision_name] = SelfAttentionCacheTranscriber(
+            coreml_encoders_by_precision[precision_name],
+            coreml_padded_cross_attention_cache_builders_by_precision[precision_name],
+            coreml_padded_cross_attention_decoders_by_precision[precision_name],
             tokenizer,
         )
     return transcribers

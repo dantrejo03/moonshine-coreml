@@ -19,6 +19,7 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
 | 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | done. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Watch (below): decoder 3% (1.3 s) to 12% (35 s) faster; release to text 0.84 s to 1.50 s for clips up to 9.6 s (baseline 0.81 to 1.55), 11.5 s for 35 s (13.0); step 1 is 30 ms slower, unexplained; 56 MB more memory while transcribing | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log`, `results/watch_cross_attention_cache.log` |
 | 8 | Explain the cross-attention cache's two unexpected costs on the watch, each by a measured cause, then remove what a shippable change can | measured (below). Time: step 1's extra time is the CPU preparing the 13.4 MB cache for the Neural Engine, and in both pipelines only step 1 runs on the Neural Engine; later steps run on the CPU. Memory: the extra is about four copies of the cache that Core ML makes in Neural-Engine-readable buffers (IOSurfaces), plus a fresh pair created and freed every step. Both come from handing the cache to the decoder as an input on every call. The goal as set: time: decoder step 1 takes about 31 ms more than the baseline's, once per transcription (the builder's 17 ms is expected: it is the moved work). Memory: about 56 MB more, 21 MB of it right after load and 36 MB during transcription, against a 13.4 MB cache. Both point at how the cache is handed to the decoder, which the self-attention cache will do on every step, so this comes first. The step pattern after step 1 is rechecked afterwards. Not in scope: the encoder's fixed 35 s input, a design question for later | the `WristWhisperBenchmark` target in the wrist-whisper repo |
+| 9 | Self-attention cache and a fixed-size decoder step: one token per call, every shape fixed, so that every step can get a Neural Engine program. Inputs: the token, its position as a one-hot over 227 slots (picking its rotary cos and sin from a float32 table), the self-attention cache (keys and values for 227 slots, 1.7 MB in float16, plus a mask of filled slots), and stage 7's cross cache and frame mask. Outputs: the scores and the token's keys and values; the caller writes them into the token's slot, so the model stays a pure function. No Core ML state yet, to measure fixed shapes apart from state | done. Watch (below): every step runs on the Neural Engine and takes a flat 48 ms, only 12 ms of it there; the rest is mostly handing the caches over. Release to text is 24% faster than stage 7 for 35 s (8.7 s against 11.5) but 6% to 30% slower for the clips up to 9.6 s; 26 MB more memory while transcribing. PyTorch: logits, and the returned keys and values against `generate()`'s own cache, within 1e-3 at every step on all 61 signals (on the 5 benchmark clips, where the margins were measured, logits within 2.7e-5, keys and values within 1.3e-5, and layer 0's keys bit-identical), and every position up to the 227-token cap matches HF's decoder; 123 tests pass. Core ML: 2 packages written; float32 within 4.0e-5 of PyTorch at every step up to the cap; float16 cosine ≥ 0.999984 on every step's logits, keys and values, the same token at every step but one, the 35 s clip's last-token near-tie (below); 123 of 124 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.36% on test-clean (stage 7 4.37%, HF 4.34%), matching HF's text on 2592 of 2620 clips | `src/moonshine_coreml/pytorch/self_attention_cache.py`, `tests/pytorch/test_self_attention_cache.py`, `scripts/convert_self_attention_cache.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_self_attention_cache.log`, `results/watch_self_attention_cache.log`; the `WristWhisperBenchmark` target's third pipeline |
 
 Stage 2 tests each module against HF directly, never the two joined: HF's full model already is the joined
 reference. Stage 4 tests each Core ML package against the PyTorch module it was converted from, on identical inputs,
@@ -194,6 +195,109 @@ moved out of the decoder. Instruments' own data (about 33 MiB) is left out below
   plus two more of that size in the encoder's mapped weights. About 93 MiB of the footprint, identified by size; they
   scale with the fixed 35 s input. A later topic, outside the cache.
 
+### Stage 9 self-attention cache on the watch
+
+The same watch and watchOS, Release build, log received 2026-11-23, measured as in stages 6 and 7. Medians of 5 timed runs, in ms;
+every run was valid and thermal state stayed nominal. In brackets, stage 7's run of 2026-11-21, which wasn't rerun; two
+runs of the baseline varied 2% to 4%. Full log: `results/watch_self_attention_cache.log`.
+
+| Clip | Audio | Tokens | Release to text (stage 7) | Encoder | Cache builder | Decoder (stage 7) | Everything else | Same token ids as HF |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 672-122797-0033 | 1.3 s | 5 | 892 (839) | 663 | 18 | 205 (137) | 4 | yes |
+| 8463-294825-0004 | 3.7 s | 13 | 1,304 (1,063) | 674 | 18 | 598 (367) | 7 | yes |
+| 2830-3980-0075 | 5.8 s | 20 | 1,671 (1,290) | 672 | 17 | 972 (594) | 10 | yes |
+| 7729-102255-0028 | 9.6 s | 26 | 1,910 (1,502) | 664 | 17 | 1,216 (798) | 12 | yes |
+| 4507-16021-0047 | 35.0 s | 166 | 8,690 (11,490) | 666 | 17 | 7,941 (10,754) | 66 | yes; stages 6 and 7 part at position 165 on the watch |
+
+- **Steps are flat:** on the 35 s clip, 54.5 ms for step 1, 50 for step 2, then 46 to 50 (median 48.0) to step 165.
+  Stage 7's grew from about 25 to 110 ms. Stage 9 is slower per step up to about step 57, and behind in total through
+  step 102. (Stage 7 ran 3 more steps on this clip, 0.33 s of the 2.81 s difference in decoder time.)
+- **Every step runs on the Neural Engine.** One trace (Core ML template, a separate run,
+  `internal/traces/stage9_time_self_attention_cache_pipeline.trace`) has exactly one decoder run on it per step, 1,350 in
+  30 transcriptions. Stage 7's trace has 30, its step 1s.
+- **Where a step goes, from the trace** (mean over the timed runs' steps from 3 on, about 49 ms): 11.75 ms on the Neural
+  Engine and 37.7 ms between one run on it and the next. Of the 37.7: converting the inputs' format on the CPU 19.4 ms,
+  CPU samples with no call stack 9.2 ms (unexplained; mostly just before the Neural Engine run), copying inputs and
+  creating buffers 1.7 ms, our own code about 0.25 ms, about 4.5 ms with no app thread running, the rest small.
+- **Against stage 8's step 1** (the same handover, done once; the same script on both traces gives stage 8's published
+  numbers): copying inputs 12.7 to 0.9 ms, buffers 4.4 to 0.8, format conversion 10.0 to 19.4, samples without a stack
+  7.2 to 9.2. Why copying fell and conversion rose isn't known. The trace doesn't split the cross cache (13.4 MB, 88% of
+  the caches' bytes) from the self cache (1.7 MB).
+- **The new keys and values come back padded:** strides [512, 64, 64, 1] for shape [6, 8, 1, 40], so each row of 40 is
+  stored in 64. Writing them into the cache takes 0.09 ms per step.
+- **Memory:** 156 MB after load (stage 7: 142) and 211 MB while transcribing (185); peak 213 MB, 104 MB left before the
+  limit (129). The self-attention cache itself is 1.7 MB, so most of the 26 MB is something else, not measured.
+- **Model load:** 22.9 s on launch 19: encoder 14.8 s, cache builder 0.6 s, decoder 7.6 s (stage 7: 24.1 s).
+
+### Stage 9: the IOSurface experiment
+
+Would Core ML skip preparing the caches if they were already in memory the Neural Engine can read? A fourth pipeline in
+the benchmark ("self-attention cache in IOSurfaces") uses the same packages and loop, with both caches in IOSurface
+memory: the builder writes into two arrays we supply (`outputBackings`, made once at load), and the self cache's arrays
+are IOSurfaces too. The app checks that Core ML returned our arrays and that they are in an IOSurface; the log says they
+are. Launch 20, against stage 9's launch 19; every run valid, HF's exact tokens on every clip. Log:
+`results/watch_self_attention_cache_iosurface.log`. No trace was recorded.
+
+| Clip | Release to text, stage 9 | IOSurfaces |
+| --- | --- | --- |
+| 1.3 s | 892 | 911 |
+| 3.7 s | 1,304 | 1,296 |
+| 5.8 s | 1,671 | 1,603 |
+| 9.6 s | 1,910 | 1,905 |
+| 35 s | 8,690 | 8,702 |
+
+- **Steps are not faster:** steps 3 to 165 of the 35 s clip average 47.8 ms against 48.0. The 5.8 s clip's 4% is the only
+  difference beyond noise, and stage 9's own run of that clip was slow (two runs at 1,710 and 1,765 ms). So the format
+  conversion (19.4 ms per step in the trace) very likely still happens, as on the Mac, where a profiler found the same share
+  of it with and without IOSurfaces (10.2% of samples). The IOSurfaces' rows were 64 apart in
+  memory already, though declared 40 wide; the next experiment declares them 64 wide.
+- **Memory is lower:** 178 MB after load, 22 more (our two cross-cache arrays, made at load), but 189 MB while transcribing,
+  22 less (stage 9: 211), and 126 MB left before the limit (104). The footprint grows 11 MB from load to transcribing
+  against 55 MB. Which copies Core ML stopped making wasn't measured.
+- **Cost:** about 2 ms more once per transcription (making the self cache's arrays) and 0.05 ms more per step to write the
+  cache.
+
+### Stage 9: the padded cross-attention rows experiment
+
+Does Core ML stop converting the cross-attention cache if its rows are declared 64 wide, the Neural Engine's own layout
+(stage 8), instead of 40? An earlier project (`~/moonshine-coreml-conversion`, `step5_decoder/README.md`) measured
+this on the same watch, with a 5.9 MB cache: 64-wide rows took the median step from 19.7 to 15.7 ms, and IOSurfaces on
+top of them from 15.8 to 12.4.
+
+- **What changed:** the builder pads each row of 40 numbers with zeros to 64 (`PaddedCrossAttentionCacheBuilder`), and the
+  decoder cuts each layer's rows back to 40, so the padding is never read: the same scores bit for bit in PyTorch with NaN
+  in it. The decoder gains 12 slices (2 per layer), and on the Mac Core ML still plans one Neural Engine block: 461
+  operations against 449. Two new packages; the 40-wide ones are unchanged. The cross cache grows from 13.4 to 21.5 MB.
+- **The self-attention cache stays 40 wide** (1.7 MB, 12% of the caches' bytes), so one change is measured at a time.
+- **On the Mac** (the benchmark's own Swift, 2 rounds, HF's exact tokens on every clip): steps went from about 9.1 to
+  7.8 ms. IOSurfaces made no difference at either width. In a profile (`sample`), `PerformDataFormatChange` fell from
+  10.8% of the transcription's samples to 0.9%; with IOSurfaces it went from 11.2% to 1.1%.
+- **On the watch: no speed-up.** Launches 21 and 22 on 2026-11-23, the benchmark's "padded cross-attention" and "padded
+  cross-attention in IOSurfaces" pipelines, measured as before; every run valid, HF's exact tokens on every clip, the
+  cross keys logged as [6, 8, 1750, 64]. Log: `results/watch_padded_cross_attention.log`. No trace was recorded.
+
+| | 40 wide (launch 19) | 40, IOSurfaces (20) | 64 wide (21) | 64, IOSurfaces (22) |
+| --- | --- | --- | --- | --- |
+| Step, 35 s clip, mean of steps 3 to 165 (ms) | 48.0 | 47.8 | 48.4 | 48.1 |
+| Cache builder, 35 s clip (ms) | 17.4 | 16.8 | 26.8 | 26.7 |
+| Release to text, 1.3 / 3.7 / 5.8 s (ms) | 892 / 1,304 / 1,671 | 911 / 1,296 / 1,603 | 928 / 1,308 / 1,680 | 918 / 1,289 / 1,631 |
+| Release to text, 9.6 / 35 s (ms) | 1,910 / 8,690 | 1,905 / 8,702 | 1,973 / 8,781 | 1,936 / 8,731 |
+| Memory after load / while transcribing (MB) | 156 / 211 | 178 / 189 | 156 / 210 | 178 / 189 |
+
+- **The padding costs about 10 ms once per transcription** (the builder), not explained, and saves nothing. The Mac's
+  improvement didn't carry over.
+- **The 19.4 ms conversion is probably the self-attention cache's, not the cross cache's.** It had been put down to the
+  cross cache because that is 88% of the caches' bytes; nothing showed that. Three things now point the other way:
+  - Declaring the cross cache 64 wide made it 1.6 times bigger and steps didn't change, nor did IOSurfaces at either width.
+  - In the stage 9 trace, 18.0 of the 19.4 ms are Core ML's element-by-element `ElementwiseOpCast<Float16, Float16>`, and
+    none is `memmove`. Stage 8's step 1, with the cross cache alone, was 8.8 ms of `memmove` and 1.2 element by element.
+    The earlier project's conversion, which padding removed, was mostly memory copying too: a different conversion.
+  - The same element-by-element code converts the 32,768 logits in 0.39 ms, if that is what its `Float16` to `Float32`
+    samples are: 12 ns per element. The self cache has 871,680 elements (18.0 ms is 21 ns each), the cross cache 6,720,000
+    (2.7 ns each, over 4 times faster than the logits).
+  Not proven: the stacks don't name the tensor, and the rates could differ with the layout. A trace of the padded pipeline
+  would test it: a conversion of the cross cache would no longer take 18 ms.
+
 ## Setup and commands
 
 Needs macOS and Python 3.11.
@@ -204,17 +308,21 @@ Needs macOS and Python 3.11.
 .venv/bin/python -m pytest tests/pytorch           # stage 2 tests, about 70 s
 .venv/bin/python scripts/convert_baseline.py       # stage 3, writes models/baseline/, about 1 min
 .venv/bin/python scripts/convert_cross_attention_cache.py   # stage 7, writes models/cross_attention_cache/, about 20 s
-.venv/bin/python -m pytest tests/coreml -s         # stages 4, 5 and 7 tests; -s prints the numbers
+.venv/bin/python scripts/convert_self_attention_cache.py    # stage 9, writes models/self_attention_cache/, about 15 s
+.venv/bin/python scripts/convert_padded_cross_attention.py  # stage 9 with padded rows, writes models/padded_cross_attention/, about 15 s
+.venv/bin/python -m pytest tests/coreml -s         # stages 4, 5, 7 and 9 tests; -s prints the numbers
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline baseline | tee results/coreml_baseline.log   # stage 5 full run
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache | tee results/coreml_cross_attention_cache.log   # stage 7
+.venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline self_attention_cache | tee results/coreml_self_attention_cache.log   # stage 9
+.venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline padded_cross_attention | tee results/coreml_padded_cross_attention.log   # stage 9, padded rows
 .venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
 
 The watch benchmark is the `WristWhisperBenchmark` target in the wrist-whisper repo, which is expected next to this
-one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/` and `models/cross_attention_cache/`
-and the clips from `data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then
+one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/`, `models/cross_attention_cache/`,
+`models/self_attention_cache/` and `models/padded_cross_attention/` and the clips from `data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then
 rebuild there. Run it in Release (Product > Scheme > Edit Scheme > Run); the log's first line says which build ran. On
-the watch, load one pipeline per launch (baseline or cross-attention cache), so load time and memory are that
+the watch, load one pipeline per launch (baseline, cross-attention cache, self-attention cache, the last in IOSurfaces, or either of the two padded ones), so load time and memory are that
 pipeline's alone; relaunch to run the other.
 
 ## Layout
@@ -231,18 +339,27 @@ src/moonshine_coreml/        the Python package (the Swift benchmark is in the w
   pytorch/decoder.py         BaselineDecoder: tokens so far + encoder frames in, next-token scores out
   pytorch/cross_attention_cache.py
                              CrossAttentionCacheBuilder: encoder frames in, each decoder layer's keys and values out
+                             PaddedCrossAttentionCacheBuilder: the same keys and values, each row padded to 64
                              CrossAttentionCachedDecoder: tokens so far + those keys and values in, next-token scores out
+  pytorch/self_attention_cache.py
+                             SelfAttentionCachedDecoder: the newest token, its position, the self-attention cache and the
+                             cross-attention cache in; next-token scores and the token's keys and values out
   coreml/conversion.py       converts every PyTorch module, with the coremltools op fixes
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
-  coreml/pipeline.py         BaselineTranscriber and CrossAttentionCacheTranscriber: each pipeline's packages joined
-                             with generate()'s greedy loop
-tests/pytorch/               stages 2 and 7: each PyTorch module against HF
-tests/coreml/                stages 4, 5 and 7: each package against its PyTorch module; the pipeline against HF
+  coreml/pipeline.py         BaselineTranscriber, CrossAttentionCacheTranscriber and SelfAttentionCacheTranscriber: each
+                             pipeline's packages joined with generate()'s greedy loop
+tests/pytorch/               stages 2, 7 and 9: each PyTorch module against HF
+tests/coreml/                stages 4, 5, 7 and 9: each package against its PyTorch module; the pipelines against HF
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
 models/cross_attention_cache/
                              stage 7's packages (not committed): {cross_attention_cache_builder,
                              cross_attention_cached_decoder}_{float16,float32}.mlpackage; the encoder is the baseline's
+models/self_attention_cache/ stage 9's packages (not committed): self_attention_cached_decoder_{float16,float32}.mlpackage;
+                             the encoder and builder are the earlier stages'
+models/padded_cross_attention/
+                             stage 9 with padded rows (not committed): {padded_cross_attention_cache_builder,
+                             padded_cross_attention_decoder}_{float16,float32}.mlpackage; the encoder is the baseline's
 results/                     logs and summaries: the encoder window study, each Core ML pipeline's full run, the watch runs
 data/                        downloaded test audio and the watch benchmark's exported clips (not committed)
 ```
@@ -271,7 +388,7 @@ data/                        downloaded test audio and the watch benchmark's exp
   (CPU + Neural Engine) must reach cosine 0.999 on every single encoder frame and decoder step, pick the same token at
   every step, and give `generate()`'s exact tokens when joined. A loose bar let the SiLU bug through; known failures
   that are explained are cheaper than a missed real one.
-- **Known float16 failures** (6 of the Core ML tests):
+- **Known float16 failures** (7 of the Core ML tests):
   - 5 clips miss the encoder's per-frame bar, the worst at 0.995 (1.68 s into 3570-5695-0007). Each is a single
     frame, at the moment speech stops. The error is tiny after the embedder and builds through layers 3-5.
     PyTorch's own float16 is worst on the same frame in 4 of the 5 clips, so these are spots where float16 itself is
@@ -288,5 +405,13 @@ data/                        downloaded test audio and the watch benchmark's exp
     baseline pipeline's text on 34: 13 only in punctuation or capitals; of the 21 whose words differ, the cache is
     better on 5, worse on 10 and even on 6, 6 more word errors in 53,027. That split is within chance (about 30%):
     both are float16, and near-ties fall differently through a different graph.
+  - The stage 9 one-token step misses the 35 s clip's last-token near-tie in its own test (step 164: Core ML picks
+    27688, PyTorch ends the transcript, 0.010 apart); the clip's worst step cosine is 0.999998. The baseline's and stage
+    7's decoders pass the same test at that step. The stage 9 pipeline gives `generate()`'s exact 166 tokens there; its
+    encoder frames and both caches are float16 where the step test's are float32, and which of them tips the tie wasn't
+    checked.
+    On all of test-clean (`results/coreml_self_attention_cache.log`) it matches HF's text on 2592 of 2620 clips. Against
+    stage 7 it differs on 38: fewer word errors on 8, more on 5, 5 fewer in all; against the baseline on 42: fewer on
+    7, more on 9, 1 more in all. Within chance, as for stage 7.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
     only in float16. It's weighed against the cost of handing data between the two, measured on the watch.
