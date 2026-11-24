@@ -305,7 +305,7 @@ Needs macOS and Python 3.11.
 ```sh
 ./setup.sh                                         # virtualenv, pinned packages, this package, model weights
 .venv/bin/python scripts/download_librispeech.py   # LibriSpeech test-clean into data/ (about 350 MB)
-.venv/bin/python -m pytest tests/pytorch           # stage 2 tests, about 70 s
+.venv/bin/python -m pytest tests/pytorch           # the PyTorch modules against HF, about 5 min
 .venv/bin/python scripts/convert_baseline.py       # stage 3, writes models/baseline/, about 1 min
 .venv/bin/python scripts/convert_cross_attention_cache.py   # stage 7, writes models/cross_attention_cache/, about 20 s
 .venv/bin/python scripts/convert_self_attention_cache.py    # stage 9, writes models/self_attention_cache/, about 15 s
@@ -344,11 +344,17 @@ src/moonshine_coreml/        the Python package (the Swift benchmark is in the w
   pytorch/self_attention_cache.py
                              SelfAttentionCachedDecoder: the newest token, its position, the self-attention cache and the
                              cross-attention cache in; next-token scores and the token's keys and values out
+  pytorch/models/            whole-model versions, one file each; nothing is converted from them yet
+    baseline.py              BaselineEncoder and BaselineDecoder, a one-file copy of pytorch/encoder.py and decoder.py
+    v1.py                    Embedder_V1: audio in, normalized 5 ms frames out
+                             Encoder_V1: those frames + frame mask in, encoder frames out
+                             Decoder_V1: the same as BaselineDecoder, for now
   coreml/conversion.py       converts every PyTorch module, with the coremltools op fixes
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
   coreml/pipeline.py         BaselineTranscriber, CrossAttentionCacheTranscriber and SelfAttentionCacheTranscriber: each
                              pipeline's packages joined with generate()'s greedy loop
 tests/pytorch/               stages 2, 7 and 9: each PyTorch module against HF
+tests/pytorch/models/        each version in pytorch/models/ against HF
 tests/coreml/                stages 4, 5, 7 and 9: each package against its PyTorch module; the pipelines against HF
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
