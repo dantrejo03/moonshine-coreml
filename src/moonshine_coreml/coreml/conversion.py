@@ -78,20 +78,39 @@ def make_example_encoder_frame_mask() -> torch.Tensor:
 # or lacks. Each is registered under the PyTorch op's name, which is how coremltools finds it.
 
 
+# Below this, asinh is computed from its power series.
+ASINH_SERIES_LIMIT = 0.5
+
+
 @register_torch_op(override=True)
 def asinh(context, node):
     """coremltools 9.0 translates asinh into a Core ML op that does not exist. The embedder compresses every
     audio frame with asinh.
 
-    asinh(y) = sign(y) * log(|y| + sqrt(y^2 + 1)). The textbook log(y + sqrt(y^2 + 1)) subtracts two nearly equal
-    numbers for negative y and loses precision in float16; working on |y| avoids that. Here y = k * normalized
-    audio, with learned k = 0.645 and |normalized audio| <= sqrt(80), so |y| <= 5.8 and y^2 + 1 can't overflow
-    float16.
+    From ASINH_SERIES_LIMIT up: asinh(y) = sign(y) * log(|y| + sqrt(y^2 + 1)). The textbook log(y + sqrt(y^2 + 1))
+    subtracts two nearly equal numbers for negative y and loses precision in float16; working on |y| avoids that. Here
+    y = k * normalized audio, with learned k = 0.645 and |normalized audio| <= sqrt(80), so |y| <= 5.8 and y^2 + 1 can't
+    overflow float16.
+
+    Below it: y - y^3/6 + 3y^5/40 - 15y^7/336, within 6e-5 of asinh. The log formula would add a small y to about 1,
+    where float16 numbers are 0.001 apart, and so lose most of y: near-silent frames came out at cosine 0.987.
     """
     values = _get_inputs(context, node, expected=1)[0]
-    square_root = mil_builder.sqrt(x=mil_builder.add(x=mil_builder.mul(x=values, y=values), y=1.0))
-    magnitude = mil_builder.log(x=mil_builder.add(x=mil_builder.abs(x=values), y=square_root))
-    context.add(mil_builder.mul(x=mil_builder.sign(x=values), y=magnitude, name=node.name))
+    squares = mil_builder.mul(x=values, y=values)
+    magnitudes = mil_builder.abs(x=values)
+
+    square_root = mil_builder.sqrt(x=mil_builder.add(x=squares, y=1.0))
+    log_magnitudes = mil_builder.log(x=mil_builder.add(x=magnitudes, y=square_root))
+    log_formula = mil_builder.mul(x=mil_builder.sign(x=values), y=log_magnitudes)
+
+    # y + y * (y^2 * (-1/6 + y^2 * (3/40 + y^2 * -15/336))): y is added last, so a tiny y passes through unchanged.
+    correction = mil_builder.add(x=mil_builder.mul(x=squares, y=-15 / 336), y=3 / 40)
+    correction = mil_builder.add(x=mil_builder.mul(x=squares, y=correction), y=-1 / 6)
+    correction = mil_builder.mul(x=squares, y=correction)
+    power_series = mil_builder.add(x=values, y=mil_builder.mul(x=values, y=correction))
+
+    is_below_limit = mil_builder.less(x=magnitudes, y=ASINH_SERIES_LIMIT)
+    context.add(mil_builder.select(cond=is_below_limit, a=power_series, b=log_formula, name=node.name))
 
 
 @register_torch_op(override=True)

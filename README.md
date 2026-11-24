@@ -387,7 +387,8 @@ data/                        downloaded test audio and the watch benchmark's exp
   The embedder runs without a mask, which changes no real frame: its convolutions are causal.
 - **Masks are built with plain tensor operations**, not HF's mask builders, which use `torch.vmap` and other
   code that tracing or coremltools can't handle. The tests check each mask is identical to HF's.
-- **coremltools op fixes** (`coreml/conversion.py`): `asinh` (9.0 emits a Core ML op that doesn't exist),
+- **coremltools op fixes** (`coreml/conversion.py`): `asinh` (9.0 emits a Core ML op that doesn't exist; a power
+  series below 0.5, since the log formula loses small inputs in float16),
   `|` on bools (not translated), and SiLU as `(x/2)·(1 + tanh(x/2))` (Core ML's built-in is inaccurate near 0
   in float16).
 - **float16 ships; float32 is a test instrument.** The Neural Engine only computes in float16. A float32 package
@@ -424,16 +425,17 @@ data/                        downloaded test audio and the watch benchmark's exp
     On all of test-clean (`results/coreml_self_attention_cache.log`) it matches HF's text on 2592 of 2620 clips. Against
     stage 7 it differs on 38: fewer word errors on 8, more on 5, 5 fewer in all; against the baseline on 42: fewer on
     7, more on 9, 1 more in all. Within chance, as for stage 7.
-  - V1 (`tests/coreml/models/test_v1_correctness.py`): 12 of 490 tests fail, all float16. Joined, it is the baseline: its
-    embedder and encoder give the baseline encoder package's frames bit for bit on all 61 signals, and it parts from
-    `generate()` at the same token of the same 35 s clip, with the baseline's tokens. The per-package tests are new, so
-    they show more:
-    - Embedder, 6 clips (18 of 88,936 non-silent frames): the worst frame of each is near-silence, samples of 1 or 2 in
-      16-bit units, and the frames' largest output value is 0.039. Ours is the cause: the `asinh` replacement's
-      log(|y| + sqrt(y^2 + 1)) takes the log of a number near 1, which float16 resolves to 1e-3, so these frames are
-      off by up to 1e-3. PyTorch's own float16 `asinh` gets the 6 worst frames right (cosine at least 0.99998).
-    - Encoder alone, given float32-exact frames, 5 clips: 3 of the baseline's 5, and 2 others (0.9973 and 0.99896) in
-      place of its other 2. No `asinh` is involved, so fixing that wouldn't remove these.
-    - Joined, 1 clip: the baseline's known last-token near-tie.
+  - V1 (`tests/coreml/models/test_v1_correctness.py`): 6 of 490 tests fail, all float16:
+    - Encoder alone, given float32-exact frames, 5 clips: 3 of the baseline's 5 (3570-5695-0007, 7021-79740-0011,
+      8555-292519-0003), and 2 others (2830-3980-0003 at 0.9973, 2300-131720-0028 at 0.99896). Which clips miss the bar
+      shifts with small changes of the input, and why these do wasn't traced.
+    - Joined, 1 clip, 2830-3980-0003: HF picks "bon", V1 "beneath", which HF scored 0.025 apart (LibriSpeech's words are
+      "beneath us"). The baseline's near-tie on the 35 s clip falls HF's way here.
+    V1 is not the baseline bit for bit at float16: its packages use the power series for `asinh` (below 0.5), and the
+    baseline's, stage 7's and stage 9's were converted before it. With the old formula V1's embedder and encoder gave the
+    baseline encoder package's frames bit for bit on all 61 signals, so any difference is the formula's. With it, 18 of
+    88,936 non-silent embedder frames missed 0.999 (on 6 clips; the worst of each is near-silence); now none does, the
+    worst at 0.99987. Joined, embedder and encoder miss 0.999 on 4 clips instead of 5, not a gain to count on: the worst
+    clip went from 0.99502 to 0.99397. The packages' WER on test-clean hasn't been measured.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
     only in float16. It's weighed against the cost of handing data between the two, measured on the watch.
