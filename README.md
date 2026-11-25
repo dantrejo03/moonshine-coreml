@@ -333,7 +333,7 @@ pipeline's alone; relaunch to run the other.
 ## Layout
 
 ```
-src/moonshine_coreml/        the Python package (the Swift benchmark is in the wrist-whisper repo)
+src/moonshine_coreml/        the Python package
   hugging_face_model.py      the pinned HF model, its generate() reference, token ids
   encoder_window.py          encoder attention window settings, including the reference window B
   librispeech.py             downloading and loading LibriSpeech test-clean
@@ -360,12 +360,18 @@ src/moonshine_coreml/        the Python package (the Swift benchmark is in the w
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
   coreml/pipeline.py         BaselineTranscriber, CrossAttentionCacheTranscriber and SelfAttentionCacheTranscriber: each
                              pipeline's packages joined with generate()'s greedy loop
+swift/EmbedderAccelerate.swift
+                             V1's embedder with Accelerate, on the CPU (the Swift benchmark is in the wrist-whisper repo)
+swift/AudioFrameReformatter.swift
+                             its frames as [1, 80, 1, 7000] float16, for a 4D encoder; Encoder3_V1 takes them as they are
 tests/pytorch/               stages 2, 7 and 9: each PyTorch module against HF
   coreml/models/v1.py        V1's packages: their inputs and outputs, and TranscriberV1, which joins them. A new version
                              gets its own file here; what every version shares stays in the three files above
 tests/pytorch/models/        each version in pytorch/models/ against HF
 tests/coreml/                stages 4, 5, 7 and 9: each package against its PyTorch module; the pipelines against HF
 tests/coreml/models/         each version's packages against its PyTorch modules, and joined against HF
+tests/accelerate/            the Accelerate embedder against V1's float32 Core ML embedder, its reference
+                             the reformatter against numpy, bit for bit
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
 scripts/models/              converting and evaluating one model version, --model v1
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
