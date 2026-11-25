@@ -301,6 +301,42 @@ top of them from 15.8 to 12.4.
   Not proven: the stacks don't name the tensor, and the rates could differ with the layout. A trace of the padded pipeline
   would test it: a conversion of the cross cache would no longer take 18 ms.
 
+### Cached V1 on the watch
+
+The same watch and watchOS, Release build, logs received 2026-11-24, from the app in `swift/` (below): the baseline in
+launch 1, cached V1 in launch 2, medians of 5 timed runs, in ms; every run was valid and thermal state stayed nominal.
+The app's baseline is within 1.8% of the old app's on every clip, with the same memory and tokens, so the two can be
+compared. Logs: `results/watch_moonshine_benchmark_baseline.log`, `results/watch_moonshine_benchmark_v1_cached.log`.
+
+| Clip | Release to text: baseline | Cached V1 | Audio to encoder frames: baseline | Cached V1 (encoder calls) | Decoder: baseline | Cached V1 (steps) | Same token ids as HF |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.3 s | 805 | 152 | 661 | 23 (1) | 143 | 128 (4) | yes |
+| 3.7 s | 1,072 | 460 | 660 | 23 (1) | 410 | 430 (12) | yes |
+| 5.8 s | 1,326 | 733 | 658 | 34 (2) | 663 | 697 (19) | yes |
+| 9.6 s | 1,554 | 945 | 660 | 33 (2) | 886 | 905 (25) | yes |
+| 35.0 s | 13,053 | 12,430 | 662 | 95 (8) | 12,353 | 12,297 (168) | parts at position 165 of 166, as the baseline does |
+
+- **Audio to encoder frames takes 7 to 29 times less:** 624 to 637 ms less on the clips up to 9.6 s, 566 on 35 s. One encoder
+  call is 10 ms, and a clip takes one per 240 encoder frames (4.8 s), the last up to 256. The baseline always encodes 35 s.
+- **The encoder is no longer the cost.** The decoder is 84% of cached V1's release to text for 1.3 s and 94% to 99% for the
+  rest.
+- **What's left around the encoder:** the embedder takes 7 to 9 ms for every clip, because it always normalizes 35 s. For
+  the 1.3 s clip that is nearly the encoder call itself (10.3 ms). Reformatting takes about 2 ms, joining the frames 1 to 3.
+- **The decoder is the same, and so is its time, within what one launch can show.** The two packages hold the same program
+  and weights. Three launches of the baseline (stage 6, the gap experiment's no-gap pass, and this one) had decoder medians
+  of 141 to 148, 410 to 415, 663 to 720, 884 to 895 and 12,282 to 12,556 ms; cached V1's are 128, 430, 697, 905 and 12,297.
+  The 3.7 s clip is 15 ms above that range and the 9.6 s clip 10 ms; the 5.8 s and 35 s clips are inside it. Cached V1 has
+  one launch, so it isn't known whether those two would repeat. On the 9.6 s clip its 5 runs fell steadily, 951 to 871 ms.
+- **Step 2 is faster, beyond noise:** 28 to 33 ms on every clip, against 47 to 52 in all three baseline launches. Not
+  explained. It's 15 to 21 ms, once per transcription.
+- **Memory:** 19 MB after load and 23 MB while transcribing, against 122 and 129; peak 31 MB, against 152; 292 MB left before
+  the limit, against 185. The baseline's 1,750 × 1,750 masks (about 93 MiB, by size, stage 8) are most of the 106 MB,
+  though no trace shows it.
+- **Model load:** 17.0 s (encoder 8.6, decoder 8.4) against 22.5 (14.8 and 7.8).
+- **First transcription after load:** 248 ms against 152 later; the baseline's was 1,342 against 805.
+- **The 35 s clip parts from HF on the watch but not on the Mac**, where the same packages and Swift give HF's exact 166
+  tokens: the last-token near-tie, 0.010 apart.
+
 ## Setup and commands
 
 Needs macOS and Python 3.11.
@@ -342,7 +378,7 @@ export, rebuild it.
 - Without taps, with launch arguments: `-runAtLaunch v1Cached` or `-logComputePlanAtLaunch baseline`.
 
 The pipelines of stages 7 to 9 stay in the `WristWhisperBenchmark` target of the wrist-whisper repo, which made every
-watch measurement in this file so far. It expects this repo next to its own and bundles
+watch measurement in stages 6 to 9. It expects this repo next to its own and bundles
 `models/cross_attention_cache/`, `models/self_attention_cache/`, `models/padded_cross_attention/` and the baseline's
 packages from here.
 
