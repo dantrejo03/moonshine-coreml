@@ -15,9 +15,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "B0A500000000000000000005"
-               BuildableName = "MoonshineBenchmark.app"
-               BlueprintName = "MoonshineBenchmark"
+               BlueprintIdentifier = "B0A500000000000000004005"
+               BuildableName = "V1StatefulCrossCacheBenchmark.app"
+               BlueprintName = "V1StatefulCrossCacheBenchmark"
                ReferencedContainer = "container:MoonshineBenchmark.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -45,9 +45,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "B0A500000000000000000005"
-            BuildableName = "MoonshineBenchmark.app"
-            BlueprintName = "MoonshineBenchmark"
+            BlueprintIdentifier = "B0A500000000000000004005"
+            BuildableName = "V1StatefulCrossCacheBenchmark.app"
+            BlueprintName = "V1StatefulCrossCacheBenchmark"
             ReferencedContainer = "container:MoonshineBenchmark.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -62,9 +62,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "B0A500000000000000000005"
-            BuildableName = "MoonshineBenchmark.app"
-            BlueprintName = "MoonshineBenchmark"
+            BlueprintIdentifier = "B0A500000000000000004005"
+            BuildableName = "V1StatefulCrossCacheBenchmark.app"
+            BlueprintName = "V1StatefulCrossCacheBenchmark"
             ReferencedContainer = "container:MoonshineBenchmark.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

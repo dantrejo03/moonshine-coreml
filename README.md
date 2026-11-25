@@ -397,22 +397,31 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
 
-The watch benchmark is the app in `swift/MoonshineBenchmark.xcodeproj`: watch only, and it depends on nothing outside
-this repo. It runs the baseline, cached V1 and stateful V1, the last with the cross-attention cache off or on. For cached
-V1, `EmbedderAccelerate` and `AudioFrameReformatter` run on the CPU, then `v1_encoder4_cached` once per chunk of 256
-encoder frames, then `v1_decoder`, which has no cache. Stateful V1 has the same encoder and V1's own decoder (below), and
-skips clips over 15 s. All of it runs after release, as for the baseline. The app bundles the six float16 packages from
-`models/baseline/` and `models/v1/`, the decoder's tables and the clips from `data/watch_benchmark/`, straight from this
-repo, so after a new conversion or export, rebuild it.
+The watch benchmark is `swift/MoonshineBenchmark.xcodeproj`: watch only, and it depends on nothing outside this repo.
+Each model version has its own scheme, which builds its own app with only that version's packages:
 
-- **Benchmark:** run the MoonshineBenchmark scheme, which is Release; the log's first line says which build ran. Load
-  one model per launch, so load time and memory are that model's alone, then "Run all clips". Every measurement is a
-  `benchmark |` line in the Xcode console.
+| Scheme | On the watch | Model |
+| --- | --- | --- |
+| `BaselineBenchmark` | Baseline Bench | the baseline |
+| `V1CachedBenchmark` | V1 Cached Bench | cached V1 |
+| `V1StatefulBenchmark` | V1 Stateful Bench | stateful V1, cross-attention cache off |
+| `V1StatefulCrossCacheBenchmark` | V1 Cross Bench | stateful V1, cross-attention cache on |
+
+The code is the same in all four; an app works out its version from the packages in it. For cached V1,
+`EmbedderAccelerate` and `AudioFrameReformatter` run on the CPU, then `v1_encoder4_cached` once per chunk of 256 encoder
+frames, then `v1_decoder`, which has no cache. Stateful V1 has the same encoder and V1's own decoder (above), and skips
+clips over 15 s. All of it runs after release, as for the baseline. The apps bundle the float16 packages from
+`models/baseline/` and `models/v1/`, the decoder's tables and the clips from `data/watch_benchmark/`, straight from this
+repo, so after a new conversion or export, rebuild. The four install side by side, and "launch N since install" in the
+log counts each app's own.
+
+- **Benchmark:** run the version's scheme, which is Release; the log's first line says which build ran. Load the model,
+  then "Run all clips". Every measurement is a `benchmark |` line in the Xcode console.
 - **Profile:** Product > Profile. Every part (embedder, each encoder chunk, each decoder step, ...) is a named
   interval in the Points of Interest track. Whether watchOS records them hasn't been checked yet.
 - **Compute plan:** "Compute plan", in a launch of its own, logs which processor Core ML plans each operation for. It
   only describes a decoder's first step, the one-token shape: in stage 8's traces the later steps ran on the CPU.
-- Without taps, with launch arguments: `-runAtLaunch v1Cached` or `-logComputePlanAtLaunch baseline`.
+- Without taps, with a launch argument: `-runAtLaunch` or `-logComputePlanAtLaunch`.
 
 The pipelines of stages 7 to 9 stay in the `WristWhisperBenchmark` target of the wrist-whisper repo, which made every
 watch measurement in stages 6 to 9. It expects this repo next to its own and bundles
@@ -453,10 +462,11 @@ src/moonshine_coreml/        the Python package
   coreml/pipeline.py         BaselineTranscriber, CrossAttentionCacheTranscriber and SelfAttentionCacheTranscriber: each
                              pipeline's packages joined with generate()'s greedy loop
 swift/MoonshineBenchmark.xcodeproj
-                             the watch benchmark app; its two folders are synchronized, so new files need no project edits
+                             the watch benchmark, a target and scheme per model version; its two folders are in every
+                             target and synchronized, so new files need no project edits
 swift/MoonshineBenchmark/    the app: the screen, running the clips, the log lines, the compute plan
 swift/Transcription/         transcribing with each model version, also compiled for the Mac by tests/swift
-  ModelVersion.swift         the versions the app can run, and their packages
+  ModelVersion.swift         the model versions, their packages, and which one an app has
   Transcriber.swift          one version's packages joined: audio in, token ids and timings out
   BaselineEncoder.swift, V1CachedEncoder.swift
                              each version's audio to encoder frames (AudioToEncoderFrames.swift)

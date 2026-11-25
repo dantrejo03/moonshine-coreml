@@ -1,7 +1,7 @@
 import Foundation
 
-/// The model versions the app can run, each a pair of float16 packages from models/. A new version gets a case here and,
-/// if its encoder differs, its own AudioToEncoderFrames.
+/// The model versions, each a pair of float16 packages from models/. A new version gets a case here, a target and scheme
+/// that bundle its packages and, if its encoder differs, its own AudioToEncoderFrames.
 enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     /// BaselineEncoder and BaselineDecoder: the encoder takes 35 s in one call.
     case baseline
@@ -46,6 +46,17 @@ enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     }
 
     var packageNames: [String] { [encoderPackageName, decoderPackageName] }
+
+    /// The version whose packages are in the directory. A scheme's app has exactly one version's.
+    static func onlyVersion(in directory: URL) throws -> ModelVersion {
+        let versions = allCases.filter { version in
+            version.packageNames.allSatisfy { name in (try? compiledModelURL(named: name, in: directory)) != nil }
+        }
+        guard let onlyVersion = versions.first, versions.count == 1 else {
+            throw BenchmarkFailure("the app should have one model version's packages, it has: \(versions)")
+        }
+        return onlyVersion
+    }
 
     /// Where Xcode puts the compiled packages: the app bundle's resources.
     static func compiledModelURL(named name: String, in directory: URL) throws -> URL {

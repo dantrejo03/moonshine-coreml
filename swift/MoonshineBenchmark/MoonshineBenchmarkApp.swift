@@ -2,10 +2,11 @@ import SwiftUI
 
 /// Measures one model version on the watch: model load, then release-to-text time, its parts, memory and accuracy against
 /// HF on fixed clips. Or logs which processor Core ML plans each operation for. One of the two per launch.
+/// Each scheme builds this as its own app, with one version's packages.
 ///
 /// Launch arguments, for running it without taps:
-///     -runAtLaunch baseline|v1Cached             loads the version and runs every clip
-///     -logComputePlanAtLaunch baseline|v1Cached
+///     -runAtLaunch             loads the model and runs every clip
+///     -logComputePlanAtLaunch
 @main
 struct MoonshineBenchmarkApp: App {
     var body: some Scene {
@@ -29,20 +30,16 @@ struct BenchmarkView: View {
                         Task { await runner.runAllClips() }
                     }
                     .disabled(!runner.canRun)
-                } else {
-                    // One choice per launch: relaunch the app for another.
-                    ForEach(ModelVersion.allCases, id: \.self) { modelVersion in
-                        Button("Load \(modelVersion.description)") {
-                            Task { await runner.load(modelVersion) }
-                        }
-                        .disabled(!runner.canChoose)
+                } else if let modelVersion = runner.modelVersion {
+                    // One choice per launch: relaunch the app for the other.
+                    Button("Load \(modelVersion.description)") {
+                        Task { await runner.load(modelVersion) }
                     }
-                    ForEach(ModelVersion.allCases, id: \.self) { modelVersion in
-                        Button("Compute plan: \(modelVersion.description)") {
-                            Task { await runner.logComputePlan(of: modelVersion) }
-                        }
-                        .disabled(!runner.canChoose)
+                    .disabled(!runner.canChoose)
+                    Button("Compute plan: \(modelVersion.description)") {
+                        Task { await runner.logComputePlan(of: modelVersion) }
                     }
+                    .disabled(!runner.canChoose)
                 }
                 ForEach(runner.clipSummaries) { clipSummary in
                     Text(clipSummary.screenDescription)
@@ -52,6 +49,7 @@ struct BenchmarkView: View {
         }
         .task {
             runner.recordLaunch()
+            runner.findModelVersion()
             await runner.followLaunchArguments()
         }
         .onChange(of: scenePhase) { _, newScenePhase in

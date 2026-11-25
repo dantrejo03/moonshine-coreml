@@ -3,8 +3,8 @@ import Observation
 import os
 import SwiftUI
 
-/// Loads the chosen model version on request, one per launch, so model load time and memory are that version's alone.
-/// Then on request transcribes every clip: one warm-up run, then timed runs. Or logs a version's compute plan instead.
+/// Loads the app's model version on request. Then on request transcribes every clip: one warm-up run, then timed runs.
+/// Or logs the version's compute plan instead.
 ///
 /// Every measurement goes to the log as one line starting with "benchmark |", so the Xcode console can be filtered
 /// to just these lines and pasted. A run during which the app left the foreground is marked invalid and left out of
@@ -23,7 +23,9 @@ final class BenchmarkRunner {
     private static let buildConfiguration = "Release"
     #endif
 
-    private(set) var status = "Choose a model to load, or its compute plan."
+    private(set) var status = "Load the model, or log its compute plan."
+    /// The version this app was built with. nil until it's found.
+    private(set) var modelVersion: ModelVersion?
     private(set) var isRunning = false
     private(set) var clipSummaries: [ClipSummary] = []
     /// Nothing has been chosen in this launch yet.
@@ -46,26 +48,25 @@ final class BenchmarkRunner {
             + "thermal \(DeviceConditions.thermalStateDescription())")
     }
 
-    /// Launch arguments reach UserDefaults: "-runAtLaunch v1Cached" is the key runAtLaunch.
-    func followLaunchArguments() async {
-        if let modelVersion = modelVersionFromLaunchArgument("runAtLaunch") {
-            await load(modelVersion)
-            await runAllClips()
-        } else if let modelVersion = modelVersionFromLaunchArgument("logComputePlanAtLaunch") {
-            await logComputePlan(of: modelVersion)
+    func findModelVersion() {
+        do {
+            modelVersion = try ModelVersion.onlyVersion(in: try Self.compiledModelsDirectory())
+        } catch {
+            fail("finding the app's model version: \(error)")
         }
     }
 
-    private func modelVersionFromLaunchArgument(_ argumentName: String) -> ModelVersion? {
-        guard let value = UserDefaults.standard.string(forKey: argumentName) else {
-            return nil
+    func followLaunchArguments() async {
+        guard let modelVersion else {
+            return
         }
-        guard let modelVersion = ModelVersion(rawValue: value) else {
-            fail("-\(argumentName) \(value) isn't a model version: "
-                + ModelVersion.allCases.map(\.rawValue).joined(separator: ", "))
-            return nil
+        let launchArguments = ProcessInfo.processInfo.arguments
+        if launchArguments.contains("-runAtLaunch") {
+            await load(modelVersion)
+            await runAllClips()
+        } else if launchArguments.contains("-logComputePlanAtLaunch") {
+            await logComputePlan(of: modelVersion)
         }
-        return modelVersion
     }
 
     func load(_ modelVersion: ModelVersion) async {
