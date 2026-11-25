@@ -272,6 +272,9 @@ top of them from 15.8 to 12.4.
 - **On the Mac** (the benchmark's own Swift, 2 rounds, HF's exact tokens on every clip): steps went from about 9.1 to
   7.8 ms. IOSurfaces made no difference at either width. In a profile (`sample`), `PerformDataFormatChange` fell from
   10.8% of the transcription's samples to 0.9%; with IOSurfaces it went from 11.2% to 1.1%.
+- **Accuracy is stage 9's:** float32 within 4.0e-5, float16 cosine ≥ 0.999984 on every step, `generate()`'s exact tokens on
+  all 61 signals at both precisions, and the same text as the 40-wide pipeline on all 2,620 test-clean clips (WER 4.36%,
+  `results/coreml_padded_cross_attention.log`).
 - **On the watch: no speed-up.** Launches 21 and 22 on 2026-11-23, the benchmark's "padded cross-attention" and "padded
   cross-attention in IOSurfaces" pipelines, measured as before; every run valid, HF's exact tokens on every clip, the
   cross keys logged as [6, 8, 1750, 64]. Log: `results/watch_padded_cross_attention.log`. No trace was recorded.
@@ -402,7 +405,7 @@ data/                        downloaded test audio and the watch benchmark's exp
   (CPU + Neural Engine) must reach cosine 0.999 on every single encoder frame and decoder step, pick the same token at
   every step, and give `generate()`'s exact tokens when joined. A loose bar let the SiLU bug through; known failures
   that are explained are cheaper than a missed real one.
-- **Known float16 failures** (7 of the Core ML tests):
+- **Known float16 failures** (8 of the Core ML tests):
   - 5 clips miss the encoder's per-frame bar, the worst at 0.995 (1.68 s into 3570-5695-0007). Each is a single
     frame, at the moment speech stops. The error is tiny after the embedder and builds through layers 3-5.
     PyTorch's own float16 is worst on the same frame in 4 of the 5 clips, so these are spots where float16 itself is
@@ -442,5 +445,7 @@ data/                        downloaded test audio and the watch benchmark's exp
     On all of test-clean (`results/coreml_v1.log`): WER 4.36% (2,311 errors; baseline 4.36%, 2,310; HF 4.34%, 2,301). It
     matches HF's text on 2,566 of 2,620 clips. Against the baseline it differs on 41: 16 only in punctuation or capitals;
     of the 25 whose words differ, fewer word errors on 8, more on 9, even on 8, 1 more in all. Within chance.
+  - The padded decoder (stage 9 with padded cross-attention rows) misses the same last-token near-tie in its own step
+    test as the unpadded one, with the same worst step cosine.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
     only in float16. It's weighed against the cost of handing data between the two, measured on the watch.
