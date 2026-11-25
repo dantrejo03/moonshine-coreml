@@ -1,8 +1,16 @@
 """Version 1 in Core ML: its three packages, what goes in and out of each, and how they join into a transcriber.
 
-    embedder: audio_samples                                -> normalized_audio_frames   once per clip
-    encoder:  normalized_audio_frames, encoder_frame_mask  -> encoder_frames            once per clip
-    decoder:  token_ids, encoder_frames, encoder_frame_mask -> logits                   once per token
+    embedder_coreml: audio_samples                                 -> normalized_audio_frames   once per clip
+    encoder3:        normalized_audio_frames, encoder_frame_mask   -> encoder_frames            once per clip
+    decoder:         token_ids, encoder_frames, encoder_frame_mask -> logits                    once per token
+
+    encoder4 and encoder4_cached do encoder3's work in chunks of 256 encoder frames, on four-dimensional tensors:
+    encoder4:        channels_first_audio_frames, key_mask         -> encoder_frames            once per chunk
+    encoder4_cached: the same and an EncoderState                  -> encoder_frames and the next EncoderState
+    Their inputs and outputs are in the package's own precision, as swift/AudioFrameReformatter.swift makes float16.
+    TranscriberV1 doesn't use them yet.
+
+swift/EmbedderAccelerate.swift does embedder_coreml's work with Accelerate. embedder_coreml at float32 is its reference.
 
     from moonshine_coreml.coreml.models.v1 import TranscriberV1
     TranscriberV1.load("float16").transcribe(audio_samples)
@@ -20,6 +28,7 @@ from transformers import AutoTokenizer, MoonshineStreamingForConditionalGenerati
 
 from moonshine_coreml.coreml.conversion import (
     MODELS_DIRECTORY,
+    PRECISIONS,
     convert_decoder,
     convert_module,
     make_example_encoder_frame_mask,
@@ -28,13 +37,31 @@ from moonshine_coreml.coreml.pipeline import greedy_decode
 from moonshine_coreml.coreml.prediction import load_package, predict_logits
 from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME, load_tokenizer, max_token_count_for_audio
 from moonshine_coreml.pytorch.models.baseline import FIXED_AUDIO_SAMPLE_COUNT, prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT, Decoder_V1, Embedder_V1, Encoder_V1
+from moonshine_coreml.pytorch.models.v1 import (
+    AUDIO_FRAME_COUNT,
+    AUDIO_FRAMES_PER_ENCODER_FRAME,
+    ENCODER_CHUNK_FRAME_COUNT,
+    PAST_FRAMES_PER_LAYER,
+    Decoder_V1,
+    Embedder_V1,
+    Encoder3_V1,
+    Encoder4_V1,
+    Encoder4Cached_V1,
+    make_first_state,
+)
 
 PACKAGES_DIRECTORY = MODELS_DIRECTORY / "v1"
 # Package names start with the version because the watch app bundles packages from several directories side by side.
-EMBEDDER_PACKAGE_NAME = "v1_embedder"
-ENCODER_PACKAGE_NAME = "v1_encoder"
+EMBEDDER_PACKAGE_NAME = "v1_embedder_coreml"
+ENCODER_PACKAGE_NAME = "v1_encoder3"
+ENCODER4_PACKAGE_NAME = "v1_encoder4"
+ENCODER4_CACHED_PACKAGE_NAME = "v1_encoder4_cached"
 DECODER_PACKAGE_NAME = "v1_decoder"
+
+# Encoder4's and Encoder4Cached's numbers, in and out.
+ENCODER4_DTYPE_BY_PRECISION_NAME = {"float16": numpy.float16, "float32": numpy.float32}
+ENCODER4_STATE_INPUT_NAMES = ["first_convolution_inputs", "second_convolution_inputs", "past_keys", "past_values"]
+ENCODER4_STATE_OUTPUT_NAMES = [f"new_{input_name}" for input_name in ENCODER4_STATE_INPUT_NAMES]
 
 
 def convert_packages(
@@ -43,7 +70,9 @@ def convert_packages(
     """Every V1 package, by its name."""
     return {
         EMBEDDER_PACKAGE_NAME: convert_embedder(Embedder_V1(model), precision),
-        ENCODER_PACKAGE_NAME: convert_encoder(Encoder_V1(model), precision),
+        ENCODER_PACKAGE_NAME: convert_encoder(Encoder3_V1(model), precision),
+        ENCODER4_PACKAGE_NAME: convert_encoder4(Encoder4_V1(model), precision),
+        ENCODER4_CACHED_PACKAGE_NAME: convert_encoder4_cached(Encoder4Cached_V1(model), precision),
         # Decoder_V1 is BaselineDecoder, so it converts as that does and is called through predict_logits.
         DECODER_PACKAGE_NAME: convert_decoder(Decoder_V1(model), precision),
     }
@@ -61,7 +90,7 @@ def convert_embedder(embedder: Embedder_V1, precision: coremltools.precision) ->
     )
 
 
-def convert_encoder(encoder: Encoder_V1, precision: coremltools.precision) -> coremltools.models.MLModel:
+def convert_encoder(encoder: Encoder3_V1, precision: coremltools.precision) -> coremltools.models.MLModel:
     example_audio_frames = torch.randn(1, AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME)
     example_encoder_frame_mask = make_example_encoder_frame_mask()
     return convert_module(
@@ -72,6 +101,53 @@ def convert_encoder(encoder: Encoder_V1, precision: coremltools.precision) -> co
             coremltools.TensorType("encoder_frame_mask", shape=example_encoder_frame_mask.shape, dtype=numpy.int32),
         ],
         outputs=[coremltools.TensorType("encoder_frames", dtype=numpy.float32)],
+        precision=precision,
+    )
+
+
+def convert_encoder4(encoder: Encoder4_V1, precision: coremltools.precision) -> coremltools.models.MLModel:
+    example_inputs = make_encoder4_example_inputs(key_count=ENCODER_CHUNK_FRAME_COUNT)
+    return convert_in_its_own_precision(
+        encoder, example_inputs, ["channels_first_audio_frames", "key_mask"], ["encoder_frames"], precision
+    )
+
+
+def convert_encoder4_cached(
+    encoder: Encoder4Cached_V1, precision: coremltools.precision
+) -> coremltools.models.MLModel:
+    example_inputs = make_encoder4_example_inputs(key_count=PAST_FRAMES_PER_LAYER + ENCODER_CHUNK_FRAME_COUNT)
+    return convert_in_its_own_precision(
+        encoder,
+        (*example_inputs, *make_first_state()),
+        ["channels_first_audio_frames", "key_mask", *ENCODER4_STATE_INPUT_NAMES],
+        ["encoder_frames", *ENCODER4_STATE_OUTPUT_NAMES],
+        precision,
+    )
+
+
+def make_encoder4_example_inputs(key_count: int) -> tuple[torch.Tensor, torch.Tensor]:
+    audio_frame_count = ENCODER_CHUNK_FRAME_COUNT * AUDIO_FRAMES_PER_ENCODER_FRAME
+    return torch.randn(1, SAMPLES_PER_FRAME, 1, audio_frame_count), torch.zeros(1, key_count, 1, 1)
+
+
+def convert_in_its_own_precision(
+    module: torch.nn.Module,
+    example_inputs: tuple[torch.Tensor, ...],
+    input_names: list[str],
+    output_names: list[str],
+    precision: coremltools.precision,
+) -> coremltools.models.MLModel:
+    """Inputs and outputs in the package's precision, so that float16 has no conversion at either end."""
+    precision_name = next(name for name, value in PRECISIONS.items() if value == precision)
+    dtype = ENCODER4_DTYPE_BY_PRECISION_NAME[precision_name]
+    return convert_module(
+        module,
+        example_inputs=example_inputs,
+        inputs=[
+            coremltools.TensorType(name, shape=example_input.shape, dtype=dtype)
+            for name, example_input in zip(input_names, example_inputs, strict=True)
+        ],
+        outputs=[coremltools.TensorType(name, dtype=dtype) for name in output_names],
         precision=precision,
     )
 
@@ -96,6 +172,63 @@ def predict_encoder_frames(
     return encoder_model.predict(
         {"normalized_audio_frames": normalized_audio_frames, "encoder_frame_mask": encoder_frame_mask}
     )["encoder_frames"]
+
+
+@dataclass(frozen=True)
+class CoreMLEncoder4:
+    """Encoder4's package, called as Encoder4_V1 is, so encode_with_overlap takes either. float32 torch tensors in and
+    out."""
+
+    encoder_model: coremltools.models.MLModel
+    dtype: type[numpy.floating]
+
+    @classmethod
+    def load(cls, precision_name: str) -> "CoreMLEncoder4":
+        return cls(
+            load_v1_package(ENCODER4_PACKAGE_NAME, precision_name), ENCODER4_DTYPE_BY_PRECISION_NAME[precision_name]
+        )
+
+    def __call__(self, channels_first_audio_frames: torch.Tensor, key_mask: torch.Tensor) -> torch.Tensor:
+        inputs = {"channels_first_audio_frames": channels_first_audio_frames, "key_mask": key_mask}
+        (encoder_frames,) = predict_in_precision(self.encoder_model, inputs, ["encoder_frames"], self.dtype)
+        return encoder_frames
+
+
+@dataclass(frozen=True)
+class CoreMLEncoder4Cached:
+    """Encoder4Cached's package, called as Encoder4Cached_V1 is, so encode_with_cache takes either. float32 torch
+    tensors in and out."""
+
+    encoder_model: coremltools.models.MLModel
+    dtype: type[numpy.floating]
+
+    @classmethod
+    def load(cls, precision_name: str) -> "CoreMLEncoder4Cached":
+        return cls(
+            load_v1_package(ENCODER4_CACHED_PACKAGE_NAME, precision_name),
+            ENCODER4_DTYPE_BY_PRECISION_NAME[precision_name],
+        )
+
+    def __call__(
+        self, channels_first_audio_frames: torch.Tensor, key_mask: torch.Tensor, *state: torch.Tensor
+    ) -> list[torch.Tensor]:
+        inputs = {
+            "channels_first_audio_frames": channels_first_audio_frames,
+            "key_mask": key_mask,
+            **dict(zip(ENCODER4_STATE_INPUT_NAMES, state, strict=True)),
+        }
+        output_names = ["encoder_frames", *ENCODER4_STATE_OUTPUT_NAMES]
+        return predict_in_precision(self.encoder_model, inputs, output_names, self.dtype)
+
+
+def predict_in_precision(
+    model: coremltools.models.MLModel,
+    inputs: dict[str, torch.Tensor],
+    output_names: list[str],
+    dtype: type[numpy.floating],
+) -> list[torch.Tensor]:
+    prediction = model.predict({name: tensor.numpy().astype(dtype) for name, tensor in inputs.items()})
+    return [torch.from_numpy(prediction[name].astype(numpy.float32)) for name in output_names]
 
 
 @dataclass(frozen=True)

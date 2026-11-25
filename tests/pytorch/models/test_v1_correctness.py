@@ -1,6 +1,6 @@
-"""models/v1.py against HF: each module on its own, then Embedder_V1 and Encoder_V1 joined.
+"""models/v1.py against HF: each module on its own, then Embedder_V1 and Encoder3_V1 joined.
 
-HF gets each clip at its own length. Its frames where Embedder_V1 ends and Encoder_V1 begins (the input of its linear
+HF gets each clip at its own length. Its frames where Embedder_V1 ends and Encoder3_V1 begins (the input of its linear
 layer) are captured as it runs, so each module has HF's own input or output to be compared with. V1's inputs are
 zero-padded to 35 s, as the baseline's are.
 
@@ -22,7 +22,7 @@ from moonshine_coreml.pytorch.models.baseline import (
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,
 )
-from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT, Decoder_V1, Embedder_V1, Encoder_V1
+from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT, Decoder_V1, Embedder_V1, Encoder3_V1
 
 # The same bars as the baseline's: float32 rounding gives encoder frame differences around 1e-5, logits around 5e-5.
 MAX_ALLOWED_ENCODER_FRAME_DIFFERENCE = 1e-3
@@ -36,9 +36,9 @@ def embedder_v1(reference_model_and_tokenizer) -> Embedder_V1:
 
 
 @pytest.fixture(scope="module")
-def encoder_v1(reference_model_and_tokenizer) -> Encoder_V1:
+def encoder3_v1(reference_model_and_tokenizer) -> Encoder3_V1:
     model, _ = reference_model_and_tokenizer
-    return Encoder_V1(model).eval()
+    return Encoder3_V1(model).eval()
 
 
 @pytest.fixture(scope="module")
@@ -82,22 +82,22 @@ def test_embedder_frames_match_hugging_face(embedder_v1, hugging_face_encoder_re
     assert torch.all(normalized_audio_frames[:, clip_frame_count:] == 0)
 
 
-def test_encoder_frames_match_hugging_face(encoder_v1, hugging_face_encoder_reference, test_audio_samples):
+def test_encoder_frames_match_hugging_face(encoder3_v1, hugging_face_encoder_reference, test_audio_samples):
     _, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     hugging_face_audio_frames = hugging_face_encoder_reference.normalized_audio_frames
     normalized_audio_frames = torch.zeros(1, AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME)
     normalized_audio_frames[:, : hugging_face_audio_frames.shape[1]] = hugging_face_audio_frames
     with torch.no_grad():
-        encoder_frames = encoder_v1(normalized_audio_frames, encoder_frame_mask)
+        encoder_frames = encoder3_v1(normalized_audio_frames, encoder_frame_mask)
     assert_encoder_frames_match(encoder_frames, hugging_face_encoder_reference.encoder_frames)
 
 
 def test_embedder_and_encoder_joined_match_hugging_face(
-    embedder_v1, encoder_v1, hugging_face_encoder_reference, test_audio_samples
+    embedder_v1, encoder3_v1, hugging_face_encoder_reference, test_audio_samples
 ):
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
-        encoder_frames = encoder_v1(embedder_v1(audio_input), encoder_frame_mask)
+        encoder_frames = encoder3_v1(embedder_v1(audio_input), encoder_frame_mask)
     assert_encoder_frames_match(encoder_frames, hugging_face_encoder_reference.encoder_frames)
 
 

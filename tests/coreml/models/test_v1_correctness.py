@@ -31,7 +31,7 @@ from moonshine_coreml.pytorch.models.baseline import (
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,
 )
-from moonshine_coreml.pytorch.models.v1 import Decoder_V1, Embedder_V1, Encoder_V1
+from moonshine_coreml.pytorch.models.v1 import Decoder_V1, Embedder_V1, Encoder3_V1
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 PACKAGE_NAMES = [EMBEDDER_PACKAGE_NAME, ENCODER_PACKAGE_NAME, DECODER_PACKAGE_NAME]
@@ -60,7 +60,7 @@ def decoder_v1(reference_model_and_tokenizer) -> Decoder_V1:
 
 @dataclass(frozen=True)
 class EncoderSideReference:
-    """One signal through Embedder_V1 and Encoder_V1, the PyTorch modules."""
+    """One signal through Embedder_V1 and Encoder3_V1, the PyTorch modules."""
 
     audio_input: numpy.ndarray
     encoder_frame_mask: numpy.ndarray
@@ -71,11 +71,11 @@ class EncoderSideReference:
 @pytest.fixture(scope="module")
 def encoder_side_reference(reference_model_and_tokenizer, test_audio_samples) -> EncoderSideReference:
     model, _ = reference_model_and_tokenizer
-    embedder_v1, encoder_v1 = Embedder_V1(model).eval(), Encoder_V1(model).eval()
+    embedder_v1, encoder3_v1 = Embedder_V1(model).eval(), Encoder3_V1(model).eval()
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
         normalized_audio_frames = embedder_v1(audio_input)
-        encoder_frames = encoder_v1(normalized_audio_frames, encoder_frame_mask)
+        encoder_frames = encoder3_v1(normalized_audio_frames, encoder_frame_mask)
     return EncoderSideReference(
         audio_input.numpy(), encoder_frame_mask.numpy(), normalized_audio_frames.numpy(), encoder_frames.numpy()
     )
@@ -120,7 +120,7 @@ def test_embedder_frames_match_embedder_v1(v1_packages, encoder_side_reference, 
 
 
 @pytest.mark.parametrize("precision_name", PRECISION_NAMES)
-def test_encoder_frames_match_encoder_v1(v1_packages, encoder_side_reference, precision_name, request):
+def test_encoder_frames_match_encoder3_v1(v1_packages, encoder_side_reference, precision_name, request):
     coreml_frames = predict_encoder_frames(
         v1_packages[ENCODER_PACKAGE_NAME, precision_name],
         encoder_side_reference.normalized_audio_frames,

@@ -352,7 +352,9 @@ src/moonshine_coreml/        the Python package (the Swift benchmark is in the w
   pytorch/models/            whole-model versions, one file each
     baseline.py              BaselineEncoder and BaselineDecoder, a one-file copy of pytorch/encoder.py and decoder.py
     v1.py                    Embedder_V1: audio in, normalized 5 ms frames out
-                             Encoder_V1: those frames + frame mask in, encoder frames out
+                             Encoder3_V1: those frames + frame mask in, encoder frames out
+                             Encoder4_V1: its 4D version, on chunks of 256 encoder frames that overlap
+                             Encoder4Cached_V1: the same with a cache in place of the overlap
                              Decoder_V1: the same as BaselineDecoder, for now
   coreml/conversion.py       converts every PyTorch module, with the coremltools op fixes
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
@@ -375,7 +377,8 @@ models/self_attention_cache/ stage 9's packages (not committed): self_attention_
 models/padded_cross_attention/
                              stage 9 with padded rows (not committed): {padded_cross_attention_cache_builder,
                              padded_cross_attention_decoder}_{float16,float32}.mlpackage; the encoder is the baseline's
-models/v1/                   V1's packages (not committed): v1_{embedder,encoder,decoder}_{float16,float32}.mlpackage
+models/v1/                   V1's packages (not committed): v1_{embedder_coreml,encoder3,encoder4,encoder4_cached,decoder}_
+                             {float16,float32}.mlpackage
 results/                     logs and summaries: the encoder window study, each Core ML pipeline's full run, the watch runs
 data/                        downloaded test audio and the watch benchmark's exported clips (not committed)
 ```
@@ -445,6 +448,13 @@ data/                        downloaded test audio and the watch benchmark's exp
     On all of test-clean (`results/coreml_v1.log`): WER 4.36% (2,311 errors; baseline 4.36%, 2,310; HF 4.34%, 2,301). It
     matches HF's text on 2,566 of 2,620 clips. Against the baseline it differs on 41: 16 only in punctuation or capitals;
     of the 25 whose words differ, fewer word errors on 8, more on 9, even on 8, 1 more in all. Within chance.
+  - V1's chunked encoders (`tests/coreml/models/test_v1_encoder4.py`): 10 of 492 tests fail, all float16, the same 5
+    clips on each of the two: 3570-5695-0007 (0.9954, the worst), 2830-3980-0003, 8555-292519-0003, 2300-131720-0028 and
+    4507-16021-0047. 9 frames of the 61 signals miss 0.999 against 8 for encoder3 (also 5 clips, 4 of them these), with
+    the same mean (1 - cosine 3.5e-5), so it isn't the 4D layout or the chunks. The tokens are `generate()`'s on all 61
+    signals for both, at both precisions, from the PyTorch embedder's frames. PyTorch's own float16 (Encoder3_V1) misses
+    on 2 frames of 1 clip, but its CPU kernels may compute in float32 inside an operation, so that doesn't show where
+    the error comes from. It wasn't traced.
   - The padded decoder (stage 9 with padded cross-attention rows) misses the same last-token near-tie in its own step
     test as the unpadded one, with the same worst step cosine.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
