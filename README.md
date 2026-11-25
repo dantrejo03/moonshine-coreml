@@ -320,8 +320,10 @@ compared. Logs: `results/watch_moonshine_benchmark_baseline.log`, `results/watch
   call is 10 ms, and a clip takes one per 240 encoder frames (4.8 s), the last up to 256. The baseline always encodes 35 s.
 - **The encoder is no longer the cost.** The decoder is 84% of cached V1's release to text for 1.3 s and 94% to 99% for the
   rest.
-- **What's left around the encoder:** the embedder takes 7 to 9 ms for every clip, because it always normalizes 35 s. For
+- **What's left around the encoder:** the embedder takes 7 to 9 ms for every clip, because it always normalized 35 s. For
   the 1.3 s clip that is nearly the encoder call itself (10.3 ms). Reformatting takes about 2 ms, joining the frames 1 to 3.
+  Since this run, the embedder normalizes only the clip's frames: the same output bit for bit (`tests/swift`), and on the
+  Mac 0.07 ms against 1.45 for the 1.3 s clip, 0.41 for 9.6 s and the same 1.49 for 35 s. Not yet measured on the watch.
 - **The decoder is the same, and so is its time, within what one launch can show.** The two packages hold the same program
   and weights. Three launches of the baseline (stage 6, the gap experiment's no-gap pass, and this one) had decoder medians
   of 141 to 148, 410 to 415, 663 to 720, 884 to 895 and 12,282 to 12,556 ms; cached V1's are 128, 430, 697, 905 and 12,297.
@@ -484,7 +486,7 @@ data/                        downloaded test audio and the watch benchmark's exp
     fragile. Core ML's float16 error is about 1.6-1.9 times PyTorch's, at these frames and at typical ones alike.
   - The pipeline parts from `generate()` on the 35 s clip 4507-16021-0047 at its last token: HF ends the transcript,
     Core ML picks another word. HF scored the two 0.010 apart, and its transcript is already repeating itself. The watch
-    app's Swift parts there too (the 1 failure of `tests/swift`'s 143).
+    app's Swift parts there too (the 1 failure of `tests/swift`'s 218).
   - The full float16 run (`results/coreml_baseline.log`) matches HF's text on 2562 of 2620 clips. Of the 58 that
     differ, 23 differ only in punctuation or capitals. Of the 35 whose words differ, Core ML is better on 12, worse on
     15 and even on 8: 9 more word errors in 53,027. The worst is 4446-2271-0004, where "Do you know" becomes "Dino"

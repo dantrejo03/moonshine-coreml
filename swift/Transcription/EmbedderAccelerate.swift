@@ -30,12 +30,14 @@ enum EmbedderAccelerate {
         var frames = [Float](repeating: 0, count: sampleCount)
         frames.replaceSubrange(0..<audioSamples.count, with: audioSamples)
 
+        // Rounded up: a clip can end in the middle of a frame. The frames after it are zeros, which stay zeros.
+        let clipFrameCount = (audioSamples.count + samplesPerFrame - 1) / samplesPerFrame
         frames.withUnsafeMutableBufferPointer { buffer in
             let firstSample = buffer.baseAddress!
-            for frameIndex in 0..<frameCount {
+            for frameIndex in 0..<clipFrameCount {
                 normalizeAndScaleFrame(firstSample + frameIndex * samplesPerFrame)
             }
-            var valueCount = Int32(sampleCount)
+            var valueCount = Int32(clipFrameCount * samplesPerFrame)
             vvasinhf(firstSample, firstSample, &valueCount)
         }
         return frames

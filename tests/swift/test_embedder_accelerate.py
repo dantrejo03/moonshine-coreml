@@ -67,6 +67,39 @@ def test_matches_embedder_coreml_at_exactly_35_seconds(swift_programs, embedder_
     check_frames_match("exactly 35 s", accelerate_frames, coreml_frames)
 
 
+# The embedder normalizes only the clip's frames, the last of which can be partly filled. Nearly every test-clean clip is
+# a whole number of frames, so these lengths aren't: 1 sample, either side of 1 frame, and either side of the last frame.
+CLIP_LENGTHS_AROUND_FRAME_ENDS = [1, 79, 80, 81, 16_001, FIXED_AUDIO_SAMPLE_COUNT - 81, FIXED_AUDIO_SAMPLE_COUNT - 1]
+
+
+@pytest.mark.parametrize("sample_count", CLIP_LENGTHS_AROUND_FRAME_ENDS)
+def test_matches_embedder_coreml_around_frame_ends(swift_programs, embedder_coreml, tmp_path, sample_count):
+    audio_samples = make_noise(sample_count)
+    audio_input, _ = prepare_encoder_inputs(audio_samples)
+    coreml_frames = predict_normalized_audio_frames(embedder_coreml, audio_input.numpy())[0]
+    accelerate_frames = swift_programs.embed(audio_samples, tmp_path / "frames.f32").normalized_audio_frames
+    check_frames_match(f"{sample_count} samples", accelerate_frames, coreml_frames)
+
+
+def check_skipping_the_padding_changes_no_bit(swift_programs, audio_samples: numpy.ndarray, directory) -> None:
+    """The same clip, as it is and with the padding up to 35 s already in it, which the embedder can't skip."""
+    padded_audio_samples = numpy.zeros(FIXED_AUDIO_SAMPLE_COUNT, dtype=numpy.float32)
+    padded_audio_samples[: len(audio_samples)] = audio_samples
+    frames = swift_programs.embed(audio_samples, directory / "frames.f32").normalized_audio_frames
+    padded_frames = swift_programs.embed(padded_audio_samples, directory / "padded.f32").normalized_audio_frames
+    # As bits, so 0 and -0 count as different.
+    assert numpy.array_equal(frames.view(numpy.uint32), padded_frames.view(numpy.uint32))
+
+
+def test_skipping_the_padding_changes_no_bit(swift_programs, test_audio_samples, tmp_path):
+    check_skipping_the_padding_changes_no_bit(swift_programs, test_audio_samples, tmp_path)
+
+
+@pytest.mark.parametrize("sample_count", CLIP_LENGTHS_AROUND_FRAME_ENDS)
+def test_skipping_the_padding_changes_no_bit_around_frame_ends(swift_programs, tmp_path, sample_count):
+    check_skipping_the_padding_changes_no_bit(swift_programs, make_noise(sample_count), tmp_path)
+
+
 @pytest.mark.parametrize("extra_sample_count", [1, 16_000], ids=["1 sample over", "1 s over"])
 def test_audio_past_35_seconds_throws(swift_programs, tmp_path, extra_sample_count):
     audio_samples = make_noise(FIXED_AUDIO_SAMPLE_COUNT + extra_sample_count)
