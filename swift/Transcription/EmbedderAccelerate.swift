@@ -9,7 +9,7 @@ struct AudioTooLongError: Error, CustomStringConvertible {
 }
 
 /// V1's embedder on the CPU: audio in, normalized 5 ms frames out. The same arithmetic as Embedder_V1 in
-/// src/moonshine_coreml/pytorch/models/v1.py, and checked against its float32 Core ML package by tests/accelerate.
+/// src/moonshine_coreml/pytorch/models/v1.py, and checked against its float32 Core ML package by tests/swift.
 enum EmbedderAccelerate {
     static let samplesPerFrame = 80  // 5 ms at 16 kHz
     static let frameCount = 7_000  // 35 s

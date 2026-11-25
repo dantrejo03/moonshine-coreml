@@ -20,3 +20,6 @@ results/**/*.jsonl
 CLAUDE.md
 CLAUDE.local.md
 .claude/
+
+# Xcode's per-user state
+xcuserdata/

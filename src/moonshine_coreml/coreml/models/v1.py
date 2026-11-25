@@ -7,10 +7,11 @@
     encoder4 and encoder4_cached do encoder3's work in chunks of 256 encoder frames, on four-dimensional tensors:
     encoder4:        channels_first_audio_frames, key_mask         -> encoder_frames            once per chunk
     encoder4_cached: the same and an EncoderState                  -> encoder_frames and the next EncoderState
-    Their inputs and outputs are in the package's own precision, as swift/AudioFrameReformatter.swift makes float16.
-    TranscriberV1 doesn't use them yet.
+    Their inputs and outputs are in the package's own precision, as AudioFrameReformatter.swift makes float16.
+    TranscriberV1 doesn't use them yet. The app's V1CachedEncoder.swift uses encoder4_cached.
 
-swift/EmbedderAccelerate.swift does embedder_coreml's work with Accelerate. embedder_coreml at float32 is its reference.
+EmbedderAccelerate.swift does embedder_coreml's work with Accelerate. embedder_coreml at float32 is its reference. The
+Swift files are in swift/Transcription/.
 
     from moonshine_coreml.coreml.models.v1 import TranscriberV1
     TranscriberV1.load("float16").transcribe(audio_samples)

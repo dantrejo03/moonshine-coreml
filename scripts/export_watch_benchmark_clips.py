@@ -3,7 +3,7 @@
     .venv/bin/python scripts/export_watch_benchmark_clips.py
 
 The clips are the tests' 5 spread by length, from the shortest (1.3 s) to the longest (35 s) in test-clean. Writes
-data/watch_benchmark/ (gitignored), which the WristWhisperBenchmark target in ~/wrist-whisper bundles:
+data/watch_benchmark/ (gitignored), which swift/MoonshineBenchmark.xcodeproj bundles:
   clips.json   for each clip: its id, sample count, real encoder frame count, and HF generate()'s token ids and text
   <id>.f32     the clip's samples as raw little-endian float32: exactly what the Python pipeline feeds the encoder
 HF's model runs with window B, the reference every test uses. Rerun this after changing the reference.

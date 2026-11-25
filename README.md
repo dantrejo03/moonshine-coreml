@@ -16,7 +16,7 @@ the Core ML models themselves, so every measurement is about the environment tha
 | 3 | Convert both to Core ML | done: 4 packages written | `src/moonshine_coreml/coreml/conversion.py`, `scripts/convert_baseline.py` |
 | 4 | Test each Core ML model's accuracy on its own | done: float32 matches to 4e-5; 5 known float16 failures (below) | `tests/coreml/test_encoder.py`, `tests/coreml/test_decoder.py` |
 | 5 | Join the Core ML models into a pipeline that mimics HF's `generate()`, and test its accuracy | done: float32 gives `generate()`'s exact tokens on all 61 signals; float16 WER 4.36% on test-clean (HF 4.34%) | `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `scripts/evaluate_coreml_pipeline.py` |
-| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; the `WristWhisperBenchmark` target in the wrist-whisper repo; `results/watch_baseline.log` |
+| 6 | Measure the baseline on the watch (metrics below), then optimize | baseline measured on a Series 9 in a Release build (below): 0.8 s to 1.6 s from release to text for clips up to 9.6 s, 13.0 s for 35 s; first optimization: stage 7 | `scripts/export_watch_benchmark_clips.py`; measured with the `WristWhisperBenchmark` target in the wrist-whisper repo; the benchmark is now `swift/MoonshineBenchmark.xcodeproj`; `results/watch_baseline.log` |
 | 7 | Cross-attention cache: each decoder layer's keys and values for the encoder frames, made once per transcription instead of on every step, as `generate()` does (the self-attention cache comes later) | done. PyTorch: the builder gives HF's cache exactly, and the decoder's logits are identical to BaselineDecoder's at every step of the 5 benchmark clips; 184 tests pass. Core ML: 4 packages written; float32 builder exact, float32 decoder within 4e-5; float16 builder cosine ≥ 0.999998 on every layer and frame, float16 decoder ≥ 0.9997 on every step with the same tokens (the baseline decoder's worst is the same step); 368 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.37% on test-clean (baseline 4.36%, HF 4.34%), within noise (below). Watch (below): decoder 3% (1.3 s) to 12% (35 s) faster; release to text 0.84 s to 1.50 s for clips up to 9.6 s (baseline 0.81 to 1.55), 11.5 s for 35 s (13.0); step 1 is 30 ms slower, unexplained; 56 MB more memory while transcribing | `src/moonshine_coreml/pytorch/cross_attention_cache.py`, `tests/pytorch/test_cross_attention_cache.py`, `scripts/convert_cross_attention_cache.py`, `tests/coreml/test_cross_attention_cache_builder.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_cross_attention_cache.log`, `results/watch_cross_attention_cache.log` |
 | 8 | Explain the cross-attention cache's two unexpected costs on the watch, each by a measured cause, then remove what a shippable change can | measured (below). Time: step 1's extra time is the CPU preparing the 13.4 MB cache for the Neural Engine, and in both pipelines only step 1 runs on the Neural Engine; later steps run on the CPU. Memory: the extra is about four copies of the cache that Core ML makes in Neural-Engine-readable buffers (IOSurfaces), plus a fresh pair created and freed every step. Both come from handing the cache to the decoder as an input on every call. The goal as set: time: decoder step 1 takes about 31 ms more than the baseline's, once per transcription (the builder's 17 ms is expected: it is the moved work). Memory: about 56 MB more, 21 MB of it right after load and 36 MB during transcription, against a 13.4 MB cache. Both point at how the cache is handed to the decoder, which the self-attention cache will do on every step, so this comes first. The step pattern after step 1 is rechecked afterwards. Not in scope: the encoder's fixed 35 s input, a design question for later | the `WristWhisperBenchmark` target in the wrist-whisper repo |
 | 9 | Self-attention cache and a fixed-size decoder step: one token per call, every shape fixed, so that every step can get a Neural Engine program. Inputs: the token, its position as a one-hot over 227 slots (picking its rotary cos and sin from a float32 table), the self-attention cache (keys and values for 227 slots, 1.7 MB in float16, plus a mask of filled slots), and stage 7's cross cache and frame mask. Outputs: the scores and the token's keys and values; the caller writes them into the token's slot, so the model stays a pure function. No Core ML state yet, to measure fixed shapes apart from state | done. Watch (below): every step runs on the Neural Engine and takes a flat 48 ms, only 12 ms of it there; the rest is mostly handing the caches over. Release to text is 24% faster than stage 7 for 35 s (8.7 s against 11.5) but 6% to 30% slower for the clips up to 9.6 s; 26 MB more memory while transcribing. PyTorch: logits, and the returned keys and values against `generate()`'s own cache, within 1e-3 at every step on all 61 signals (on the 5 benchmark clips, where the margins were measured, logits within 2.7e-5, keys and values within 1.3e-5, and layer 0's keys bit-identical), and every position up to the 227-token cap matches HF's decoder; 123 tests pass. Core ML: 2 packages written; float32 within 4.0e-5 of PyTorch at every step up to the cap; float16 cosine ≥ 0.999984 on every step's logits, keys and values, the same token at every step but one, the 35 s clip's last-token near-tie (below); 123 of 124 tests pass. Pipeline: `generate()`'s exact tokens on all 61 signals at float32 and float16; float16 WER 4.36% on test-clean (stage 7 4.37%, HF 4.34%), matching HF's text on 2592 of 2620 clips | `src/moonshine_coreml/pytorch/self_attention_cache.py`, `tests/pytorch/test_self_attention_cache.py`, `scripts/convert_self_attention_cache.py`, `tests/coreml/test_decoder.py`, `src/moonshine_coreml/coreml/pipeline.py`, `tests/coreml/test_pipeline.py`, `results/coreml_self_attention_cache.log`, `results/watch_self_attention_cache.log`; the `WristWhisperBenchmark` target's third pipeline |
@@ -315,6 +315,7 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/convert_padded_cross_attention.py  # stage 9 with padded rows, writes models/padded_cross_attention/, about 15 s
 .venv/bin/python scripts/models/convert_model.py --model v1   # V1's packages, writes models/v1/, about 1 min
 .venv/bin/python -m pytest tests/coreml -s         # stages 4, 5, 7 and 9 tests, and V1's; -s prints the numbers
+.venv/bin/python -m pytest tests/swift -s          # the watch app's Swift, on this Mac; needs the baseline's, V1's and the clips
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline baseline | tee results/coreml_baseline.log   # stage 5 full run
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline cross_attention_cache | tee results/coreml_cross_attention_cache.log   # stage 7
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline self_attention_cache | tee results/coreml_self_attention_cache.log   # stage 9
@@ -324,12 +325,26 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
 
-The watch benchmark is the `WristWhisperBenchmark` target in the wrist-whisper repo, which is expected next to this
-one (`~/wrist-whisper`). It bundles the float16 packages from `models/baseline/`, `models/cross_attention_cache/`,
-`models/self_attention_cache/` and `models/padded_cross_attention/` and the clips from `data/watch_benchmark/` straight from this repo, so rerun the conversion or export here, then
-rebuild there. Run it in Release (Product > Scheme > Edit Scheme > Run); the log's first line says which build ran. On
-the watch, load one pipeline per launch (baseline, cross-attention cache, self-attention cache, the last in IOSurfaces, or either of the two padded ones), so load time and memory are that
-pipeline's alone; relaunch to run the other.
+The watch benchmark is the app in `swift/MoonshineBenchmark.xcodeproj`: watch only, and it depends on nothing outside
+this repo. It runs the baseline and cached V1. For cached V1, `EmbedderAccelerate` and `AudioFrameReformatter` run on
+the CPU, then `v1_encoder4_cached` once per chunk of 256 encoder frames, then `v1_decoder`, which has no cache. All of
+it runs after release, as for the baseline. The app bundles the four float16 packages from `models/baseline/` and
+`models/v1/`, and the clips from `data/watch_benchmark/`, straight from this repo, so after a new conversion or
+export, rebuild it.
+
+- **Benchmark:** run the MoonshineBenchmark scheme, which is Release; the log's first line says which build ran. Load
+  one model per launch, so load time and memory are that model's alone, then "Run all clips". Every measurement is a
+  `benchmark |` line in the Xcode console.
+- **Profile:** Product > Profile. Every part (embedder, each encoder chunk, each decoder step, ...) is a named
+  interval in the Points of Interest track. Whether watchOS records them hasn't been checked yet.
+- **Compute plan:** "Compute plan", in a launch of its own, logs which processor Core ML plans each operation for. It
+  only describes a decoder's first step, the one-token shape: in stage 8's traces the later steps ran on the CPU.
+- Without taps, with launch arguments: `-runAtLaunch v1Cached` or `-logComputePlanAtLaunch baseline`.
+
+The pipelines of stages 7 to 9 stay in the `WristWhisperBenchmark` target of the wrist-whisper repo, which made every
+watch measurement in this file so far. It expects this repo next to its own and bundles
+`models/cross_attention_cache/`, `models/self_attention_cache/`, `models/padded_cross_attention/` and the baseline's
+packages from here.
 
 ## Layout
 
@@ -361,18 +376,29 @@ src/moonshine_coreml/        the Python package
   coreml/prediction.py       loads the packages (float32 on the CPU, float16 on CPU + Neural Engine) and runs them
   coreml/pipeline.py         BaselineTranscriber, CrossAttentionCacheTranscriber and SelfAttentionCacheTranscriber: each
                              pipeline's packages joined with generate()'s greedy loop
-swift/EmbedderAccelerate.swift
-                             V1's embedder with Accelerate, on the CPU (the Swift benchmark is in the wrist-whisper repo)
-swift/AudioFrameReformatter.swift
+swift/MoonshineBenchmark.xcodeproj
+                             the watch benchmark app; its two folders are synchronized, so new files need no project edits
+swift/MoonshineBenchmark/    the app: the screen, running the clips, the log lines, the compute plan
+swift/Transcription/         transcribing with each model version, also compiled for the Mac by tests/swift
+  ModelVersion.swift         the versions the app can run, and their packages
+  Transcriber.swift          one version's packages joined: audio in, token ids and timings out
+  BaselineEncoder.swift, V1CachedEncoder.swift
+                             each version's audio to encoder frames (AudioToEncoderFrames.swift)
+  GreedyDecoder.swift        the decoder, which both versions share, in generate()'s greedy loop
+  EmbedderAccelerate.swift   V1's embedder with Accelerate, on the CPU
+  AudioFrameReformatter.swift
                              its frames as [1, 80, 1, 7000] float16, for a 4D encoder; Encoder3_V1 takes them as they are
+  TranscriptionTiming.swift  timing each part, and marking it for Instruments
 tests/pytorch/               stages 2, 7 and 9: each PyTorch module against HF
   coreml/models/v1.py        V1's packages: their inputs and outputs, and TranscriberV1, which joins them. A new version
                              gets its own file here; what every version shares stays in the three files above
 tests/pytorch/models/        each version in pytorch/models/ against HF
 tests/coreml/                stages 4, 5, 7 and 9: each package against its PyTorch module; the pipelines against HF
 tests/coreml/models/         each version's packages against its PyTorch modules, and joined against HF
-tests/accelerate/            the Accelerate embedder against V1's float32 Core ML embedder, its reference
+tests/swift/                 the Accelerate embedder against V1's float32 Core ML embedder, its reference
                              the reformatter against numpy, bit for bit
+                             V1's encoder frames against Python's with the same package, bit for bit
+                             both versions' token ids against HF's on the 5 benchmark clips
 scripts/                     entry points; run from the top of the repo with .venv/bin/python
 scripts/models/              converting and evaluating one model version, --model v1
 models/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
@@ -421,7 +447,8 @@ data/                        downloaded test audio and the watch benchmark's exp
     PyTorch's own float16 is worst on the same frame in 4 of the 5 clips, so these are spots where float16 itself is
     fragile. Core ML's float16 error is about 1.6-1.9 times PyTorch's, at these frames and at typical ones alike.
   - The pipeline parts from `generate()` on the 35 s clip 4507-16021-0047 at its last token: HF ends the transcript,
-    Core ML picks another word. HF scored the two 0.010 apart, and its transcript is already repeating itself.
+    Core ML picks another word. HF scored the two 0.010 apart, and its transcript is already repeating itself. The watch
+    app's Swift parts there too (the 1 failure of `tests/swift`'s 143).
   - The full float16 run (`results/coreml_baseline.log`) matches HF's text on 2562 of 2620 clips. Of the 58 that
     differ, 23 differ only in punctuation or capitals. Of the 35 whose words differ, Core ML is better on 12, worse on
     15 and even on 8: 9 more word errors in 53,027. The worst is 4446-2271-0004, where "Do you know" becomes "Dino"

@@ -1,8 +1,8 @@
-"""swift/AudioFrameReformatter.swift against numpy's transpose and float16 rounding, bit for bit.
+"""swift/Transcription/AudioFrameReformatter.swift against numpy's transpose and float16 rounding, bit for bit.
 
 It only moves and rounds values, so unlike the embedder's test there is no tolerance.
 
-    .venv/bin/python -m pytest tests/accelerate
+    .venv/bin/python -m pytest tests/swift
 """
 
 import numpy
@@ -18,14 +18,14 @@ def check_reformatted_exactly(reformatted_frames: numpy.ndarray, normalized_audi
     assert numpy.array_equal(reformatted_frames.view(numpy.uint16), expected_frames.view(numpy.uint16))
 
 
-def test_embedder_frames_are_transposed_and_rounded_exactly(accelerate_programs, test_audio_samples, tmp_path):
-    normalized_audio_frames = accelerate_programs.embed(test_audio_samples, tmp_path / "frames.f32")
+def test_embedder_frames_are_transposed_and_rounded_exactly(swift_programs, test_audio_samples, tmp_path):
+    normalized_audio_frames = swift_programs.embed(test_audio_samples, tmp_path / "frames.f32")
     normalized_audio_frames = normalized_audio_frames.normalized_audio_frames
-    reformatted_frames = accelerate_programs.reformat(normalized_audio_frames, tmp_path / "reformatted.f16")
+    reformatted_frames = swift_programs.reformat(normalized_audio_frames, tmp_path / "reformatted.f16")
     check_reformatted_exactly(reformatted_frames, normalized_audio_frames)
 
 
-def test_every_size_of_value_is_rounded_exactly(accelerate_programs, tmp_path):
+def test_every_size_of_value_is_rounded_exactly(swift_programs, tmp_path):
     # From float16's smallest (6e-8) and below up to 2.5, the largest the embedder gives, in both signs. Near 0 is where
     # float16 runs out of digits.
     random_number_generator = numpy.random.default_rng(seed=0)
@@ -34,4 +34,4 @@ def test_every_size_of_value_is_rounded_exactly(accelerate_programs, tmp_path):
     signs = random_number_generator.choice([-1, 1], shape)
     values = (magnitudes * signs).astype(numpy.float32)
     values[0, :2] = [0.0, -0.0]
-    check_reformatted_exactly(accelerate_programs.reformat(values, tmp_path / "reformatted.f16"), values)
+    check_reformatted_exactly(swift_programs.reformat(values, tmp_path / "reformatted.f16"), values)

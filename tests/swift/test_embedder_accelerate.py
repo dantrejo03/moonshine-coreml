@@ -1,9 +1,9 @@
-"""swift/EmbedderAccelerate.swift against V1's float32 Core ML embedder, which tests/coreml/models checks against PyTorch.
+"""EmbedderAccelerate.swift against V1's float32 Core ML embedder, which tests/coreml/models checks against PyTorch.
 
 Both get the same clip. Core ML's is zero-padded to 35 s by prepare_encoder_inputs; Swift gets it as it is and does its
 own padding.
 
-    .venv/bin/python -m pytest tests/accelerate -s   # -s prints each signal's numbers
+    .venv/bin/python -m pytest tests/swift -s   # -s prints each signal's numbers
 """
 
 import subprocess
@@ -48,10 +48,10 @@ def check_frames_match(label: str, accelerate_frames: numpy.ndarray, coreml_fram
     assert largest_difference <= MAX_ALLOWED_DIFFERENCE
 
 
-def test_matches_embedder_coreml(accelerate_programs, embedder_coreml, test_audio_samples, tmp_path, request):
+def test_matches_embedder_coreml(swift_programs, embedder_coreml, test_audio_samples, tmp_path, request):
     audio_input, _ = prepare_encoder_inputs(test_audio_samples)
     coreml_frames = predict_normalized_audio_frames(embedder_coreml, audio_input.numpy())[0]
-    accelerate_frames = accelerate_programs.embed(test_audio_samples, tmp_path / "frames.f32").normalized_audio_frames
+    accelerate_frames = swift_programs.embed(test_audio_samples, tmp_path / "frames.f32").normalized_audio_frames
     check_frames_match(request.node.callspec.id, accelerate_frames, coreml_frames)
 
 
@@ -60,25 +60,25 @@ def make_noise(sample_count: int) -> numpy.ndarray:
     return noise.astype(numpy.float32)
 
 
-def test_matches_embedder_coreml_at_exactly_35_seconds(accelerate_programs, embedder_coreml, tmp_path):
+def test_matches_embedder_coreml_at_exactly_35_seconds(swift_programs, embedder_coreml, tmp_path):
     audio_samples = make_noise(FIXED_AUDIO_SAMPLE_COUNT)
     coreml_frames = predict_normalized_audio_frames(embedder_coreml, audio_samples[None])[0]
-    accelerate_frames = accelerate_programs.embed(audio_samples, tmp_path / "frames.f32").normalized_audio_frames
+    accelerate_frames = swift_programs.embed(audio_samples, tmp_path / "frames.f32").normalized_audio_frames
     check_frames_match("exactly 35 s", accelerate_frames, coreml_frames)
 
 
 @pytest.mark.parametrize("extra_sample_count", [1, 16_000], ids=["1 sample over", "1 s over"])
-def test_audio_past_35_seconds_throws(accelerate_programs, tmp_path, extra_sample_count):
+def test_audio_past_35_seconds_throws(swift_programs, tmp_path, extra_sample_count):
     audio_samples = make_noise(FIXED_AUDIO_SAMPLE_COUNT + extra_sample_count)
     with pytest.raises(subprocess.CalledProcessError) as raised:
-        accelerate_programs.embed(audio_samples, tmp_path / "frames.f32")
+        swift_programs.embed(audio_samples, tmp_path / "frames.f32")
     assert raised.value.returncode == 1
     assert f"AudioTooLongError: audio has {len(audio_samples)} samples" in raised.value.stderr
     assert not (tmp_path / "frames.f32").exists()
 
 
-def test_asinh_input_scale_is_the_models(accelerate_programs, reference_model_and_tokenizer, tmp_path):
+def test_asinh_input_scale_is_the_models(swift_programs, reference_model_and_tokenizer, tmp_path):
     model, _ = reference_model_and_tokenizer
     models_scale = torch.exp(model.model.encoder.embedder.comp.log_k).item()
-    swift_scale = accelerate_programs.embed(numpy.zeros(SAMPLES_PER_FRAME), tmp_path / "frames.f32").asinh_input_scale
+    swift_scale = swift_programs.embed(numpy.zeros(SAMPLES_PER_FRAME), tmp_path / "frames.f32").asinh_input_scale
     assert numpy.float32(swift_scale) == numpy.float32(models_scale)
