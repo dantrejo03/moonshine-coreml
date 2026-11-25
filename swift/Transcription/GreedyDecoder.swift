@@ -58,7 +58,7 @@ struct GreedyDecoder {
         return Transcript(tokenIds: tokenIds, steps: steps, logitsLayout: logitsLayout)
     }
 
-    private static func logits(from outputs: MLFeatureProvider) throws -> MLMultiArray {
+    static func logits(from outputs: MLFeatureProvider) throws -> MLMultiArray {
         guard let logits = outputs.featureValue(for: "logits")?.multiArrayValue, logits.dataType == .float32 else {
             throw BenchmarkFailure("the decoder returned no float32 logits")
         }
@@ -66,7 +66,7 @@ struct GreedyDecoder {
     }
 
     /// The first of equal highest scores, as torch.argmax and numpy.argmax pick.
-    private static func indexOfHighestScore(in logits: MLMultiArray) throws -> Int32 {
+    static func indexOfHighestScore(in logits: MLMultiArray) throws -> Int32 {
         try logits.withUnsafeBufferPointer(ofType: Float.self) { scores in
             guard scores.count == logits.count, !scores.isEmpty else {
                 throw BenchmarkFailure("logits have \(scores.count) stored values for \(logits.count) scores")

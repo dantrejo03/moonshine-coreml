@@ -12,8 +12,18 @@ actor Transcriber {
 
     let modelVersion: ModelVersion
     let loadDurations: LoadDurations
-    private let encoder: any AudioToEncoderFrames
-    private let decoder: GreedyDecoder
+    private let pipeline: Pipeline
+
+    /// The packages of a version, and the Swift around them.
+    private enum Pipeline {
+        /// Baseline and V1 cached: the decoder gets every token so far, and the encoder frames.
+        case growingTokenList(encoder: any AudioToEncoderFrames, decoder: GreedyDecoder)
+        /// V1 stateful. The cross-attention cache is nil when it is off.
+        case oneTokenPerStep(
+            encoder: V1CachedEncoder, preparation: DecoderPreparation, crossAttentionCache: CrossAttentionCache?,
+            decoder: StatefulDecoder
+        )
+    }
 
     /// Loads the packages, the encoder first. A first load after an install includes Core ML compiling each for this
     /// device's Neural Engine, so it takes far longer than later ones.
@@ -24,12 +34,31 @@ actor Transcriber {
         let encoderURL = try ModelVersion.compiledModelURL(named: modelVersion.encoderPackageName, in: compiledModelsDirectory)
         let decoderURL = try ModelVersion.compiledModelURL(named: modelVersion.decoderPackageName, in: compiledModelsDirectory)
         let encoderLoadStart = ContinuousClock.now
-        encoder = switch modelVersion {
-        case .baseline: try BaselineEncoder(compiledModelURL: encoderURL, configuration: configuration)
-        case .v1Cached: try V1CachedEncoder(compiledModelURL: encoderURL, configuration: configuration)
+        let decoderLoadStart: ContinuousClock.Instant
+        switch modelVersion {
+        case .baseline, .v1Cached:
+            let encoder: any AudioToEncoderFrames = modelVersion == .baseline
+                ? try BaselineEncoder(compiledModelURL: encoderURL, configuration: configuration)
+                : try V1CachedEncoder(compiledModelURL: encoderURL, configuration: configuration)
+            decoderLoadStart = ContinuousClock.now
+            pipeline = .growingTokenList(
+                encoder: encoder, decoder: try GreedyDecoder(compiledModelURL: decoderURL, configuration: configuration)
+            )
+        case .v1Stateful, .v1StatefulCrossCache:
+            let encoder = try V1CachedEncoder(compiledModelURL: encoderURL, configuration: configuration)
+            decoderLoadStart = ContinuousClock.now
+            let tablesDirectory = compiledModelsDirectory.appending(path: V1DecoderTable.directoryName)
+            let usesCrossAttentionCache = modelVersion == .v1StatefulCrossCache
+            pipeline = .oneTokenPerStep(
+                encoder: encoder,
+                preparation: try DecoderPreparation(tablesDirectory: tablesDirectory),
+                crossAttentionCache: usesCrossAttentionCache ? try CrossAttentionCache(tablesDirectory: tablesDirectory) : nil,
+                decoder: try StatefulDecoder(
+                    compiledModelURL: decoderURL, configuration: configuration, tablesDirectory: tablesDirectory,
+                    usesCrossAttentionCache: usesCrossAttentionCache
+                )
+            )
         }
-        let decoderLoadStart = ContinuousClock.now
-        decoder = try GreedyDecoder(compiledModelURL: decoderURL, configuration: configuration)
         loadDurations = LoadDurations(
             encoder: decoderLoadStart - encoderLoadStart, decoder: ContinuousClock.now - decoderLoadStart
         )
@@ -42,17 +71,41 @@ actor Transcriber {
         guard !audioSamples.isEmpty else {
             throw BenchmarkFailure("no audio to transcribe")
         }
+        guard audioSamples.count <= modelVersion.maxSampleCount else {
+            throw BenchmarkFailure("audio has \(audioSamples.count) samples; \(modelVersion) takes at most "
+                + "\(modelVersion.maxSampleCount) (\(modelVersion.maxSampleCount / MoonshineModel.sampleRate) s)")
+        }
         let interval = PartTimer.beginTranscription()
         defer { PartTimer.endTranscription(interval) }
 
         let transcriptionStart = ContinuousClock.now
-        let (encoded, realEncoderFrameCount) = try encodeWithFrameMask(audioSamples)
-        let audioToEncoderFramesEnd = ContinuousClock.now
-        let transcript = try decoder.decode(
-            encoderFrames: encoded.encoderFrames,
-            encoderFrameMask: encoded.encoderFrameMask,
-            maxTokenCount: MoonshineModel.maxTokenCount(sampleCount: audioSamples.count)
-        )
+        let realEncoderFrameCount = MoonshineModel.countRealEncoderFrames(sampleCount: audioSamples.count)
+        let maxTokenCount = MoonshineModel.maxTokenCount(sampleCount: audioSamples.count)
+        let parts: [EncodingPartDuration]
+        let audioToEncoderFramesEnd: ContinuousClock.Instant
+        let transcript: GreedyDecoder.Transcript
+        switch pipeline {
+        case .growingTokenList(let encoder, let decoder):
+            let encoded = try Self.encodeWithFrameMask(audioSamples, realEncoderFrameCount, encoder)
+            parts = encoded.parts
+            audioToEncoderFramesEnd = ContinuousClock.now
+            transcript = try decoder.decode(
+                encoderFrames: encoded.encoderFrames, encoderFrameMask: encoded.encoderFrameMask, maxTokenCount: maxTokenCount
+            )
+        case .oneTokenPerStep(let encoder, let preparation, let crossAttentionCache, let decoder):
+            let (encoderFrames, encodingParts) = try encoder.encodeToRows(
+                audioSamples, realEncoderFrameCount: realEncoderFrameCount
+            )
+            let (prepared, crossAttentionInput, preparationParts) = try Self.prepareForDecoder(
+                encoderFrames, preparation, crossAttentionCache
+            )
+            parts = encodingParts + preparationParts
+            audioToEncoderFramesEnd = ContinuousClock.now
+            transcript = try decoder.decode(
+                startingFrom: prepared.tokenIds, crossAttentionMask: prepared.crossAttentionMask,
+                crossAttentionInput: crossAttentionInput, maxTokenCount: maxTokenCount
+            )
+        }
         let transcriptionEnd = ContinuousClock.now
 
         let transcription = TimedTranscription(
@@ -60,7 +113,7 @@ actor Transcriber {
             realEncoderFrameCount: realEncoderFrameCount,
             releaseToText: transcriptionEnd - transcriptionStart,
             audioToEncoderFrames: audioToEncoderFramesEnd - transcriptionStart,
-            encodingParts: encoded.parts,
+            encodingParts: parts,
             decoderSteps: transcript.steps,
             logitsLayout: transcript.logitsLayout
         )
@@ -72,7 +125,12 @@ actor Transcriber {
 
     /// The encoder side alone, for the tests: float32, 1,750 rows of 320, what the decoder gets.
     func encodeForTest(_ audioSamples: [Float]) throws -> [Float] {
-        guard let encoderFrames = try encodeWithFrameMask(audioSamples).encoded.encoderFrames.multiArrayValue else {
+        guard case .growingTokenList(let encoder, _) = pipeline else {
+            throw BenchmarkFailure("\(modelVersion) has no padded encoder frames")
+        }
+        let realEncoderFrameCount = MoonshineModel.countRealEncoderFrames(sampleCount: audioSamples.count)
+        let encoded = try Self.encodeWithFrameMask(audioSamples, realEncoderFrameCount, encoder)
+        guard let encoderFrames = encoded.encoderFrames.multiArrayValue else {
             throw BenchmarkFailure("the encoder frames aren't an array")
         }
         let strides = encoderFrames.strides.map(\.intValue)
@@ -91,22 +149,45 @@ actor Transcriber {
         let parts: [EncodingPartDuration]
     }
 
-    private func encodeWithFrameMask(_ audioSamples: [Float]) throws -> (encoded: EncodedAudio, realEncoderFrameCount: Int) {
-        let realEncoderFrameCount = MoonshineModel.countRealEncoderFrames(sampleCount: audioSamples.count)
+    private static func encodeWithFrameMask(
+        _ audioSamples: [Float], _ realEncoderFrameCount: Int, _ encoder: any AudioToEncoderFrames
+    ) throws -> EncodedAudio {
         // Checked here too: a longer clip has more real frames than the mask has room for.
         guard realEncoderFrameCount <= MoonshineModel.encoderFrameCount else {
             throw AudioTooLongError(sampleCount: audioSamples.count)
         }
         let (encoderFrameMask, frameMaskDuration) = try PartTimer.measure(EncodingPart.frameMask.name) {
-            try Self.frameMask(realEncoderFrameCount: realEncoderFrameCount)
+            try frameMask(realEncoderFrameCount: realEncoderFrameCount)
         }
         let (encoderFrames, parts) = try encoder.encode(
             audioSamples, realEncoderFrameCount: realEncoderFrameCount, encoderFrameMask: encoderFrameMask
         )
         let allParts = [EncodingPartDuration(part: .frameMask, duration: frameMaskDuration)] + parts
+        return EncodedAudio(encoderFrames: encoderFrames, encoderFrameMask: encoderFrameMask, parts: allParts)
+    }
+
+    /// The decoder's once-per-clip inputs. This is where the cross-attention cache is on or off.
+    private static func prepareForDecoder(
+        _ encoderFrames: [Float], _ preparation: DecoderPreparation, _ crossAttentionCache: CrossAttentionCache?
+    ) throws -> (DecoderPreparation.PreparedInputs, StatefulDecoder.CrossAttentionInput, [EncodingPartDuration]) {
+        let (prepared, preparationDuration) = try PartTimer.measure(EncodingPart.decoderPreparation.name) {
+            try preparation.prepare(encoderFrames: encoderFrames)
+        }
+        let preparationPart = EncodingPartDuration(part: .decoderPreparation, duration: preparationDuration)
+        guard let crossAttentionCache else {
+            let (paddedFrames, paddingDuration) = try PartTimer.measure(EncodingPart.decoderPreparation.name) {
+                try DecoderPreparation.paddedFrames(prepared.positionedFrames)
+            }
+            let paddingPart = EncodingPartDuration(part: .decoderPreparation, duration: paddingDuration)
+            return (prepared, .frames(paddedFrames), [preparationPart, paddingPart])
+        }
+        let (_, cacheDuration) = PartTimer.measure(EncodingPart.crossAttentionCache.name) {
+            crossAttentionCache.fill(from: prepared.positionedFrames)
+        }
         return (
-            EncodedAudio(encoderFrames: encoderFrames, encoderFrameMask: encoderFrameMask, parts: allParts),
-            realEncoderFrameCount
+            prepared,
+            .keysAndValues(keys: crossAttentionCache.keys, values: crossAttentionCache.values),
+            [preparationPart, EncodingPartDuration(part: .crossAttentionCache, duration: cacheDuration)]
         )
     }
 

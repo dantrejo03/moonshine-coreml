@@ -29,23 +29,27 @@ enum PartTimer {
     }
 }
 
-/// What a model version does between having the audio and having the encoder frames, in the order the parts run. Each
+/// What a model version does between having the audio and starting the decoder's loop, in the order the parts run. Each
 /// version uses the ones it has.
 enum EncodingPart: CaseIterable, Sendable {
-    /// Building the mask of real encoder frames, which the decoder takes too.
+    /// Building the mask of real encoder frames, which the decoder takes too (baseline and V1 cached).
     case frameMask
     /// Padding the audio to 35 s as the encoder's input (baseline only).
     case paddingAudio
-    /// EmbedderAccelerate: 5 ms frames, normalized (V1 cached only).
+    /// EmbedderAccelerate: 5 ms frames, normalized (V1's versions only).
     case embedder
-    /// AudioFrameReformatter: channels first, float16 (V1 cached only).
+    /// AudioFrameReformatter: channels first, float16 (V1's versions only).
     case reformatting
     /// The inputs of one encoder call, after the parts above.
     case encoderInputs
     /// The encoder's Core ML prediction: one call, or one per chunk.
     case encoderPrediction
-    /// Copying the chunk's kept frames into the decoder's input (V1 cached only).
+    /// Copying the chunk's kept frames into the decoder's input (V1's versions only).
     case joiningFrames
+    /// DecoderPreparation: positions and mask, and the padded frames if the cross-attention cache is off (V1 stateful).
+    case decoderPreparation
+    /// CrossAttentionCache (V1 stateful with the cache on).
+    case crossAttentionCache
 
     var name: StaticString {
         switch self {
@@ -56,6 +60,8 @@ enum EncodingPart: CaseIterable, Sendable {
         case .encoderInputs: "encoder inputs"
         case .encoderPrediction: "encoder prediction"
         case .joiningFrames: "joining frames"
+        case .decoderPreparation: "decoder preparation"
+        case .crossAttentionCache: "cross-attention cache"
         }
     }
 }
@@ -84,7 +90,7 @@ struct TimedTranscription: Sendable {
     let realEncoderFrameCount: Int
     /// Everything, start to end.
     let releaseToText: Duration
-    /// Until the decoder has its encoder frames. What the encoder side of a version costs, all of it.
+    /// Until the decoder's loop can start: the encoder frames, and for V1 stateful what is made from them once per clip.
     let audioToEncoderFrames: Duration
     let encodingParts: [EncodingPartDuration]
     let decoderSteps: [DecoderStepTiming]

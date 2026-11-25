@@ -4,10 +4,16 @@ MODEL_VERSIONS is every version, by the name scripts/models/ take. Each version'
   PACKAGES_DIRECTORY                  where its packages are saved
   convert_packages(model, precision)  its packages, by package name
   load_transcriber(precision_name)    the saved packages joined: audio in, text out
+  MAX_AUDIO_SAMPLE_COUNT              the longest audio it takes, if that isn't 35 s
 """
 
 from types import ModuleType
 
-from moonshine_coreml.coreml.models import v1, v1_encoder4
+from moonshine_coreml.coreml.models import v1, v1_encoder4, v1_stateful, v1_stateful_cross_cache
 
-MODEL_VERSIONS: dict[str, ModuleType] = {"v1": v1, "v1_encoder4": v1_encoder4}
+MODEL_VERSIONS: dict[str, ModuleType] = {
+    "v1": v1,
+    "v1_encoder4": v1_encoder4,
+    "v1_stateful": v1_stateful,
+    "v1_stateful_cross_cache": v1_stateful_cross_cache,
+}

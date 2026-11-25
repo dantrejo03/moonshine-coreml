@@ -502,4 +502,4 @@ def make_convolution_over_frames(convolution_1d: nn.Conv1d) -> nn.Conv2d:
 
 
 class Decoder_V1(BaselineDecoder):
-    """The same as BaselineDecoder, for now."""
+    """The same as BaselineDecoder: a stand-in. V1's own decoder is in v1_decoder.py."""

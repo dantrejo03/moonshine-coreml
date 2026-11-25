@@ -2,7 +2,8 @@
 
     .venv/bin/python scripts/export_watch_benchmark_clips.py
 
-The clips are the tests' 5 spread by length, from the shortest (1.3 s) to the longest (35 s) in test-clean. Writes
+The clips are the tests' 5 spread by length, from the shortest (1.3 s) to the longest (35 s) in test-clean, and one of
+exactly 15.0 s, the most V1's own decoder takes. Writes
 data/watch_benchmark/ (gitignored), which swift/MoonshineBenchmark.xcodeproj bundles:
   clips.json   for each clip: its id, sample count, real encoder frame count, and HF generate()'s token ids and text
   <id>.f32     the clip's samples as raw little-endian float32: exactly what the Python pipeline feeds the encoder
@@ -23,13 +24,18 @@ from moonshine_coreml.librispeech import (
 from moonshine_coreml.pytorch.encoder import count_real_encoder_frames
 
 WATCH_BENCHMARK_DIRECTORY = REPOSITORY_ROOT / "data" / "watch_benchmark"
-BENCHMARK_CLIP_COUNT = 5
+SPREAD_CLIP_COUNT = 5
+CLIP_OF_EXACTLY_15_SECONDS = "7176-88083-0013"
 
 
 def main() -> None:
     model, tokenizer = load_model_and_tokenizer()
     set_encoder_window(model, REFERENCE_ENCODER_WINDOW, lookahead_layer_indices(model))
-    utterances = select_utterances_spread_by_length(load_librispeech_test_clean_utterances(), BENCHMARK_CLIP_COUNT)
+    every_utterance = load_librispeech_test_clean_utterances()
+    utterances = select_utterances_spread_by_length(every_utterance, SPREAD_CLIP_COUNT)
+    (utterance_of_15_seconds,) = [u for u in every_utterance if u.utterance_id == CLIP_OF_EXACTLY_15_SECONDS]
+    # Shortest to longest: before the last of the spread, the 35 s one.
+    utterances.insert(SPREAD_CLIP_COUNT - 1, utterance_of_15_seconds)
 
     # Written from scratch each time, so no clip from an earlier export is left behind.
     shutil.rmtree(WATCH_BENCHMARK_DIRECTORY, ignore_errors=True)

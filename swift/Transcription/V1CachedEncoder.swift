@@ -5,7 +5,8 @@ import CoreML
 ///
 /// The audio becomes 5 ms frames (EmbedderAccelerate), in the encoder's layout (AudioFrameReformatter). Then the encoder
 /// takes it 256 encoder frames at a time and hands each chunk's state to the next. The frames it keeps are copied, as
-/// float32 rows, into the array the decoder takes.
+/// float32 rows, into the array Decoder_V1 takes (encode), or a plain one without padding, for V1's own decoder
+/// (encodeToRows).
 struct V1CachedEncoder: AudioToEncoderFrames {
     /// One call's chunk: 256 encoder frames from firstFrame, of which the first keptFrameCount are kept.
     struct Chunk: Equatable {
@@ -68,16 +69,6 @@ struct V1CachedEncoder: AudioToEncoderFrames {
     func encode(
         _ audioSamples: [Float], realEncoderFrameCount: Int, encoderFrameMask: MLFeatureValue
     ) throws -> (encoderFrames: MLFeatureValue, parts: [EncodingPartDuration]) {
-        let (audioFrames, embedderDuration) = try PartTimer.measure(EncodingPart.embedder.name) {
-            try EmbedderAccelerate.normalizedAudioFrames(from: audioSamples)
-        }
-        let (channelsFirstFrames, reformattingDuration) = PartTimer.measure(EncodingPart.reformatting.name) {
-            AudioFrameReformatter.channelsFirstFloat16Frames(from: audioFrames)
-        }
-        var parts = [
-            EncodingPartDuration(part: .embedder, duration: embedderDuration),
-            EncodingPartDuration(part: .reformatting, duration: reformattingDuration),
-        ]
         // Zero after the clip's last real frame, as TranscriberV1Encoder4 gives the decoder.
         let encoderFrames = try MLMultiArray(
             shape: [1, NSNumber(value: MoonshineModel.encoderFrameCount), NSNumber(value: MoonshineModel.encoderChannelCount)],
@@ -88,8 +79,46 @@ struct V1CachedEncoder: AudioToEncoderFrames {
                 buffer.update(repeating: 0)
             }
         }
-        parts.append(EncodingPartDuration(part: .joiningFrames, duration: zeroingDuration))
+        let chunkParts = try encodeChunks(of: audioSamples, realEncoderFrameCount: realEncoderFrameCount) { chunk, chunkFrames in
+            encoderFrames.withUnsafeMutableBufferPointer(ofType: Float.self) { buffer, strides in
+                Self.copy(chunk, from: chunkFrames, into: buffer, rowStride: strides[1], channelStride: strides[2])
+            }
+        }
+        let zeroingPart = EncodingPartDuration(part: .joiningFrames, duration: zeroingDuration)
+        return (MLFeatureValue(multiArray: encoderFrames), [zeroingPart] + chunkParts)
+    }
 
+    /// The clip's real frames and no padding, 320 values each, one frame after another.
+    func encodeToRows(
+        _ audioSamples: [Float], realEncoderFrameCount: Int
+    ) throws -> (encoderFrames: [Float], parts: [EncodingPartDuration]) {
+        let channelCount = MoonshineModel.encoderChannelCount
+        var (encoderFrames, allocationDuration) = PartTimer.measure(EncodingPart.joiningFrames.name) {
+            [Float](repeating: 0, count: realEncoderFrameCount * channelCount)
+        }
+        let chunkParts = try encodeChunks(of: audioSamples, realEncoderFrameCount: realEncoderFrameCount) { chunk, chunkFrames in
+            encoderFrames.withUnsafeMutableBufferPointer { buffer in
+                Self.copy(chunk, from: chunkFrames, into: buffer, rowStride: channelCount, channelStride: 1)
+            }
+        }
+        let allocationPart = EncodingPartDuration(part: .joiningFrames, duration: allocationDuration)
+        return (encoderFrames, [allocationPart] + chunkParts)
+    }
+
+    /// Embeds and reformats the clip, then runs the encoder on each chunk and gives keepFrames its output.
+    private func encodeChunks(
+        of audioSamples: [Float], realEncoderFrameCount: Int, keepFrames: (Chunk, MLMultiArray) -> Void
+    ) throws -> [EncodingPartDuration] {
+        let (audioFrames, embedderDuration) = try PartTimer.measure(EncodingPart.embedder.name) {
+            try EmbedderAccelerate.normalizedAudioFrames(from: audioSamples)
+        }
+        let (channelsFirstFrames, reformattingDuration) = PartTimer.measure(EncodingPart.reformatting.name) {
+            AudioFrameReformatter.channelsFirstFloat16Frames(from: audioFrames)
+        }
+        var parts = [
+            EncodingPartDuration(part: .embedder, duration: embedderDuration),
+            EncodingPartDuration(part: .reformatting, duration: reformattingDuration),
+        ]
         var state = emptyState
         for (chunkIndex, chunk) in Self.plan(realEncoderFrameCount: realEncoderFrameCount).enumerated() {
             let (encoderInputs, inputsDuration) = try PartTimer.measure(EncodingPart.encoderInputs.name, index: chunkIndex + 1) {
@@ -110,7 +139,7 @@ struct V1CachedEncoder: AudioToEncoderFrames {
                       chunkFrames.dataType == .float16 else {
                     throw BenchmarkFailure("the encoder returned no float16 encoder_frames")
                 }
-                Self.copy(chunk, from: chunkFrames, into: encoderFrames)
+                keepFrames(chunk, chunkFrames)
                 state = try Self.stateInputNames.map { name in
                     guard let value = outputs.featureValue(for: "new_\(name)") else {
                         throw BenchmarkFailure("the encoder returned no new_\(name)")
@@ -122,7 +151,7 @@ struct V1CachedEncoder: AudioToEncoderFrames {
             parts.append(EncodingPartDuration(part: .encoderPrediction, duration: predictionDuration))
             parts.append(EncodingPartDuration(part: .joiningFrames, duration: joiningDuration))
         }
-        return (MLFeatureValue(multiArray: encoderFrames), parts)
+        return parts
     }
 
     /// The chunk's 5 ms frames, zero-padded past the end: float16 [1, 80, 1, 1024]. Rows are one per sample position,
@@ -168,18 +197,19 @@ struct V1CachedEncoder: AudioToEncoderFrames {
         return MLFeatureValue(multiArray: keyMask)
     }
 
-    /// Copies the kept frames from a chunk's output, float16 [1, 320, 1, 256], into the decoder's rows, float32
-    /// [1, 1750, 320]. Both are read and written through their strides, since Core ML may pad rows.
-    private static func copy(_ chunk: Chunk, from chunkFrames: MLMultiArray, into encoderFrames: MLMultiArray) {
+    /// Copies the kept frames from a chunk's output, float16 [1, 320, 1, 256], into float32 rows of 320, one per frame of
+    /// the clip. Both are read and written through their strides, since Core ML may pad rows.
+    private static func copy(
+        _ chunk: Chunk, from chunkFrames: MLMultiArray,
+        into destination: UnsafeMutableBufferPointer<Float>, rowStride: Int, channelStride: Int
+    ) {
         chunkFrames.withUnsafeBufferPointer(ofType: Float16.self) { source in
             let sourceStrides = chunkFrames.strides.map(\.intValue)
-            encoderFrames.withUnsafeMutableBufferPointer(ofType: Float.self) { destination, destinationStrides in
-                for frame in 0..<chunk.keptFrameCount {
-                    let destinationRow = (chunk.firstFrame + frame) * destinationStrides[1]
-                    for channel in 0..<MoonshineModel.encoderChannelCount {
-                        destination[destinationRow + channel * destinationStrides[2]] =
-                            Float(source[channel * sourceStrides[1] + frame * sourceStrides[3]])
-                    }
+            for frame in 0..<chunk.keptFrameCount {
+                let destinationRow = (chunk.firstFrame + frame) * rowStride
+                for channel in 0..<MoonshineModel.encoderChannelCount {
+                    destination[destinationRow + channel * channelStride] =
+                        Float(source[channel * sourceStrides[1] + frame * sourceStrides[3]])
                 }
             }
         }

@@ -108,6 +108,11 @@ final class BenchmarkRunner {
             + "thermal \(DeviceConditions.thermalStateDescription())")
         do {
             for clip in clips {
+                guard clip.audioSamples.count <= transcriber.modelVersion.maxSampleCount else {
+                    log("skipped \(clip.utteranceId), \(formatToOneDecimal(clip.durationSeconds)) s: "
+                        + "too long for \(transcriber.modelVersion)")
+                    continue
+                }
                 var timedRuns: [ClipRun] = []
                 for runIndex in 0..<(Self.warmUpRunsPerClip + Self.timedRunsPerClip) {
                     let isWarmUp = runIndex < Self.warmUpRunsPerClip

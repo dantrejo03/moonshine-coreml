@@ -1,5 +1,6 @@
 """The app's Swift (swift/Transcription), compiled once per test run into one program the tests call."""
 
+import shutil
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
@@ -8,10 +9,11 @@ import numpy
 import pytest
 
 from moonshine_coreml.coreml.conversion import BASELINE_MODELS_DIRECTORY, package_path
-from moonshine_coreml.coreml.models import v1
+from moonshine_coreml.coreml.models import v1, v1_stateful
 from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME
 from moonshine_coreml.librispeech import REPOSITORY_ROOT
 from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT
+from moonshine_coreml.pytorch.models.v1_decoder import CROSS_ATTENTION_CACHE_SHAPE, DECODER_FRAME_COUNT
 
 SWIFT_SOURCE_PATHS = [
     *sorted((REPOSITORY_ROOT / "swift" / "Transcription").glob("*.swift")),
@@ -23,6 +25,10 @@ APP_PACKAGE_PATHS = [
     package_path(BASELINE_MODELS_DIRECTORY, "decoder", "float16"),
     package_path(v1.PACKAGES_DIRECTORY, v1.ENCODER4_CACHED_PACKAGE_NAME, "float16"),
     package_path(v1.PACKAGES_DIRECTORY, v1.DECODER_PACKAGE_NAME, "float16"),
+    *(
+        package_path(v1.PACKAGES_DIRECTORY, v1_stateful.decoder_package_name("float16", uses_cross_attention_cache), "float16")
+        for uses_cross_attention_cache in (False, True)
+    ),
 ]
 
 
@@ -30,6 +36,14 @@ APP_PACKAGE_PATHS = [
 class EmbedderRun:
     normalized_audio_frames: numpy.ndarray  # float32 [AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME]
     asinh_input_scale: float
+
+
+@dataclass(frozen=True)
+class DecoderPreparationRun:
+    positioned_frames: numpy.ndarray  # float32 [real frame count, 320]
+    padded_frames: numpy.ndarray  # float16 [DECODER_FRAME_COUNT, 320]
+    cross_attention_mask: numpy.ndarray  # float16 [DECODER_FRAME_COUNT]
+    token_ids: list[int]
 
 
 @dataclass(frozen=True)
@@ -63,6 +77,43 @@ class SwiftPrograms:
             plans.append(list(zip(numbers[::2], numbers[1::2], strict=True)))
         return plans
 
+    def prepare_decoder(
+        self,
+        encoder_frames: numpy.ndarray,
+        directory: Path,
+        tables_directory: Path = v1_stateful.DECODER_TABLES_DIRECTORY,
+    ) -> DecoderPreparationRun:
+        names = ("input.f32", "positioned.f32", "padded.f16", "mask.f16")
+        input_path, positioned_path, padded_path, mask_path = (directory / name for name in names)
+        encoder_frames.astype("<f4").tofile(input_path)
+        printed_token_ids = self._run("prepare", tables_directory, input_path, positioned_path, padded_path, mask_path)
+        return DecoderPreparationRun(
+            numpy.fromfile(positioned_path, dtype="<f4").reshape(-1, 320),
+            numpy.fromfile(padded_path, dtype="<f2").reshape(DECODER_FRAME_COUNT, 320),
+            numpy.fromfile(mask_path, dtype="<f2"),
+            [int(token_id) for token_id in printed_token_ids.split()],
+        )
+
+    def fill_cross_attention_cache(
+        self, positioned_frames_per_clip: list[numpy.ndarray], directory: Path
+    ) -> list[tuple[numpy.ndarray, numpy.ndarray]]:
+        """One cache, filled for each clip in turn: its keys and values after each, float16
+        CROSS_ATTENTION_CACHE_SHAPE."""
+        paths_per_clip = []
+        for clip_index, positioned_frames in enumerate(positioned_frames_per_clip):
+            paths = [directory / f"{clip_index}_{name}" for name in ("frames.f32", "keys.f16", "values.f16")]
+            positioned_frames.astype("<f4").tofile(paths[0])
+            paths_per_clip.append(paths)
+        self._run(
+            "cross_attention_cache",
+            v1_stateful.DECODER_TABLES_DIRECTORY,
+            *(path for paths in paths_per_clip for path in paths),
+        )
+        return [
+            tuple(numpy.fromfile(path, dtype="<f2").reshape(CROSS_ATTENTION_CACHE_SHAPE) for path in paths[1:])
+            for paths in paths_per_clip
+        ]
+
     def run_with_models(
         self, component: str, model_version: str, audio_and_output_paths: list[tuple[Path, Path]]
     ) -> None:
@@ -80,6 +131,8 @@ def swift_programs(tmp_path_factory) -> SwiftPrograms:
     compiled_models_directory.mkdir()
     for path in APP_PACKAGE_PATHS:
         run_or_fail(["xcrun", "coremlcompiler", "compile", path, compiled_models_directory])
+    tables_directory = v1_stateful.DECODER_TABLES_DIRECTORY
+    shutil.copytree(tables_directory, compiled_models_directory / tables_directory.name)
     return SwiftPrograms(executable_path, compiled_models_directory)
 
 

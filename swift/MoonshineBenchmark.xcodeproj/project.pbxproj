@@ -7,20 +7,26 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B0A500000000000000000013 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
+		B0A500000000000000000015 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
 		B0A500000000000000000200 /* encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000100 /* encoder_float16.mlpackage */; };
 		B0A500000000000000000201 /* decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000101 /* decoder_float16.mlpackage */; };
 		B0A500000000000000000202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
 		B0A500000000000000000203 /* v1_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000103 /* v1_decoder_float16.mlpackage */; };
-		B0A500000000000000000013 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
+		B0A500000000000000000204 /* v1_stateful_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */; };
+		B0A500000000000000000205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
-		B0A500000000000000000100 /* encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = encoder_float16.mlpackage; path = "../models/baseline/encoder_float16.mlpackage"; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000101 /* decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = decoder_float16.mlpackage; path = "../models/baseline/decoder_float16.mlpackage"; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_encoder4_cached_float16.mlpackage; path = "../models/v1/v1_encoder4_cached_float16.mlpackage"; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000103 /* v1_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_decoder_float16.mlpackage; path = "../models/v1/v1_decoder_float16.mlpackage"; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000012 /* watch_benchmark */ = {isa = PBXFileReference; lastKnownFileType = folder; name = watch_benchmark; path = "../data/watch_benchmark"; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000006 /* MoonshineBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MoonshineBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0A500000000000000000012 /* watch_benchmark */ = {isa = PBXFileReference; lastKnownFileType = folder; name = watch_benchmark; path = ../data/watch_benchmark; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000014 /* v1_decoder_tables */ = {isa = PBXFileReference; lastKnownFileType = folder; name = v1_decoder_tables; path = ../models/v1/v1_decoder_tables; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000100 /* encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = encoder_float16.mlpackage; path = ../models/baseline/encoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000101 /* decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = decoder_float16.mlpackage; path = ../models/baseline/decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_encoder4_cached_float16.mlpackage; path = ../models/v1/v1_encoder4_cached_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000103 /* v1_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_decoder_float16.mlpackage; path = ../models/v1/v1_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_float16.mlpackage; path = ../models/v1/v1_stateful_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_cross_cache_float16.mlpackage; path = ../models/v1/v1_stateful_decoder_cross_cache_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -57,6 +63,14 @@
 			);
 			sourceTree = "<group>";
 		};
+		B0A500000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B0A500000000000000000006 /* MoonshineBenchmark.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
 		B0A500000000000000000004 /* Models and clips */ = {
 			isa = PBXGroup;
 			children = (
@@ -64,17 +78,12 @@
 				B0A500000000000000000101 /* decoder_float16.mlpackage */,
 				B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */,
 				B0A500000000000000000103 /* v1_decoder_float16.mlpackage */,
+				B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */,
+				B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */,
 				B0A500000000000000000012 /* watch_benchmark */,
+				B0A500000000000000000014 /* v1_decoder_tables */,
 			);
 			name = "Models and clips";
-			sourceTree = "<group>";
-		};
-		B0A500000000000000000003 /* Products */ = {
-			isa = PBXGroup;
-			children = (
-				B0A500000000000000000006 /* MoonshineBenchmark.app */,
-			);
-			name = Products;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -140,6 +149,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B0A500000000000000000013 /* watch_benchmark in Resources */,
+				B0A500000000000000000015 /* v1_decoder_tables in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -154,6 +164,8 @@
 				B0A500000000000000000201 /* decoder_float16.mlpackage in Sources */,
 				B0A500000000000000000202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
 				B0A500000000000000000203 /* v1_decoder_float16.mlpackage in Sources */,
+				B0A500000000000000000204 /* v1_stateful_decoder_float16.mlpackage in Sources */,
+				B0A500000000000000000205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

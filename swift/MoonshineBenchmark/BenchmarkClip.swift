@@ -3,7 +3,7 @@ import Foundation
 /// One clip the benchmark transcribes, with HF generate()'s token ids for it.
 ///
 /// The clips come from the watch_benchmark folder that scripts/export_watch_benchmark_clips.py
-/// writes: the tests' 5 clips spread by length, from 1.3 s to 35 s.
+/// writes: the tests' 5 clips spread by length, from 1.3 s to 35 s, and one of 15.0 s.
 struct BenchmarkClip: Sendable {
     let utteranceId: String
     let audioSamples: [Float]

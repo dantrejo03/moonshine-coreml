@@ -19,20 +19,11 @@ enum AudioFrameReformatter {
         }
         return [Float16](unsafeUninitializedCapacity: frames.count) { buffer, initializedCount in
             channelsFirstFrames.withUnsafeBufferPointer { channelsFirstBuffer in
-                var float32Image = vImage_Buffer(
-                    data: UnsafeMutableRawPointer(mutating: channelsFirstBuffer.baseAddress!),
-                    height: vImagePixelCount(channelCount),
-                    width: vImagePixelCount(frameCount),
-                    rowBytes: frameCount * MemoryLayout<Float>.stride
+                convertRowsToFloat16(
+                    from: channelsFirstBuffer.baseAddress!, sourceRowStride: frameCount,
+                    to: buffer.baseAddress!, destinationRowStride: frameCount,
+                    rowCount: channelCount, rowWidth: frameCount
                 )
-                var float16Image = vImage_Buffer(
-                    data: buffer.baseAddress!,
-                    height: vImagePixelCount(channelCount),
-                    width: vImagePixelCount(frameCount),
-                    rowBytes: frameCount * MemoryLayout<Float16>.stride
-                )
-                let status = vImageConvert_PlanarFtoPlanar16F(&float32Image, &float16Image, vImage_Flags(kvImageNoFlags))
-                precondition(status == kvImageNoError, "float16 conversion failed with vImage error \(status)")
             }
             initializedCount = frames.count
         }

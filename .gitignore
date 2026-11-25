@@ -6,6 +6,7 @@ __pycache__/
 # Converted Core ML models: rebuilt by the conversion scripts, too large for git
 *.mlpackage
 *.mlmodelc
+models/**/*.f32
 
 # Personal notes and figures, kept out of the public repo
 internal/

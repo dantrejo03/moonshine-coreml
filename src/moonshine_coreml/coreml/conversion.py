@@ -143,15 +143,19 @@ def convert_module(
     inputs: list[coremltools.TensorType],
     outputs: list[coremltools.TensorType],
     precision: coremltools.precision,
+    states: list[coremltools.StateType] | None = None,
 ) -> coremltools.models.MLModel:
     """The same for every module: traces it on the example inputs and converts the trace. The files in coreml/models/
-    call this. The convert_ functions below, for stages 3 to 9, each have their own copy of these steps."""
+    call this. The convert_ functions below, for stages 3 to 9, each have their own copy of these steps.
+
+    states: the module's buffers that become Core ML state, by name. Their values aren't part of the package."""
     with torch.no_grad():
         traced_module = torch.jit.trace(module.eval(), example_inputs)
     return coremltools.convert(
         traced_module,
         inputs=inputs,
         outputs=outputs,
+        states=states,
         compute_precision=precision,
         minimum_deployment_target=DEPLOYMENT_TARGET,
     )
