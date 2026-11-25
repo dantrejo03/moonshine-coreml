@@ -46,7 +46,9 @@ from moonshine_coreml.pytorch.cross_attention_cache import (
     split_into_heads,
 )
 from moonshine_coreml.pytorch.models.baseline import count_real_encoder_frames
-from moonshine_coreml.pytorch.models.v1 import DISALLOWED_SCORE
+
+# Added to an attention score that isn't allowed. Scores reach 675 on speech, and two of these still fit in float16.
+DISALLOWED_SCORE = -1e4
 
 # The longest recording, and the encoder frames it makes: 750. Every clip is padded to this many.
 MAX_RECORDING_SECONDS = 15
@@ -154,7 +156,7 @@ WriteAndReadLayerCache = Callable[[int, torch.Tensor, torch.Tensor], tuple[torch
 
 class DecoderStep(nn.Module):
     """One step, without saying where the self-attention cache is kept. StatefulDecoder_V1 keeps it in state; for the
-    float32 tests, ExplicitCacheDecoder_V1 is given it. HF's layer loop, with both attentions written out."""
+    float32 tests, ExplicitCacheDecoder is given it. HF's layer loop, with both attentions written out."""
 
     def __init__(self, model: MoonshineStreamingForConditionalGeneration, uses_cross_attention_cache: bool):
         super().__init__()
@@ -258,7 +260,7 @@ class StatefulDecoder_V1(nn.Module):
         )
 
 
-class ExplicitCacheDecoder_V1(nn.Module):
+class ExplicitCacheDecoder(nn.Module):
     """A test instrument: StatefulDecoder_V1 with the cache passed in and out. Core ML state holds only float16, so this
     is what is converted at float32 to check the conversion."""
 
@@ -292,6 +294,10 @@ class ExplicitCacheDecoder_V1(nn.Module):
             token_id, rotary_cos, rotary_sin, self_attention_mask, cross_attention_mask, cross_attention_input, write_and_read
         )
         return logits, all_keys, all_values
+
+
+# The old name, until the code outside uses the new one.
+ExplicitCacheDecoder_V1 = ExplicitCacheDecoder
 
 
 def write_row_and_read_layer(

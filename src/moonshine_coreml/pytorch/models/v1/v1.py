@@ -1,46 +1,43 @@
-"""Version 1: the baseline model split into an embedder, an encoder and a decoder.
-
-Embedder_V1 is the audio preparation: 5 ms frames, normalized, then asinh. Encoder3_V1 is the rest of BaselineEncoder:
-the linear layer, the two convolutions and the attention layers. Together they give BaselineEncoder's encoder frames.
-
-HF's own embedder module covers more than Embedder_V1: its linear layer and convolutions are in Encoder3_V1 here.
-
-The 3 in Encoder3_V1 is its three-dimensional input, [1, 5 ms frames, 80]. Encoder4_V1 is its version for the Neural
-Engine, with four dimensions, [1, channels, 1, frames], that takes a clip in chunks of 256 encoder frames and keeps
-nothing between them: chunks overlap instead. Encoder4Cached_V1 keeps what the next chunk needs of the past.
-
-    from moonshine_coreml.pytorch.models.baseline import prepare_encoder_inputs
-    from moonshine_coreml.pytorch.models.v1 import Decoder_V1, Embedder_V1, Encoder3_V1
-    audio_input, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
-    normalized_audio_frames = Embedder_V1(model)(audio_input)
-    encoder_frames = Encoder3_V1(model)(normalized_audio_frames, encoder_frame_mask)
-    logits = Decoder_V1(model)(token_ids, encoder_frames, encoder_frame_mask)
-
-    # The same encoder frames, as [1, 320, 1, real frame count], from either chunked encoder:
-    channels_first_audio_frames = normalized_audio_frames.transpose(1, 2).unsqueeze(2)
-    real_frame_count = int(encoder_frame_mask.sum())
-    encode_with_overlap(Encoder4_V1(model), channels_first_audio_frames, real_frame_count)
-    encode_with_cache(Encoder4Cached_V1(model), channels_first_audio_frames, real_frame_count)
-"""
 
 from typing import NamedTuple
 
+import numpy
 import torch
 from torch import nn
 from torch.nn import functional
 from transformers import MoonshineStreamingForConditionalGeneration
 
 from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME
+from moonshine_coreml.hugging_face_model import (
+    END_OF_TRANSCRIPT_TOKEN_ID,
+    SAMPLES_PER_FRAME,
+    START_OF_TRANSCRIPT_TOKEN_ID,
+    max_token_count_for_audio,
+)
 from moonshine_coreml.pytorch.models.baseline import (
+    ENCODER_FRAME_COUNT,
     FIXED_AUDIO_SAMPLE_COUNT,
     BaselineDecoder,
     build_window_attention_mask,
+    prepare_encoder_inputs,
+)
+from moonshine_coreml.pytorch.models.v1_decoder import (
+    DISALLOWED_SCORE,
+    MAX_RECORDING_SAMPLE_COUNT,
+    MAX_RECORDING_SECONDS,
+    SELF_ATTENTION_STATE_SHAPE,
+    ExplicitCacheDecoder,
+    PreparedDecoderInputs,
+    make_cross_attention_cache,
+    make_rotary_tables,
+    make_step_inputs,
+    prepare_decoder_inputs,
 )
 
 AUDIO_FRAME_COUNT = FIXED_AUDIO_SAMPLE_COUNT // SAMPLES_PER_FRAME
 
-# How Encoder4_V1 and Encoder4Cached_V1 take a clip, in encoder frames (20 ms) unless the name says otherwise.
+# How OverlappingChunkEncoder and CachedChunkEncoder take a clip, in encoder frames (20 ms) unless the name says
+# otherwise.
 ENCODER_LAYER_COUNT = 6
 ENCODER_CHUNK_FRAME_COUNT = 256
 AUDIO_FRAMES_PER_ENCODER_FRAME = 4  # the two stride-2 convolutions
@@ -54,11 +51,295 @@ OVERLAP_FRAME_COUNT = 3 + PAST_FRAMES_PER_LAYER * ENCODER_LAYER_COUNT
 # What a chunk that isn't the clip's last keeps, and where the cache for the next one starts in it.
 NEW_FRAME_COUNT = ENCODER_CHUNK_FRAME_COUNT - LOOKAHEAD_FRAME_COUNT
 FIRST_CACHED_FRAME = NEW_FRAME_COUNT - PAST_FRAMES_PER_LAYER
-# Added to an attention score that isn't allowed. Scores reach 675 on speech, and two of these still fit in float16.
-DISALLOWED_SCORE = -1e4
 
 
-class Embedder_V1(nn.Module):
+# ---------------------------------------------------------------------------------------------------------------------
+# Pipelines
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+class Base:
+
+    def __init__(self, model: MoonshineStreamingForConditionalGeneration):
+        self.embedder = Embedder(model).eval()
+        self.encoder = Encoder(model).eval()
+        self.decoder = Decoder(model).eval()
+
+    def transcribe_token_ids(self, audio_samples: numpy.ndarray) -> list[int]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 35 s, unpadded.
+        Returns the token ids: the start token, then the decoder's picks, ending with the end token unless the length
+        cap stopped it first.
+        """
+        encoder_frames, encoder_frame_mask = self.encode(audio_samples)
+        return self.decode(encoder_frames, encoder_frame_mask, max_token_count_for_audio(len(audio_samples)))
+
+    @torch.no_grad()
+    def encode(self, audio_samples: numpy.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 35 s, unpadded.
+        Returns encoder_frames: float32 [1, ENCODER_FRAME_COUNT, 320] = [1, 1750, 320], meaningless past the clip, and
+        encoder_frame_mask: int32 [1, ENCODER_FRAME_COUNT], 1 for the clip's frames, which the decoder needs too.
+        """
+        padded_audio_samples, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
+        normalized_audio_frames = self.embedder(padded_audio_samples)  # [1, 7000, 80]
+        encoder_frames = self.encoder(normalized_audio_frames, encoder_frame_mask)
+        return encoder_frames, encoder_frame_mask
+
+    @torch.no_grad()
+    def decode(
+        self, encoder_frames: torch.Tensor, encoder_frame_mask: torch.Tensor, max_token_count: int
+    ) -> list[int]:
+        """Greedy: the highest score is the next token. Every step gives the decoder all the tokens so far.
+
+        encoder_frames, encoder_frame_mask: from encode.
+        max_token_count: the longest transcript, start token included.
+        """
+        token_ids = [START_OF_TRANSCRIPT_TOKEN_ID]
+        while len(token_ids) < max_token_count:
+            logits = self.decoder(torch.tensor([token_ids], dtype=torch.int32), encoder_frames, encoder_frame_mask)
+            next_token_id = int(logits[0].argmax())
+            token_ids.append(next_token_id)
+            if next_token_id == END_OF_TRANSCRIPT_TOKEN_ID:
+                break
+        return token_ids
+
+
+class OverlappingChunks:
+
+    def __init__(self, model: MoonshineStreamingForConditionalGeneration):
+        self.embedder = Embedder(model).eval()
+        self.encoder = OverlappingChunkEncoder(model).eval()
+        self.decoder = Decoder(model).eval()
+
+    def transcribe_token_ids(self, audio_samples: numpy.ndarray) -> list[int]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 35 s, unpadded.
+        Returns the token ids: the start token, then the decoder's picks, ending with the end token unless the length
+        cap stopped it first.
+        """
+        encoder_frames, encoder_frame_mask = self.encode(audio_samples)
+        return self.decode(encoder_frames, encoder_frame_mask, max_token_count_for_audio(len(audio_samples)))
+
+    @torch.no_grad()
+    def encode(self, audio_samples: numpy.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 35 s, unpadded.
+        Returns encoder_frames: float32 [1, ENCODER_FRAME_COUNT, 320] = [1, 1750, 320], zeros past the clip, and
+        encoder_frame_mask: int32 [1, ENCODER_FRAME_COUNT], 1 for the clip's frames, which the decoder needs too.
+        """
+        padded_audio_samples, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
+        normalized_audio_frames = self.embedder(padded_audio_samples)  # [1, 7000, 80]
+        channels_first_audio_frames = normalized_audio_frames.transpose(1, 2).unsqueeze(2)  # [1, 80, 1, 7000]
+        real_frame_count = int(encoder_frame_mask.sum())
+        real_frames = encode_with_overlap(self.encoder, channels_first_audio_frames, real_frame_count)
+        # The decoder takes [1, 1750, 320]: the clip's frames, then zeros.
+        encoder_frames = real_frames.squeeze(2).transpose(1, 2)
+        encoder_frames = functional.pad(encoder_frames, (0, 0, 0, ENCODER_FRAME_COUNT - real_frame_count))
+        return encoder_frames, encoder_frame_mask
+
+    @torch.no_grad()
+    def decode(
+        self, encoder_frames: torch.Tensor, encoder_frame_mask: torch.Tensor, max_token_count: int
+    ) -> list[int]:
+        """Greedy: the highest score is the next token. Every step gives the decoder all the tokens so far.
+
+        encoder_frames, encoder_frame_mask: from encode.
+        max_token_count: the longest transcript, start token included.
+        """
+        token_ids = [START_OF_TRANSCRIPT_TOKEN_ID]
+        while len(token_ids) < max_token_count:
+            logits = self.decoder(torch.tensor([token_ids], dtype=torch.int32), encoder_frames, encoder_frame_mask)
+            next_token_id = int(logits[0].argmax())
+            token_ids.append(next_token_id)
+            if next_token_id == END_OF_TRANSCRIPT_TOKEN_ID:
+                break
+        return token_ids
+
+
+class CachedChunks:
+
+    def __init__(self, model: MoonshineStreamingForConditionalGeneration):
+        self.embedder = Embedder(model).eval()
+        self.encoder = CachedChunkEncoder(model).eval()
+        self.decoder = Decoder(model).eval()
+
+    def transcribe_token_ids(self, audio_samples: numpy.ndarray) -> list[int]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 35 s, unpadded.
+        Returns the token ids: the start token, then the decoder's picks, ending with the end token unless the length
+        cap stopped it first.
+        """
+        encoder_frames, encoder_frame_mask = self.encode(audio_samples)
+        return self.decode(encoder_frames, encoder_frame_mask, max_token_count_for_audio(len(audio_samples)))
+
+    @torch.no_grad()
+    def encode(self, audio_samples: numpy.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 35 s, unpadded.
+        Returns encoder_frames: float32 [1, ENCODER_FRAME_COUNT, 320] = [1, 1750, 320], zeros past the clip, and
+        encoder_frame_mask: int32 [1, ENCODER_FRAME_COUNT], 1 for the clip's frames, which the decoder needs too.
+        """
+        padded_audio_samples, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
+        normalized_audio_frames = self.embedder(padded_audio_samples)  # [1, 7000, 80]
+        channels_first_audio_frames = normalized_audio_frames.transpose(1, 2).unsqueeze(2)  # [1, 80, 1, 7000]
+        real_frame_count = int(encoder_frame_mask.sum())
+        real_frames = encode_with_cache(self.encoder, channels_first_audio_frames, real_frame_count)
+        # The decoder takes [1, 1750, 320]: the clip's frames, then zeros.
+        encoder_frames = real_frames.squeeze(2).transpose(1, 2)
+        encoder_frames = functional.pad(encoder_frames, (0, 0, 0, ENCODER_FRAME_COUNT - real_frame_count))
+        return encoder_frames, encoder_frame_mask
+
+    @torch.no_grad()
+    def decode(
+        self, encoder_frames: torch.Tensor, encoder_frame_mask: torch.Tensor, max_token_count: int
+    ) -> list[int]:
+        """Greedy: the highest score is the next token. Every step gives the decoder all the tokens so far.
+
+        encoder_frames, encoder_frame_mask: from encode.
+        max_token_count: the longest transcript, start token included.
+        """
+        token_ids = [START_OF_TRANSCRIPT_TOKEN_ID]
+        while len(token_ids) < max_token_count:
+            logits = self.decoder(torch.tensor([token_ids], dtype=torch.int32), encoder_frames, encoder_frame_mask)
+            next_token_id = int(logits[0].argmax())
+            token_ids.append(next_token_id)
+            if next_token_id == END_OF_TRANSCRIPT_TOKEN_ID:
+                break
+        return token_ids
+
+
+class CachedSelfAttention:
+
+    def __init__(self, model: MoonshineStreamingForConditionalGeneration):
+        self.model = model  # for the audio positions, which prepare_decoder_inputs adds
+        self.embedder = Embedder(model).eval()
+        self.encoder = CachedChunkEncoder(model).eval()
+        self.decoder = ExplicitCacheDecoder(model, uses_cross_attention_cache=False).eval()
+        self.rotary_tables = make_rotary_tables(model)
+
+    def transcribe_token_ids(self, audio_samples: numpy.ndarray) -> list[int]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 15 s, unpadded.
+        Returns the token ids: the start token, then the decoder's picks, ending with the end token unless the length
+        cap stopped it first.
+        """
+        if len(audio_samples) > MAX_RECORDING_SAMPLE_COUNT:
+            raise ValueError(f"clip has {len(audio_samples)} samples; it takes at most {MAX_RECORDING_SECONDS} s")
+        prepared = self.encode(audio_samples)
+        return self.decode(prepared, max_token_count_for_audio(len(audio_samples)))
+
+    @torch.no_grad()
+    def encode(self, audio_samples: numpy.ndarray) -> PreparedDecoderInputs:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 15 s, unpadded.
+        Returns the encoder frames with the audio positions added, [1, DECODER_FRAME_COUNT, 320] = [1, 750, 320], zeros
+        past the clip, and the mask that hides those zeros, [1, 1, 1, DECODER_FRAME_COUNT].
+        """
+        padded_audio_samples, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
+        normalized_audio_frames = self.embedder(padded_audio_samples)  # [1, 7000, 80]
+        channels_first_audio_frames = normalized_audio_frames.transpose(1, 2).unsqueeze(2)  # [1, 80, 1, 7000]
+        real_frame_count = int(encoder_frame_mask.sum())
+        real_frames = encode_with_cache(self.encoder, channels_first_audio_frames, real_frame_count)
+        return prepare_decoder_inputs(self.model, real_frames.squeeze(2).transpose(1, 2))
+
+    @torch.no_grad()
+    def decode(self, prepared: PreparedDecoderInputs, max_token_count: int) -> list[int]:
+        """Greedy: the highest score is the next token. Every step gives the decoder the newest token only, and the
+        self-attention cache: the keys and values of the tokens before it.
+
+        prepared: from encode.
+        max_token_count: the longest transcript, start token included.
+        """
+        self_attention_keys = torch.zeros(SELF_ATTENTION_STATE_SHAPE)
+        self_attention_values = torch.zeros(SELF_ATTENTION_STATE_SHAPE)
+        token_ids = [START_OF_TRANSCRIPT_TOKEN_ID]
+        while len(token_ids) < max_token_count:
+            logits, self_attention_keys, self_attention_values = self.decoder(
+                *make_step_inputs(token_ids[-1], len(token_ids) - 1, self.rotary_tables),
+                prepared.cross_attention_mask,
+                self_attention_keys,
+                self_attention_values,
+                prepared.positioned_encoder_frames,
+            )
+            next_token_id = int(logits[0].argmax())
+            token_ids.append(next_token_id)
+            if next_token_id == END_OF_TRANSCRIPT_TOKEN_ID:
+                break
+        return token_ids
+
+
+class CachedCrossAttention:
+
+    def __init__(self, model: MoonshineStreamingForConditionalGeneration):
+        self.model = model  # for the audio positions and the cross-attention projections
+        self.embedder = Embedder(model).eval()
+        self.encoder = CachedChunkEncoder(model).eval()
+        self.decoder = ExplicitCacheDecoder(model, uses_cross_attention_cache=True).eval()
+        self.rotary_tables = make_rotary_tables(model)
+
+    def transcribe_token_ids(self, audio_samples: numpy.ndarray) -> list[int]:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 15 s, unpadded.
+        Returns the token ids: the start token, then the decoder's picks, ending with the end token unless the length
+        cap stopped it first.
+        """
+        if len(audio_samples) > MAX_RECORDING_SAMPLE_COUNT:
+            raise ValueError(f"clip has {len(audio_samples)} samples; it takes at most {MAX_RECORDING_SECONDS} s")
+        prepared = self.encode(audio_samples)
+        return self.decode(prepared, max_token_count_for_audio(len(audio_samples)))
+
+    @torch.no_grad()
+    def encode(self, audio_samples: numpy.ndarray) -> PreparedDecoderInputs:
+        """
+        audio_samples: float32 [sample_count], 16 kHz, one clip of at most 15 s, unpadded.
+        Returns the encoder frames with the audio positions added, [1, DECODER_FRAME_COUNT, 320] = [1, 750, 320], zeros
+        past the clip, and the mask that hides those zeros, [1, 1, 1, DECODER_FRAME_COUNT].
+        """
+        padded_audio_samples, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
+        normalized_audio_frames = self.embedder(padded_audio_samples)  # [1, 7000, 80]
+        channels_first_audio_frames = normalized_audio_frames.transpose(1, 2).unsqueeze(2)  # [1, 80, 1, 7000]
+        real_frame_count = int(encoder_frame_mask.sum())
+        real_frames = encode_with_cache(self.encoder, channels_first_audio_frames, real_frame_count)
+        return prepare_decoder_inputs(self.model, real_frames.squeeze(2).transpose(1, 2))
+
+    @torch.no_grad()
+    def decode(self, prepared: PreparedDecoderInputs, max_token_count: int) -> list[int]:
+        """Greedy: the highest score is the next token. Every step gives the decoder the newest token only, the
+        self-attention cache (the keys and values of the tokens before it), and the cross-attention cache (the keys and
+        values of the encoder frames, made once per clip).
+
+        prepared: from encode.
+        max_token_count: the longest transcript, start token included.
+        """
+        cross_attention_keys, cross_attention_values = make_cross_attention_cache(
+            self.model, prepared.positioned_encoder_frames
+        )
+        self_attention_keys = torch.zeros(SELF_ATTENTION_STATE_SHAPE)
+        self_attention_values = torch.zeros(SELF_ATTENTION_STATE_SHAPE)
+        token_ids = [START_OF_TRANSCRIPT_TOKEN_ID]
+        while len(token_ids) < max_token_count:
+            logits, self_attention_keys, self_attention_values = self.decoder(
+                *make_step_inputs(token_ids[-1], len(token_ids) - 1, self.rotary_tables),
+                prepared.cross_attention_mask,
+                self_attention_keys,
+                self_attention_values,
+                cross_attention_keys,
+                cross_attention_values,
+            )
+            next_token_id = int(logits[0].argmax())
+            token_ids.append(next_token_id)
+            if next_token_id == END_OF_TRANSCRIPT_TOKEN_ID:
+                break
+        return token_ids
+
+
+# ---------------------------------------------------------------------------------------------------------------------
+# Models
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+class Embedder(nn.Module):
     """Audio in, normalized 5 ms frames out: the first steps of HF's embedder."""
 
     def __init__(self, model: MoonshineStreamingForConditionalGeneration):
@@ -77,7 +358,11 @@ class Embedder_V1(nn.Module):
         return self.compress_with_asinh(self.normalize_frames(audio_frames))
 
 
-class Encoder3_V1(nn.Module):
+# The old name, until the code outside this file uses the new one.
+Embedder_V1 = Embedder
+
+
+class Encoder(nn.Module):
     """Normalized 5 ms frames in, encoder frames out: the linear layer, both convolutions, the 6 attention layers and
     the final norm.
 
@@ -98,7 +383,7 @@ class Encoder3_V1(nn.Module):
 
     def forward(self, normalized_audio_frames: torch.Tensor, encoder_frame_mask: torch.Tensor) -> torch.Tensor:
         """
-        normalized_audio_frames: float32 [1, AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME], from Embedder_V1.
+        normalized_audio_frames: float32 [1, AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME], from Embedder.
         encoder_frame_mask:      int32   [1, ENCODER_FRAME_COUNT], from prepare_encoder_inputs.
         Returns encoder_frames:  float32 [1, ENCODER_FRAME_COUNT, 320], one per 20 ms. Frames past the clip are finite
         but meaningless; the decoder ignores them through the same mask.
@@ -120,11 +405,15 @@ class Encoder3_V1(nn.Module):
         return self.final_norm(hidden_states)
 
 
-class Encoder4_V1(nn.Module):
-    """Encoder3_V1 on one chunk of 256 encoder frames, in four-dimensional tensors [1, channels, 1, frames], the layout
+# The old name, until the code outside this file uses the new one.
+Encoder3_V1 = Encoder
+
+
+class OverlappingChunkEncoder(nn.Module):
+    """Encoder on one chunk of 256 encoder frames, in four-dimensional tensors [1, channels, 1, frames], the layout
     Apple recommends for the Neural Engine. Keeps nothing between chunks: encode_with_overlap joins them.
 
-    Every layer has HF's weights with axes of size 1 added, so it does the same arithmetic as Encoder3_V1's. Linear
+    Every layer has HF's weights with axes of size 1 added, so it does the same arithmetic as Encoder's. Linear
     layers are 1x1 convolutions. Attention is computed one head at a time, as in Apple's ml-ane-transformers. Masks are
     added to the scores, so there are no logical operations, which the Neural Engine doesn't have.
     """
@@ -153,8 +442,12 @@ class Encoder4_V1(nn.Module):
         return self.final_norm(hidden_states)
 
 
+# The old name, until the code outside this file uses the new one.
+Encoder4_V1 = OverlappingChunkEncoder
+
+
 def encode_with_overlap(
-    encoder: Encoder4_V1, channels_first_audio_frames: torch.Tensor, real_frame_count: int
+    encoder: OverlappingChunkEncoder, channels_first_audio_frames: torch.Tensor, real_frame_count: int
 ) -> torch.Tensor:
     """A clip's real encoder frames, [1, 320, 1, real_frame_count], from chunks that take OVERLAP_FRAME_COUNT frames of
     the past again.
@@ -173,7 +466,7 @@ def encode_with_overlap(
 
 
 class EncoderState(NamedTuple):
-    """What Encoder4Cached_V1 hands from one chunk to the next: what the frames just before it left behind. Replaced by
+    """What CachedChunkEncoder hands from one chunk to the next: what the frames just before it left behind. Replaced by
     every chunk, so it never grows."""
 
     first_convolution_inputs: torch.Tensor  # [1, 320, 1, 4]
@@ -193,9 +486,10 @@ def make_first_state() -> EncoderState:
     )
 
 
-class Encoder4Cached_V1(nn.Module):
-    """Encoder4_V1 with a cache in place of the overlap: it takes the past's keys, values and convolution inputs in and
-    gives the next chunk's out. It computes only the 16 lookahead frames twice. encode_with_cache joins the chunks."""
+class CachedChunkEncoder(nn.Module):
+    """OverlappingChunkEncoder with a cache in place of the overlap: it takes the past's keys, values and
+    convolution inputs in and gives the next chunk's out. It computes only the 16 lookahead frames twice.
+    encode_with_cache joins the chunks."""
 
     def __init__(self, model: MoonshineStreamingForConditionalGeneration):
         super().__init__()
@@ -254,8 +548,12 @@ class Encoder4Cached_V1(nn.Module):
         )
 
 
+# The old name, until the code outside this file uses the new one.
+Encoder4Cached_V1 = CachedChunkEncoder
+
+
 def encode_with_cache(
-    encoder: Encoder4Cached_V1, channels_first_audio_frames: torch.Tensor, real_frame_count: int
+    encoder: CachedChunkEncoder, channels_first_audio_frames: torch.Tensor, real_frame_count: int
 ) -> torch.Tensor:
     """A clip's real encoder frames, [1, 320, 1, real_frame_count], from chunks that each start where the kept frames of
     the one before ended. The arguments are encode_with_overlap's."""
@@ -333,7 +631,7 @@ def check_chunk_constants(sliding_windows: list[list[int]]) -> None:
 
 
 class EncoderFront4(nn.Module):
-    """Encoder3_V1's linear layer and two convolutions: 5 ms frames in, the first attention layer's input out."""
+    """Encoder's linear layer and two convolutions: 5 ms frames in, the first attention layer's input out."""
 
     def __init__(self, hugging_face_embedder: nn.Module):
         super().__init__()
@@ -359,7 +657,7 @@ class EncoderFront4(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Returns the hidden states [1, 320, 1, 256], and what went into each convolution from this chunk, without
         the earlier inputs: [1, 320, 1, 1024] and [1, 640, 1, 512]."""
-        # SiLU is converted to Core ML as its tanh form (coreml/conversion.py), like Encoder3_V1's.
+        # SiLU is converted to Core ML as its tanh form (coreml/conversion.py), like Encoder's.
         first_inputs = functional.silu(self.linear(channels_first_audio_frames))
         second_inputs = functional.silu(self.first_convolution(torch.cat([earlier_first_inputs, first_inputs], dim=3)))
         hidden_states = self.second_convolution(torch.cat([earlier_second_inputs, second_inputs], dim=3))
@@ -501,5 +799,9 @@ def make_convolution_over_frames(convolution_1d: nn.Conv1d) -> nn.Conv2d:
     return convolution
 
 
-class Decoder_V1(BaselineDecoder):
+class Decoder(BaselineDecoder):
     """The same as BaselineDecoder: a stand-in. V1's own decoder is in v1_decoder.py."""
+
+
+# The old name, until the code outside this file uses the new one.
+Decoder_V1 = Decoder
