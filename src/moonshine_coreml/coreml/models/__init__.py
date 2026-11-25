@@ -8,6 +8,6 @@ MODEL_VERSIONS is every version, by the name scripts/models/ take. Each version'
 
 from types import ModuleType
 
-from moonshine_coreml.coreml.models import v1
+from moonshine_coreml.coreml.models import v1, v1_encoder4
 
-MODEL_VERSIONS: dict[str, ModuleType] = {"v1": v1}
+MODEL_VERSIONS: dict[str, ModuleType] = {"v1": v1, "v1_encoder4": v1_encoder4}

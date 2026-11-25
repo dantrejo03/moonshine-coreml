@@ -320,6 +320,7 @@ Needs macOS and Python 3.11.
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline self_attention_cache | tee results/coreml_self_attention_cache.log   # stage 9
 .venv/bin/python scripts/evaluate_coreml_pipeline.py --pipeline padded_cross_attention | tee results/coreml_padded_cross_attention.log   # stage 9, padded rows
 .venv/bin/python scripts/models/evaluate_model.py --model v1 | tee results/coreml_v1.log   # V1
+.venv/bin/python scripts/models/evaluate_model.py --model v1_encoder4 | tee results/coreml_v1_encoder4.log   # with encoder4
 .venv/bin/python scripts/export_watch_benchmark_clips.py   # stage 6: the watch benchmark's clips into data/
 ```
 
@@ -461,6 +462,9 @@ data/                        downloaded test audio and the watch benchmark's exp
     signals for both, at both precisions, from the PyTorch embedder's frames. PyTorch's own float16 (Encoder3_V1) misses
     on 2 frames of 1 clip, but its CPU kernels may compute in float32 inside an operation, so that doesn't show where
     the error comes from. It wasn't traced.
+    On all of test-clean, V1 with encoder4 in place of encoder3 (`results/coreml_v1_encoder4.log`, same embedder and
+    decoder packages): WER 4.36% (2,310 errors; V1 4.36%, 2,311; HF 4.34%, 2,301). It matches HF's text on 2,571 of 2,620
+    clips (V1 2,566). Against V1 the text differs on 48: fewer word errors on 10, more on 12, the same on 26. Within chance.
   - The padded decoder (stage 9 with padded cross-attention rows) misses the same last-token near-tie in its own step
     test as the unpadded one, with the same worst step cosine.
   - A later option: keep some operations in float32, which moves them to the CPU, since the Neural Engine computes
