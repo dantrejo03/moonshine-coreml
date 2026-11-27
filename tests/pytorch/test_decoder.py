@@ -8,7 +8,7 @@ scores are compared with the scores generate() produced at that step using its c
 import torch
 from transformers.masking_utils import create_bidirectional_mask, create_causal_mask
 
-from moonshine_coreml.hugging_face_model import END_OF_TRANSCRIPT_TOKEN_ID, START_OF_TRANSCRIPT_TOKEN_ID
+from moonshine_coreml.reference.hugging_face_model import END_OF_TRANSCRIPT_TOKEN_ID, START_OF_TRANSCRIPT_TOKEN_ID
 from moonshine_coreml.pytorch.decoder import (
     MAX_DECODER_TOKEN_COUNT,
     build_causal_attention_mask,

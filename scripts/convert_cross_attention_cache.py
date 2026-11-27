@@ -11,13 +11,11 @@ import time
 
 from moonshine_coreml.coreml.conversion import (
     CROSS_ATTENTION_CACHE_MODELS_DIRECTORY,
-    PRECISIONS,
     convert_cross_attention_cache_builder,
     convert_cross_attention_cached_decoder,
-    package_path,
-    package_size_megabytes,
 )
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.coreml_tools.conversion import PRECISIONS, package_path, package_size_megabytes
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
 from moonshine_coreml.pytorch.cross_attention_cache import CrossAttentionCacheBuilder, CrossAttentionCachedDecoder
 
 

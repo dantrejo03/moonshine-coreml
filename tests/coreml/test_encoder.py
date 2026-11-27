@@ -12,8 +12,9 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.comparison import cosine_per_row
-from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION, predict_encoder_frames
+from moonshine_coreml.evaluation.comparison import cosine_per_row
+from moonshine_coreml.coreml.prediction import predict_encoder_frames
+from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, FIXED_AUDIO_SECONDS, prepare_encoder_inputs
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)

@@ -13,7 +13,7 @@ from transformers.models.moonshine_streaming.modeling_moonshine_streaming import
     rotate_half,
 )
 
-from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME, SAMPLE_RATE, max_token_count_for_audio
+from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, SAMPLES_PER_FRAME, max_token_count_for_audio
 from moonshine_coreml.pytorch.cross_attention_cache import (
     PADDED_CROSS_ATTENTION_ROW_WIDTH,
     attend_to_cached_encoder_frames,

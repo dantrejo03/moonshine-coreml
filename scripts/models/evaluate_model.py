@@ -15,13 +15,13 @@ pipelines use scripts/evaluate_coreml_pipeline.py.
 import argparse
 
 from moonshine_coreml.coreml.models import MODEL_VERSIONS
-from moonshine_coreml.evaluation import (
+from moonshine_coreml.evaluation.evaluation import (
     RESULTS_DIRECTORY,
     evaluate_against_hugging_face,
     raise_if_hugging_face_results_are_missing,
 )
-from moonshine_coreml.hugging_face_model import SAMPLE_RATE
-from moonshine_coreml.librispeech import (
+from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE
+from moonshine_coreml.data.librispeech import (
     LibriSpeechUtterance,
     load_audio_samples,
     load_librispeech_test_clean_utterances,

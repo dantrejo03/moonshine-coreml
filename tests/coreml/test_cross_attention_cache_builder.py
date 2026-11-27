@@ -13,8 +13,9 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.comparison import cosine_per_row
-from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION, predict_cross_attention_cache
+from moonshine_coreml.evaluation.comparison import cosine_per_row
+from moonshine_coreml.coreml.prediction import predict_cross_attention_cache
+from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 CACHE_NAMES = ["keys", "values"]

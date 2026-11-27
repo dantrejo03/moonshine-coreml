@@ -7,15 +7,9 @@ Writes models/baseline/{encoder,decoder}_{float16,float32}.mlpackage.
 
 import time
 
-from moonshine_coreml.coreml.conversion import (
-    BASELINE_MODELS_DIRECTORY,
-    PRECISIONS,
-    convert_decoder,
-    convert_encoder,
-    package_path,
-    package_size_megabytes,
-)
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.coreml.conversion import BASELINE_MODELS_DIRECTORY, convert_decoder, convert_encoder
+from moonshine_coreml.coreml_tools.conversion import PRECISIONS, package_path, package_size_megabytes
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
 from moonshine_coreml.pytorch.decoder import BaselineDecoder
 from moonshine_coreml.pytorch.encoder import BaselineEncoder
 

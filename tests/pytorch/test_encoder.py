@@ -12,7 +12,7 @@ import torch
 from transformers.masking_utils import create_bidirectional_mask
 from transformers.models.moonshine_streaming.modeling_moonshine_streaming import sliding_window_mask_function
 
-from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME, prepare_hugging_face_inputs
+from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME, prepare_hugging_face_inputs
 from moonshine_coreml.pytorch.encoder import (
     build_window_attention_mask,
     count_real_encoder_frames,

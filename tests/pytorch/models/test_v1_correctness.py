@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pytest
 import torch
 
-from moonshine_coreml.hugging_face_model import (
+from moonshine_coreml.reference.hugging_face_model import (
     SAMPLES_PER_FRAME,
     START_OF_TRANSCRIPT_TOKEN_ID,
     prepare_hugging_face_inputs,

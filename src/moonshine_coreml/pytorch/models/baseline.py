@@ -17,8 +17,12 @@ from transformers import MoonshineStreamingForConditionalGeneration
 from transformers.masking_utils import causal_mask_function
 from transformers.models.moonshine_streaming.modeling_moonshine_streaming import sliding_window_mask_function
 
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import SAMPLE_RATE, SAMPLES_PER_FRAME, max_token_count_for_audio
+from moonshine_coreml.reference.encoder_window import (
+    REFERENCE_ENCODER_WINDOW,
+    lookahead_layer_indices,
+    set_encoder_window,
+)
+from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, SAMPLES_PER_FRAME, max_token_count_for_audio
 
 # Core ML is simplest and fastest with fixed input shapes, so the encoder always takes this many samples.
 # Shorter clips are zero-padded. 35 s is the shortest whole number of seconds that fits every LibriSpeech

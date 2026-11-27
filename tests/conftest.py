@@ -17,14 +17,18 @@ import pytest
 import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import (
+from moonshine_coreml.reference.encoder_window import (
+    REFERENCE_ENCODER_WINDOW,
+    lookahead_layer_indices,
+    set_encoder_window,
+)
+from moonshine_coreml.reference.hugging_face_model import (
     SAMPLE_RATE,
     load_model_and_tokenizer,
     max_token_count_for_audio,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.librispeech import (
+from moonshine_coreml.data.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,

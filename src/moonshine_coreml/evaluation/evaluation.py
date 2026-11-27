@@ -15,14 +15,14 @@ from pathlib import Path
 import numpy
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.encoder_window import (
+from moonshine_coreml.reference.encoder_window import (
     REFERENCE_ENCODER_WINDOW,
     EncoderWindow,
     lookahead_layer_indices,
     set_encoder_window,
 )
-from moonshine_coreml.hugging_face_model import transcribe_with_generate
-from moonshine_coreml.librispeech import LibriSpeechUtterance, load_audio_samples
+from moonshine_coreml.reference.hugging_face_model import transcribe_with_generate
+from moonshine_coreml.data.librispeech import LibriSpeechUtterance, load_audio_samples
 from moonshine_coreml.evaluation.text_normalization import normalize_transcript
 
 RESULTS_DIRECTORY = Path(__file__).resolve().parents[3] / "results"

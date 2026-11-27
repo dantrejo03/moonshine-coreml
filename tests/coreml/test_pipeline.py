@@ -18,7 +18,7 @@ from moonshine_coreml.coreml.pipeline import (
     CrossAttentionCacheTranscriber,
     SelfAttentionCacheTranscriber,
 )
-from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION
+from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 PIPELINE_NAMES = ["baseline", "cross_attention_cache", "self_attention_cache", "padded_cross_attention"]

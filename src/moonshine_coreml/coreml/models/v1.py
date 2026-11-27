@@ -27,16 +27,12 @@ import numpy
 import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.coreml.conversion import (
-    MODELS_DIRECTORY,
-    PRECISIONS,
-    convert_decoder,
-    convert_module,
-    make_example_encoder_frame_mask,
-)
-from moonshine_coreml.coreml.pipeline import greedy_decode
-from moonshine_coreml.coreml.prediction import load_package, predict_logits
-from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME, load_tokenizer, max_token_count_for_audio
+from moonshine_coreml.coreml.conversion import MODELS_DIRECTORY, convert_decoder, make_example_encoder_frame_mask
+from moonshine_coreml.coreml_tools.conversion import PRECISIONS, convert_module
+from moonshine_coreml.decoding import greedy_decode
+from moonshine_coreml.coreml.prediction import predict_logits
+from moonshine_coreml.coreml_tools.prediction import load_package
+from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME, load_tokenizer, max_token_count_for_audio
 from moonshine_coreml.pytorch.models.baseline import FIXED_AUDIO_SAMPLE_COUNT, prepare_encoder_inputs
 from moonshine_coreml.pytorch.models.v1.v1 import (
     CachedChunkEncoder,

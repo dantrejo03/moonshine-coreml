@@ -10,8 +10,6 @@ Which processors run a model is chosen here, at load time, not at conversion:
            Neural Engine or the CPU runs it, so this measures accuracy on whatever this Mac picks.
 """
 
-from pathlib import Path
-
 import coremltools
 import numpy
 
@@ -20,23 +18,8 @@ from moonshine_coreml.coreml.conversion import (
     CROSS_ATTENTION_CACHE_MODELS_DIRECTORY,
     PADDED_CROSS_ATTENTION_MODELS_DIRECTORY,
     SELF_ATTENTION_CACHE_MODELS_DIRECTORY,
-    package_path,
 )
-
-COMPUTE_UNITS_BY_PRECISION = {
-    "float32": coremltools.ComputeUnit.CPU_ONLY,
-    "float16": coremltools.ComputeUnit.CPU_AND_NE,
-}
-
-
-def load_package(
-    models_directory: Path, model_name: str, precision_name: str, conversion_script_name: str
-) -> coremltools.models.MLModel:
-    path = package_path(models_directory, model_name, precision_name)
-    if not path.exists():
-        raise FileNotFoundError(f"{path} is missing; run scripts/{conversion_script_name} first")
-    return coremltools.models.MLModel(str(path), compute_units=COMPUTE_UNITS_BY_PRECISION[precision_name])
-
+from moonshine_coreml.coreml_tools.prediction import load_package
 
 def load_encoder(precision_name: str) -> coremltools.models.MLModel:
     return load_package(BASELINE_MODELS_DIRECTORY, "encoder", precision_name, "convert_baseline.py")
@@ -89,14 +72,6 @@ def load_padded_cross_attention_decoder(precision_name: str) -> coremltools.mode
         precision_name,
         "convert_padded_cross_attention.py",
     )
-
-
-def input_shape(model: coremltools.models.MLModel, input_name: str) -> tuple[int, ...]:
-    """A fixed-shape input's shape, as the package declares it."""
-    for model_input in model.get_spec().description.input:
-        if model_input.name == input_name:
-            return tuple(model_input.type.multiArrayType.shape)
-    raise ValueError(f"the model has no input named {input_name}")
 
 
 # Input and output names are the ones the convert_ functions in conversion.py declare.

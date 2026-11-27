@@ -8,10 +8,11 @@ from pathlib import Path
 import numpy
 import pytest
 
-from moonshine_coreml.coreml.conversion import BASELINE_MODELS_DIRECTORY, package_path
+from moonshine_coreml.coreml.conversion import BASELINE_MODELS_DIRECTORY
+from moonshine_coreml.coreml_tools.conversion import package_path
 from moonshine_coreml.coreml.models import v1, v1_stateful
-from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME
-from moonshine_coreml.librispeech import REPOSITORY_ROOT
+from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME
+from moonshine_coreml.data.librispeech import REPOSITORY_ROOT
 from moonshine_coreml.pytorch.models.v1.v1_support import (
     AUDIO_FRAME_COUNT,
     CROSS_ATTENTION_CACHE_SHAPE,

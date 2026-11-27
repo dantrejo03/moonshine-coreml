@@ -13,7 +13,7 @@ import numpy
 import torch
 
 from moonshine_coreml.coreml.models.v1_stateful import DECODER_TABLES_DIRECTORY
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
 from moonshine_coreml.pytorch.models.v1.v1_support import DECODER_FRAME_COUNT, make_rotary_tables
 
 

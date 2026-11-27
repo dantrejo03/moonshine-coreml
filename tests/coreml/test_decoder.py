@@ -19,13 +19,13 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.comparison import cosine_per_row
+from moonshine_coreml.evaluation.comparison import cosine_per_row
 from moonshine_coreml.coreml.prediction import (
-    COMPUTE_UNITS_BY_PRECISION,
     predict_logits,
     predict_logits_from_cross_attention_cache,
     predict_one_token_step,
 )
+from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 from moonshine_coreml.pytorch.decoder import MAX_DECODER_TOKEN_COUNT
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT
 from moonshine_coreml.pytorch.self_attention_cache import (

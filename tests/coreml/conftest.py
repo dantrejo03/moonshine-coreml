@@ -9,7 +9,6 @@ import coremltools
 import pytest
 
 from moonshine_coreml.coreml.prediction import (
-    COMPUTE_UNITS_BY_PRECISION,
     load_cross_attention_cache_builder,
     load_cross_attention_cached_decoder,
     load_decoder,
@@ -18,6 +17,7 @@ from moonshine_coreml.coreml.prediction import (
     load_padded_cross_attention_decoder,
     load_self_attention_cached_decoder,
 )
+from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 
 
 @pytest.fixture(scope="session")

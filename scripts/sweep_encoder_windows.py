@@ -24,10 +24,10 @@ import matplotlib.pyplot as pyplot
 from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
-from moonshine_coreml.evaluation import evaluate_encoder_window
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
-from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
+from moonshine_coreml.reference.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
+from moonshine_coreml.evaluation.evaluation import evaluate_encoder_window
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.data.librispeech import load_librispeech_test_clean_utterances
 
 FRAMES_BEFORE_VALUES = [4, 8, 16, 32, None]  # None = unlimited
 FRAMES_AFTER_VALUES = [0, 1, 2, 4, 8, None]

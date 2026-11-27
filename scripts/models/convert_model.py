@@ -9,9 +9,9 @@ src/moonshine_coreml/coreml/models/. The earlier pipelines have their own conver
 import argparse
 import time
 
-from moonshine_coreml.coreml.conversion import PRECISIONS, package_path, package_size_megabytes
+from moonshine_coreml.coreml_tools.conversion import PRECISIONS, package_path, package_size_megabytes
 from moonshine_coreml.coreml.models import MODEL_VERSIONS
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
 
 
 def main() -> None:

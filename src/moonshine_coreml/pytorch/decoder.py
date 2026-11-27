@@ -12,7 +12,7 @@ from torch import nn
 from transformers import MoonshineStreamingForConditionalGeneration
 from transformers.masking_utils import causal_mask_function
 
-from moonshine_coreml.hugging_face_model import max_token_count_for_audio
+from moonshine_coreml.reference.hugging_face_model import max_token_count_for_audio
 from moonshine_coreml.pytorch.encoder import FIXED_AUDIO_SAMPLE_COUNT
 
 # The longest transcript allowed for the fixed 35 s encoder input, start token included.

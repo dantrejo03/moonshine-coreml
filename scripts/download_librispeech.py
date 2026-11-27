@@ -5,7 +5,7 @@ Safe to re-run: does nothing if the extracted folder already exists.
 The download, checksum and folder layout are in src/moonshine_coreml/librispeech.py.
 """
 
-from moonshine_coreml.librispeech import download_librispeech_test_clean
+from moonshine_coreml.data.librispeech import download_librispeech_test_clean
 
 if __name__ == "__main__":
     test_clean_directory = download_librispeech_test_clean()

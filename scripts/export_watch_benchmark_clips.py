@@ -13,9 +13,13 @@ HF's model runs with window B, the reference every test uses. Rerun this after c
 import json
 import shutil
 
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import SAMPLE_RATE, generate_token_ids, load_model_and_tokenizer
-from moonshine_coreml.librispeech import (
+from moonshine_coreml.reference.encoder_window import (
+    REFERENCE_ENCODER_WINDOW,
+    lookahead_layer_indices,
+    set_encoder_window,
+)
+from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, generate_token_ids, load_model_and_tokenizer
+from moonshine_coreml.data.librispeech import (
     REPOSITORY_ROOT,
     load_audio_samples,
     load_librispeech_test_clean_utterances,

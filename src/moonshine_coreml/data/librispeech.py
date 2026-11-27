@@ -18,7 +18,7 @@ import certifi
 import numpy
 import soundfile
 
-from moonshine_coreml.hugging_face_model import SAMPLE_RATE
+from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE
 
 LIBRISPEECH_TEST_CLEAN_URL = "https://www.openslr.org/resources/12/test-clean.tar.gz"
 # From https://www.openslr.org/resources/12/md5sum.txt. Checked after download, so a corrupted

@@ -12,10 +12,10 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.comparison import cosine_per_row
+from moonshine_coreml.evaluation.comparison import cosine_per_row
 from moonshine_coreml.coreml.models.v1 import EMBEDDER_PACKAGE_NAME, CoreMLEncoder4Cached, load_v1_package
 from moonshine_coreml.coreml.models.v1_stateful import CoreMLDecoder, TranscriberV1Stateful
-from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION
+from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 from moonshine_coreml.pytorch.models.v1.v1 import StatefulDecoder
 from moonshine_coreml.pytorch.models.v1.v1_support import (
     DECODER_FRAME_COUNT,

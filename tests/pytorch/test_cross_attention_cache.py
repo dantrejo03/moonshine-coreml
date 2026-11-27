@@ -12,7 +12,7 @@ import pytest
 import torch
 from transformers import MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.hugging_face_model import START_OF_TRANSCRIPT_TOKEN_ID
+from moonshine_coreml.reference.hugging_face_model import START_OF_TRANSCRIPT_TOKEN_ID
 from moonshine_coreml.pytorch.cross_attention_cache import PADDED_CROSS_ATTENTION_ROW_WIDTH
 from moonshine_coreml.pytorch.decoder import MAX_DECODER_TOKEN_COUNT
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT

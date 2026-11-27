@@ -13,7 +13,7 @@ import pytest
 import torch
 
 from moonshine_coreml.coreml.models.v1_stateful import DECODER_TABLES_DIRECTORY
-from moonshine_coreml.hugging_face_model import SAMPLE_RATE, START_OF_TRANSCRIPT_TOKEN_ID
+from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, START_OF_TRANSCRIPT_TOKEN_ID
 from moonshine_coreml.pytorch.models.baseline import (
     build_causal_attention_mask,
     build_cross_attention_mask,

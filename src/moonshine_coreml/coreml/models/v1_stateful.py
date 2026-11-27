@@ -27,7 +27,7 @@ import numpy
 import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.coreml.conversion import PRECISIONS, convert_module
+from moonshine_coreml.coreml_tools.conversion import PRECISIONS, convert_module
 from moonshine_coreml.coreml.models.v1 import (
     EMBEDDER_PACKAGE_NAME,
     PACKAGES_DIRECTORY,
@@ -35,9 +35,9 @@ from moonshine_coreml.coreml.models.v1 import (
     load_v1_package,
     predict_normalized_audio_frames,
 )
-from moonshine_coreml.coreml.pipeline import greedy_decode
-from moonshine_coreml.coreml.prediction import load_package
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer, max_token_count_for_audio
+from moonshine_coreml.decoding import greedy_decode
+from moonshine_coreml.coreml_tools.prediction import load_package
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer, max_token_count_for_audio
 from moonshine_coreml.pytorch.models.baseline import prepare_encoder_inputs
 from moonshine_coreml.pytorch.models.v1.v1 import ExplicitCacheDecoder, StatefulDecoder, encode_with_cache
 from moonshine_coreml.pytorch.models.v1.v1_support import (

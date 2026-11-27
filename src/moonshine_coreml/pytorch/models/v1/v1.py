@@ -7,8 +7,12 @@ from torch import nn
 from torch.nn import functional
 from transformers import MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import (
+from moonshine_coreml.reference.encoder_window import (
+    REFERENCE_ENCODER_WINDOW,
+    lookahead_layer_indices,
+    set_encoder_window,
+)
+from moonshine_coreml.reference.hugging_face_model import (
     END_OF_TRANSCRIPT_TOKEN_ID,
     SAMPLES_PER_FRAME,
     START_OF_TRANSCRIPT_TOKEN_ID,

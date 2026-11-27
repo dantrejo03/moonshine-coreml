@@ -28,12 +28,12 @@ from moonshine_coreml.coreml.pipeline import (
     CrossAttentionCacheTranscriber,
     SelfAttentionCacheTranscriber,
 )
-from moonshine_coreml.evaluation import (
+from moonshine_coreml.evaluation.evaluation import (
     RESULTS_DIRECTORY,
     evaluate_against_hugging_face,
     raise_if_hugging_face_results_are_missing,
 )
-from moonshine_coreml.librispeech import load_librispeech_test_clean_utterances
+from moonshine_coreml.data.librispeech import load_librispeech_test_clean_utterances
 
 PRECISION_NAME = "float16"
 LOAD_TRANSCRIBER_BY_PIPELINE_NAME = {

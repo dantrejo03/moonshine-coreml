@@ -10,13 +10,11 @@ Writes models/self_attention_cache/self_attention_cached_decoder_{float16,float3
 import time
 
 from moonshine_coreml.coreml.conversion import (
-    PRECISIONS,
     SELF_ATTENTION_CACHE_MODELS_DIRECTORY,
     convert_self_attention_cached_decoder,
-    package_path,
-    package_size_megabytes,
 )
-from moonshine_coreml.hugging_face_model import load_model_and_tokenizer
+from moonshine_coreml.coreml_tools.conversion import PRECISIONS, package_path, package_size_megabytes
+from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
 from moonshine_coreml.pytorch.self_attention_cache import SelfAttentionCachedDecoder
 
 

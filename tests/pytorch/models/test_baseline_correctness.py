@@ -16,7 +16,7 @@ import torch
 from transformers.masking_utils import create_bidirectional_mask, create_causal_mask
 from transformers.models.moonshine_streaming.modeling_moonshine_streaming import sliding_window_mask_function
 
-from moonshine_coreml.hugging_face_model import (
+from moonshine_coreml.reference.hugging_face_model import (
     END_OF_TRANSCRIPT_TOKEN_ID,
     SAMPLES_PER_FRAME,
     START_OF_TRANSCRIPT_TOKEN_ID,
