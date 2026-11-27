@@ -11,13 +11,12 @@ import torch
 from torch.nn import functional
 
 from moonshine_coreml.pytorch.models.baseline import build_causal_attention_mask, build_cross_attention_mask
-from moonshine_coreml.pytorch.models.v1_decoder import (
+from moonshine_coreml.pytorch.models.v1.v1 import ExplicitCacheDecoder, StatefulDecoder
+from moonshine_coreml.pytorch.models.v1.v1_support import (
     CROSS_ATTENTION_CACHE_SHAPE,
     DECODER_FRAME_COUNT,
     DECODER_STEP_COUNT,
     HEAD_DIM,
-    ExplicitCacheDecoder_V1,
-    StatefulDecoder_V1,
     make_cross_attention_input,
     make_rotary_tables,
     make_self_attention_mask,
@@ -62,7 +61,7 @@ def test_logits_and_cache_match_generate_at_every_step(
     model, rotary_tables, generate_reference_up_to_15_seconds, uses_cross_attention_cache
 ):
     reference = generate_reference_up_to_15_seconds
-    decoder = StatefulDecoder_V1(model, uses_cross_attention_cache).eval()
+    decoder = StatefulDecoder(model, uses_cross_attention_cache).eval()
     token_ids = steps_fed_to(reference)
     logits_per_step = run_decoder_steps(
         decoder, token_ids, rotary_tables, *prepare(model, real_frames(reference), uses_cross_attention_cache)
@@ -110,7 +109,7 @@ def test_matches_hugging_face_at_every_position(model, rotary_tables, frame_coun
     # Real clips stop short of the cap, so random tokens fill every row.
     token_ids, encoder_frames = make_random_clip(model, frame_count, seed=0)
     logits_per_step = run_decoder_steps(
-        StatefulDecoder_V1(model, uses_cross_attention_cache).eval(),
+        StatefulDecoder(model, uses_cross_attention_cache).eval(),
         token_ids,
         rotary_tables,
         *prepare(model, encoder_frames, uses_cross_attention_cache),
@@ -125,7 +124,7 @@ def test_the_cache_changes_no_logit(model, rotary_tables):
     token_ids, encoder_frames = make_random_clip(model, frame_count=250, seed=1)
     off, on = (
         torch.cat(list(run_decoder_steps(
-            StatefulDecoder_V1(model, uses_cross_attention_cache).eval(),
+            StatefulDecoder(model, uses_cross_attention_cache).eval(),
             token_ids,
             rotary_tables,
             *prepare(model, encoder_frames, uses_cross_attention_cache),
@@ -138,14 +137,14 @@ def test_the_cache_changes_no_logit(model, rotary_tables):
 @CACHE_SETTINGS
 def test_an_earlier_clips_state_changes_nothing(model, rotary_tables, uses_cross_attention_cache):
     """The longest transcript first, then a short one on the same decoder: the rows it leaves behind are hidden."""
-    used_decoder = StatefulDecoder_V1(model, uses_cross_attention_cache).eval()
+    used_decoder = StatefulDecoder(model, uses_cross_attention_cache).eval()
     earlier_token_ids, earlier_frames = make_random_clip(model, DECODER_FRAME_COUNT, seed=2)
     earlier_inputs = prepare(model, earlier_frames, uses_cross_attention_cache)
     list(run_decoder_steps(used_decoder, earlier_token_ids, rotary_tables, *earlier_inputs))
 
     token_ids, encoder_frames = make_random_clip(model, frame_count=65, seed=3)
     inputs = prepare(model, encoder_frames, uses_cross_attention_cache)
-    new_decoder = StatefulDecoder_V1(model, uses_cross_attention_cache).eval()
+    new_decoder = StatefulDecoder(model, uses_cross_attention_cache).eval()
     on_used, on_new = (
         torch.cat(list(run_decoder_steps(decoder, token_ids[:20], rotary_tables, *inputs)))
         for decoder in (used_decoder, new_decoder)
@@ -163,7 +162,7 @@ def test_never_reads_the_padding_of_the_cross_attention_rows(model, rotary_table
     )
     with_zeros, with_nan = (
         torch.cat(list(run_decoder_steps(
-            StatefulDecoder_V1(model, True).eval(), token_ids, rotary_tables, cross_attention_mask, rows
+            StatefulDecoder(model, True).eval(), token_ids, rotary_tables, cross_attention_mask, rows
         )))
         for rows in (keys_and_values, padded_with_nan)
     )
@@ -174,8 +173,8 @@ def test_never_reads_the_padding_of_the_cross_attention_rows(model, rotary_table
 def test_explicit_cache_decoder_is_the_same_decoder(model, rotary_tables, uses_cross_attention_cache):
     token_ids, encoder_frames = make_random_clip(model, frame_count=250, seed=5)
     cross_attention_mask, cross_attention_input = prepare(model, encoder_frames, uses_cross_attention_cache)
-    stateful_decoder = StatefulDecoder_V1(model, uses_cross_attention_cache).eval()
-    explicit_decoder = ExplicitCacheDecoder_V1(model, uses_cross_attention_cache).eval()
+    stateful_decoder = StatefulDecoder(model, uses_cross_attention_cache).eval()
+    explicit_decoder = ExplicitCacheDecoder(model, uses_cross_attention_cache).eval()
     keys = torch.zeros_like(stateful_decoder.self_attention_keys)
     values = torch.zeros_like(stateful_decoder.self_attention_values)
     stateful_logits = run_decoder_steps(

@@ -354,9 +354,6 @@ class Embedder(nn.Module):
         return self.compress_with_asinh(self.normalize_frames(audio_frames))
 
 
-# The old name, until the code outside this folder uses the new one.
-Embedder_V1 = Embedder
-
 
 class Encoder(nn.Module):
     """Normalized 5 ms frames in, encoder frames out: the linear layer, both convolutions, the 6 attention layers and
@@ -401,9 +398,6 @@ class Encoder(nn.Module):
         return self.final_norm(hidden_states)
 
 
-# The old name, until the code outside this folder uses the new one.
-Encoder3_V1 = Encoder
-
 
 class OverlappingChunkEncoder(nn.Module):
     """Encoder on one chunk of 256 encoder frames, in four-dimensional tensors [1, channels, 1, frames], the layout
@@ -437,9 +431,6 @@ class OverlappingChunkEncoder(nn.Module):
             hidden_states, _, _ = layer(hidden_states, attention_mask)
         return self.final_norm(hidden_states)
 
-
-# The old name, until the code outside this folder uses the new one.
-Encoder4_V1 = OverlappingChunkEncoder
 
 
 def encode_with_overlap(
@@ -523,9 +514,6 @@ class CachedChunkEncoder(nn.Module):
         )
 
 
-# The old name, until the code outside this folder uses the new one.
-Encoder4Cached_V1 = CachedChunkEncoder
-
 
 def encode_with_cache(
     encoder: CachedChunkEncoder, channels_first_audio_frames: torch.Tensor, real_frame_count: int
@@ -551,9 +539,6 @@ def encode_with_cache(
 class Decoder(BaselineDecoder):
     """The same as BaselineDecoder: a stand-in. V1's own decoders are below."""
 
-
-# The old name, until the code outside this folder uses the new one.
-Decoder_V1 = Decoder
 
 
 class ExplicitCacheDecoder(nn.Module):
@@ -591,9 +576,6 @@ class ExplicitCacheDecoder(nn.Module):
         )
         return logits, all_keys, all_values
 
-
-# The old name, until the code outside this folder uses the new one.
-ExplicitCacheDecoder_V1 = ExplicitCacheDecoder
 
 
 class StatefulDecoder(nn.Module):
@@ -638,6 +620,3 @@ class StatefulDecoder(nn.Module):
             token_id, rotary_cos, rotary_sin, self_attention_mask, cross_attention_mask, cross_attention_input, write_and_read
         )
 
-
-# The old name, until the code outside this folder uses the new one.
-StatefulDecoder_V1 = StatefulDecoder

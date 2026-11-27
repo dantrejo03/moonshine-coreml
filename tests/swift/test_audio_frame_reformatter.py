@@ -8,7 +8,7 @@ It only moves and rounds values, so unlike the embedder's test there is no toler
 import numpy
 
 from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME
-from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT
+from moonshine_coreml.pytorch.models.v1.v1_support import AUDIO_FRAME_COUNT
 
 
 def check_reformatted_exactly(reformatted_frames: numpy.ndarray, normalized_audio_frames: numpy.ndarray) -> None:

@@ -16,10 +16,10 @@ from moonshine_coreml.comparison import cosine_per_row
 from moonshine_coreml.coreml.models.v1 import EMBEDDER_PACKAGE_NAME, CoreMLEncoder4Cached, load_v1_package
 from moonshine_coreml.coreml.models.v1_stateful import CoreMLDecoder, TranscriberV1Stateful
 from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION
-from moonshine_coreml.pytorch.models.v1_decoder import (
+from moonshine_coreml.pytorch.models.v1.v1 import StatefulDecoder
+from moonshine_coreml.pytorch.models.v1.v1_support import (
     DECODER_FRAME_COUNT,
     DECODER_STEP_COUNT,
-    StatefulDecoder_V1,
     make_cross_attention_input,
     make_rotary_tables,
     prepare_decoder_inputs,
@@ -67,7 +67,7 @@ def prepare(model, encoder_frames, uses_cross_attention_cache):
 
 
 def pytorch_logits_per_step(model, token_ids, clip_inputs, uses_cross_attention_cache) -> numpy.ndarray:
-    decoder = StatefulDecoder_V1(model, uses_cross_attention_cache).eval()
+    decoder = StatefulDecoder(model, uses_cross_attention_cache).eval()
     return torch.cat(list(run_decoder_steps(decoder, token_ids, make_rotary_tables(model), *clip_inputs))).numpy()
 
 

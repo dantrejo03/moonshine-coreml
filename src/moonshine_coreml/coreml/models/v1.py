@@ -38,16 +38,18 @@ from moonshine_coreml.coreml.pipeline import greedy_decode
 from moonshine_coreml.coreml.prediction import load_package, predict_logits
 from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME, load_tokenizer, max_token_count_for_audio
 from moonshine_coreml.pytorch.models.baseline import FIXED_AUDIO_SAMPLE_COUNT, prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1 import (
-    AUDIO_FRAME_COUNT,
+from moonshine_coreml.pytorch.models.v1.v1 import (
+    CachedChunkEncoder,
+    Decoder,
+    Embedder,
+    Encoder,
+    OverlappingChunkEncoder,
+)
+from moonshine_coreml.pytorch.models.v1.v1_support import (
     AUDIO_FRAMES_PER_ENCODER_FRAME,
+    AUDIO_FRAME_COUNT,
     ENCODER_CHUNK_FRAME_COUNT,
     PAST_FRAMES_PER_LAYER,
-    Decoder_V1,
-    Embedder_V1,
-    Encoder3_V1,
-    Encoder4_V1,
-    Encoder4Cached_V1,
     make_first_state,
 )
 
@@ -70,16 +72,16 @@ def convert_packages(
 ) -> dict[str, coremltools.models.MLModel]:
     """Every V1 package, by its name."""
     return {
-        EMBEDDER_PACKAGE_NAME: convert_embedder(Embedder_V1(model), precision),
-        ENCODER_PACKAGE_NAME: convert_encoder(Encoder3_V1(model), precision),
-        ENCODER4_PACKAGE_NAME: convert_encoder4(Encoder4_V1(model), precision),
-        ENCODER4_CACHED_PACKAGE_NAME: convert_encoder4_cached(Encoder4Cached_V1(model), precision),
-        # Decoder_V1 is BaselineDecoder, so it converts as that does and is called through predict_logits.
-        DECODER_PACKAGE_NAME: convert_decoder(Decoder_V1(model), precision),
+        EMBEDDER_PACKAGE_NAME: convert_embedder(Embedder(model), precision),
+        ENCODER_PACKAGE_NAME: convert_encoder(Encoder(model), precision),
+        ENCODER4_PACKAGE_NAME: convert_encoder4(OverlappingChunkEncoder(model), precision),
+        ENCODER4_CACHED_PACKAGE_NAME: convert_encoder4_cached(CachedChunkEncoder(model), precision),
+        # Decoder is BaselineDecoder, so it converts as that does and is called through predict_logits.
+        DECODER_PACKAGE_NAME: convert_decoder(Decoder(model), precision),
     }
 
 
-def convert_embedder(embedder: Embedder_V1, precision: coremltools.precision) -> coremltools.models.MLModel:
+def convert_embedder(embedder: Embedder, precision: coremltools.precision) -> coremltools.models.MLModel:
     example_audio_samples = torch.randn(1, FIXED_AUDIO_SAMPLE_COUNT) * 0.1
     return convert_module(
         embedder,
@@ -91,7 +93,7 @@ def convert_embedder(embedder: Embedder_V1, precision: coremltools.precision) ->
     )
 
 
-def convert_encoder(encoder: Encoder3_V1, precision: coremltools.precision) -> coremltools.models.MLModel:
+def convert_encoder(encoder: Encoder, precision: coremltools.precision) -> coremltools.models.MLModel:
     example_audio_frames = torch.randn(1, AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME)
     example_encoder_frame_mask = make_example_encoder_frame_mask()
     return convert_module(
@@ -106,7 +108,7 @@ def convert_encoder(encoder: Encoder3_V1, precision: coremltools.precision) -> c
     )
 
 
-def convert_encoder4(encoder: Encoder4_V1, precision: coremltools.precision) -> coremltools.models.MLModel:
+def convert_encoder4(encoder: OverlappingChunkEncoder, precision: coremltools.precision) -> coremltools.models.MLModel:
     example_inputs = make_encoder4_example_inputs(key_count=ENCODER_CHUNK_FRAME_COUNT)
     return convert_in_its_own_precision(
         encoder, example_inputs, ["channels_first_audio_frames", "key_mask"], ["encoder_frames"], precision
@@ -114,7 +116,7 @@ def convert_encoder4(encoder: Encoder4_V1, precision: coremltools.precision) -> 
 
 
 def convert_encoder4_cached(
-    encoder: Encoder4Cached_V1, precision: coremltools.precision
+    encoder: CachedChunkEncoder, precision: coremltools.precision
 ) -> coremltools.models.MLModel:
     example_inputs = make_encoder4_example_inputs(key_count=PAST_FRAMES_PER_LAYER + ENCODER_CHUNK_FRAME_COUNT)
     return convert_in_its_own_precision(
@@ -177,8 +179,8 @@ def predict_encoder_frames(
 
 @dataclass(frozen=True)
 class CoreMLEncoder4:
-    """Encoder4's package, called as Encoder4_V1 is, so encode_with_overlap takes either. float32 torch tensors in and
-    out."""
+    """Encoder4's package, called as OverlappingChunkEncoder is, so encode_with_overlap takes either. float32 torch
+    tensors in and out."""
 
     encoder_model: coremltools.models.MLModel
     dtype: type[numpy.floating]
@@ -197,7 +199,7 @@ class CoreMLEncoder4:
 
 @dataclass(frozen=True)
 class CoreMLEncoder4Cached:
-    """Encoder4Cached's package, called as Encoder4Cached_V1 is, so encode_with_cache takes either. float32 torch
+    """Encoder4Cached's package, called as CachedChunkEncoder is, so encode_with_cache takes either. float32 torch
     tensors in and out."""
 
     encoder_model: coremltools.models.MLModel

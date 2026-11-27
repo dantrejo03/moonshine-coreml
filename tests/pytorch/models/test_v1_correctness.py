@@ -1,6 +1,6 @@
-"""models/v1.py against HF: each module on its own, then Embedder_V1 and Encoder3_V1 joined.
+"""models/v1.py against HF: each module on its own, then Embedder and Encoder joined.
 
-HF gets each clip at its own length. Its frames where Embedder_V1 ends and Encoder3_V1 begins (the input of its linear
+HF gets each clip at its own length. Its frames where Embedder ends and Encoder begins (the input of its linear
 layer) are captured as it runs, so each module has HF's own input or output to be compared with. V1's inputs are
 zero-padded to 35 s, as the baseline's are.
 
@@ -22,7 +22,8 @@ from moonshine_coreml.pytorch.models.baseline import (
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,
 )
-from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT, Decoder_V1, Embedder_V1, Encoder3_V1
+from moonshine_coreml.pytorch.models.v1.v1 import Decoder, Embedder, Encoder
+from moonshine_coreml.pytorch.models.v1.v1_support import AUDIO_FRAME_COUNT
 
 # The same bars as the baseline's: float32 rounding gives encoder frame differences around 1e-5, logits around 5e-5.
 MAX_ALLOWED_ENCODER_FRAME_DIFFERENCE = 1e-3
@@ -30,21 +31,21 @@ MAX_ALLOWED_LOGIT_DIFFERENCE = 1e-3
 
 
 @pytest.fixture(scope="module")
-def embedder_v1(reference_model_and_tokenizer) -> Embedder_V1:
+def embedder_v1(reference_model_and_tokenizer) -> Embedder:
     model, _ = reference_model_and_tokenizer
-    return Embedder_V1(model).eval()
+    return Embedder(model).eval()
 
 
 @pytest.fixture(scope="module")
-def encoder3_v1(reference_model_and_tokenizer) -> Encoder3_V1:
+def encoder3_v1(reference_model_and_tokenizer) -> Encoder:
     model, _ = reference_model_and_tokenizer
-    return Encoder3_V1(model).eval()
+    return Encoder(model).eval()
 
 
 @pytest.fixture(scope="module")
-def decoder_v1(reference_model_and_tokenizer) -> Decoder_V1:
+def decoder_v1(reference_model_and_tokenizer) -> Decoder:
     model, _ = reference_model_and_tokenizer
-    return Decoder_V1(model).eval()
+    return Decoder(model).eval()
 
 
 @dataclass(frozen=True)
@@ -144,7 +145,7 @@ def test_matches_hugging_face_at_the_longest_token_input(reference_model_and_tok
 
 
 def test_does_not_modify_the_encoder_frames_it_is_given(decoder_v1, generate_reference):
-    # HF's decoder adds its position embedding to the encoder frames in place. Decoder_V1 is called
+    # HF's decoder adds its position embedding to the encoder frames in place. Decoder is called
     # with the same frames on every step, so it must leave them untouched or the embedding piles up.
     encoder_frames = generate_reference.encoder_frames.clone()
     token_ids = torch.tensor([[START_OF_TRANSCRIPT_TOKEN_ID]], dtype=torch.int32)

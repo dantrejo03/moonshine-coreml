@@ -1,5 +1,5 @@
-"""V1's chunked encoders. Encoder4_V1, which overlaps its chunks, against Encoder3_V1, which takes the whole clip at
-once and which test_v1_correctness.py checks against HF. Then Encoder4Cached_V1 against Encoder4_V1.
+"""V1's chunked encoders. OverlappingChunkEncoder, which overlaps its chunks, against Encoder, which takes the whole clip
+at once and which test_v1_correctness.py checks against HF. Then CachedChunkEncoder against OverlappingChunkEncoder.
 
 Every real frame is compared, so a frame kept from the wrong chunk, or one that couldn't see all its neighbours, shows.
 The clips whose lengths are around where a chunk ends or begins are noise: only their number of frames matters.
@@ -13,16 +13,18 @@ import pytest
 import torch
 
 from moonshine_coreml.pytorch.models.baseline import ENCODER_FRAME_COUNT, prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1 import (
-    AUDIO_FRAME_COUNT,
-    AUDIO_FRAMES_PER_ENCODER_FRAME,
-    DISALLOWED_SCORE,
-    Embedder_V1,
-    Encoder3_V1,
-    Encoder4_V1,
-    Encoder4Cached_V1,
+from moonshine_coreml.pytorch.models.v1.v1 import (
+    CachedChunkEncoder,
+    Embedder,
+    Encoder,
+    OverlappingChunkEncoder,
     encode_with_cache,
     encode_with_overlap,
+)
+from moonshine_coreml.pytorch.models.v1.v1_support import (
+    AUDIO_FRAMES_PER_ENCODER_FRAME,
+    AUDIO_FRAME_COUNT,
+    DISALLOWED_SCORE,
     make_first_state,
     make_key_mask,
     plan_chunks,
@@ -44,31 +46,31 @@ BOUNDARY_FRAME_COUNTS = [
 class EncoderInput:
     channels_first_audio_frames: torch.Tensor  # [1, 80, 1, AUDIO_FRAME_COUNT]
     real_frame_count: int
-    whole_clip_frames: torch.Tensor  # Encoder3_V1's real frames, [1, 320, 1, real_frame_count]
+    whole_clip_frames: torch.Tensor  # Encoder's real frames, [1, 320, 1, real_frame_count]
 
 
 @pytest.fixture(scope="module")
-def embedder_v1(reference_model_and_tokenizer) -> Embedder_V1:
-    return Embedder_V1(reference_model_and_tokenizer[0]).eval()
+def embedder_v1(reference_model_and_tokenizer) -> Embedder:
+    return Embedder(reference_model_and_tokenizer[0]).eval()
 
 
 @pytest.fixture(scope="module")
-def encoder3_v1(reference_model_and_tokenizer) -> Encoder3_V1:
-    return Encoder3_V1(reference_model_and_tokenizer[0]).eval()
+def encoder3_v1(reference_model_and_tokenizer) -> Encoder:
+    return Encoder(reference_model_and_tokenizer[0]).eval()
 
 
 @pytest.fixture(scope="module")
-def encoder4_v1(reference_model_and_tokenizer) -> Encoder4_V1:
-    return Encoder4_V1(reference_model_and_tokenizer[0]).eval()
+def encoder4_v1(reference_model_and_tokenizer) -> OverlappingChunkEncoder:
+    return OverlappingChunkEncoder(reference_model_and_tokenizer[0]).eval()
 
 
 @pytest.fixture(scope="module")
-def encoder4_cached_v1(reference_model_and_tokenizer) -> Encoder4Cached_V1:
-    return Encoder4Cached_V1(reference_model_and_tokenizer[0]).eval()
+def encoder4_cached_v1(reference_model_and_tokenizer) -> CachedChunkEncoder:
+    return CachedChunkEncoder(reference_model_and_tokenizer[0]).eval()
 
 
 def make_encoder_input(
-    encoder3: Encoder3_V1, normalized_audio_frames: torch.Tensor, encoder_frame_mask: torch.Tensor
+    encoder3: Encoder, normalized_audio_frames: torch.Tensor, encoder_frame_mask: torch.Tensor
 ) -> EncoderInput:
     real_frame_count = int(encoder_frame_mask.sum())
     with torch.no_grad():
@@ -125,7 +127,7 @@ def test_overlap_matches_the_whole_clip_encoder_at_chunk_boundaries(encoder4_v1,
 
 
 def check_cache_matches_overlap(
-    label: str, encoder4_cached: Encoder4Cached_V1, encoder4: Encoder4_V1, encoder_input: EncoderInput
+    label: str, encoder4_cached: CachedChunkEncoder, encoder4: OverlappingChunkEncoder, encoder_input: EncoderInput
 ) -> None:
     arguments = (encoder_input.channels_first_audio_frames, encoder_input.real_frame_count)
     with torch.no_grad():

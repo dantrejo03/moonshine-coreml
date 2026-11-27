@@ -19,8 +19,7 @@ from moonshine_coreml.pytorch.models.baseline import (
     build_cross_attention_mask,
     count_real_encoder_frames,
 )
-from moonshine_coreml.pytorch.models.v1 import DISALLOWED_SCORE
-from moonshine_coreml.pytorch.models.v1_decoder import DECODER_FRAME_COUNT, MAX_RECORDING_SECONDS
+from moonshine_coreml.pytorch.models.v1.v1_support import DECODER_FRAME_COUNT, DISALLOWED_SCORE, MAX_RECORDING_SECONDS
 
 ENCODER_CHANNEL_COUNT = 320
 # The shortest possible, the four benchmark clips up to 15 s, either side of a chunk's 240 kept frames, and the limit.

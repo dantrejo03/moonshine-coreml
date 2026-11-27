@@ -27,10 +27,10 @@ from moonshine_coreml.coreml.pipeline import greedy_decode
 from moonshine_coreml.coreml.prediction import COMPUTE_UNITS_BY_PRECISION, predict_logits
 from moonshine_coreml.hugging_face_model import max_token_count_for_audio
 from moonshine_coreml.pytorch.models.baseline import ENCODER_FRAME_COUNT, prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1 import (
-    Embedder_V1,
-    Encoder4_V1,
-    Encoder4Cached_V1,
+from moonshine_coreml.pytorch.models.v1.v1 import (
+    CachedChunkEncoder,
+    Embedder,
+    OverlappingChunkEncoder,
     encode_with_cache,
     encode_with_overlap,
 )
@@ -51,9 +51,9 @@ class ChunkedEncoder:
 
 
 ENCODERS = {
-    "encoder4": ChunkedEncoder(ENCODER4_PACKAGE_NAME, Encoder4_V1, CoreMLEncoder4, encode_with_overlap),
+    "encoder4": ChunkedEncoder(ENCODER4_PACKAGE_NAME, OverlappingChunkEncoder, CoreMLEncoder4, encode_with_overlap),
     "encoder4_cached": ChunkedEncoder(
-        ENCODER4_CACHED_PACKAGE_NAME, Encoder4Cached_V1, CoreMLEncoder4Cached, encode_with_cache
+        ENCODER4_CACHED_PACKAGE_NAME, CachedChunkEncoder, CoreMLEncoder4Cached, encode_with_cache
     ),
 }
 
@@ -89,7 +89,7 @@ class EncoderInput:
 def encoder_input(reference_model_and_tokenizer, test_audio_samples) -> EncoderInput:
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
-        audio_frames = Embedder_V1(reference_model_and_tokenizer[0]).eval()(audio_input)
+        audio_frames = Embedder(reference_model_and_tokenizer[0]).eval()(audio_input)
     return EncoderInput(audio_frames.transpose(1, 2).unsqueeze(2), int(encoder_frame_mask.sum()))
 
 

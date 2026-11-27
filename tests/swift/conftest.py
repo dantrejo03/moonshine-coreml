@@ -12,8 +12,11 @@ from moonshine_coreml.coreml.conversion import BASELINE_MODELS_DIRECTORY, packag
 from moonshine_coreml.coreml.models import v1, v1_stateful
 from moonshine_coreml.hugging_face_model import SAMPLES_PER_FRAME
 from moonshine_coreml.librispeech import REPOSITORY_ROOT
-from moonshine_coreml.pytorch.models.v1 import AUDIO_FRAME_COUNT
-from moonshine_coreml.pytorch.models.v1_decoder import CROSS_ATTENTION_CACHE_SHAPE, DECODER_FRAME_COUNT
+from moonshine_coreml.pytorch.models.v1.v1_support import (
+    AUDIO_FRAME_COUNT,
+    CROSS_ATTENTION_CACHE_SHAPE,
+    DECODER_FRAME_COUNT,
+)
 
 SWIFT_SOURCE_PATHS = [
     *sorted((REPOSITORY_ROOT / "swift" / "Transcription").glob("*.swift")),

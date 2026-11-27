@@ -1,6 +1,6 @@
 """V1's Core ML packages: each against the PyTorch module it was converted from, then joined against HF's generate().
 
-Each package gets the same input as its PyTorch module, never another package's output: the encoder gets Embedder_V1's
+Each package gets the same input as its PyTorch module, never another package's output: the encoder gets Embedder's
 frames, and the decoder HF's encoder frames with the tokens generate() chose so far. tests/pytorch/models proved the
 PyTorch modules match HF, so any difference here comes from conversion or precision. The joined transcriber has to give
 generate()'s exact tokens.
@@ -31,7 +31,7 @@ from moonshine_coreml.pytorch.models.baseline import (
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,
 )
-from moonshine_coreml.pytorch.models.v1 import Decoder_V1, Embedder_V1, Encoder3_V1
+from moonshine_coreml.pytorch.models.v1.v1 import Decoder, Embedder, Encoder
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 PACKAGE_NAMES = [EMBEDDER_PACKAGE_NAME, ENCODER_PACKAGE_NAME, DECODER_PACKAGE_NAME]
@@ -53,14 +53,14 @@ def v1_packages() -> dict[tuple[str, str], coremltools.models.MLModel]:
 
 
 @pytest.fixture(scope="module")
-def decoder_v1(reference_model_and_tokenizer) -> Decoder_V1:
+def decoder_v1(reference_model_and_tokenizer) -> Decoder:
     model, _ = reference_model_and_tokenizer
-    return Decoder_V1(model).eval()
+    return Decoder(model).eval()
 
 
 @dataclass(frozen=True)
 class EncoderSideReference:
-    """One signal through Embedder_V1 and Encoder3_V1, the PyTorch modules."""
+    """One signal through Embedder and Encoder, the PyTorch modules."""
 
     audio_input: numpy.ndarray
     encoder_frame_mask: numpy.ndarray
@@ -71,7 +71,7 @@ class EncoderSideReference:
 @pytest.fixture(scope="module")
 def encoder_side_reference(reference_model_and_tokenizer, test_audio_samples) -> EncoderSideReference:
     model, _ = reference_model_and_tokenizer
-    embedder_v1, encoder3_v1 = Embedder_V1(model).eval(), Encoder3_V1(model).eval()
+    embedder_v1, encoder3_v1 = Embedder(model).eval(), Encoder(model).eval()
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
         normalized_audio_frames = embedder_v1(audio_input)

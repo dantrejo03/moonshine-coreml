@@ -39,14 +39,12 @@ from moonshine_coreml.coreml.pipeline import greedy_decode
 from moonshine_coreml.coreml.prediction import load_package
 from moonshine_coreml.hugging_face_model import load_model_and_tokenizer, max_token_count_for_audio
 from moonshine_coreml.pytorch.models.baseline import prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1 import encode_with_cache
-from moonshine_coreml.pytorch.models.v1_decoder import (
+from moonshine_coreml.pytorch.models.v1.v1 import ExplicitCacheDecoder, StatefulDecoder, encode_with_cache
+from moonshine_coreml.pytorch.models.v1.v1_support import (
     CROSS_ATTENTION_CACHE_SHAPE,
     DECODER_FRAME_COUNT,
     MAX_RECORDING_SAMPLE_COUNT,
     SELF_ATTENTION_STATE_SHAPE,
-    ExplicitCacheDecoder_V1,
-    StatefulDecoder_V1,
     make_cross_attention_input,
     make_rotary_tables,
     make_step_inputs,
@@ -58,7 +56,7 @@ MAX_AUDIO_SAMPLE_COUNT = MAX_RECORDING_SAMPLE_COUNT
 DECODER_TABLES_DIRECTORY = PACKAGES_DIRECTORY / "v1_decoder_tables"
 
 STEP_INPUT_NAMES = ["token_id", "position", "rotary_cos", "rotary_sin", "self_attention_mask", "cross_attention_mask"]
-SELF_ATTENTION_CACHE_NAMES = ["self_attention_keys", "self_attention_values"]  # StatefulDecoder_V1's buffers
+SELF_ATTENTION_CACHE_NAMES = ["self_attention_keys", "self_attention_values"]  # StatefulDecoder's buffers
 NEW_SELF_ATTENTION_CACHE_NAMES = [f"new_{name}" for name in SELF_ATTENTION_CACHE_NAMES]
 INTEGER_INPUT_NAMES = ["token_id", "position"]
 # The traced position: some rows are written before it, and some aren't yet.
@@ -98,7 +96,7 @@ def convert_stateful_decoder(
     input_names = [*STEP_INPUT_NAMES, *cross_attention_input_names(uses_cross_attention_cache)]
     example_inputs = (*step_inputs, *cross_attention_input)
     return convert_module(
-        StatefulDecoder_V1(model, uses_cross_attention_cache),
+        StatefulDecoder(model, uses_cross_attention_cache),
         example_inputs=example_inputs,
         inputs=make_input_types(input_names, example_inputs, numpy.float16),
         outputs=[coremltools.TensorType("logits", dtype=numpy.float32)],
@@ -122,7 +120,7 @@ def convert_explicit_cache_decoder(
     ]
     example_inputs = (*step_inputs, *example_cache, *cross_attention_input)
     return convert_module(
-        ExplicitCacheDecoder_V1(model, uses_cross_attention_cache),
+        ExplicitCacheDecoder(model, uses_cross_attention_cache),
         example_inputs=example_inputs,
         inputs=make_input_types(input_names, example_inputs, numpy.float32),
         outputs=[
