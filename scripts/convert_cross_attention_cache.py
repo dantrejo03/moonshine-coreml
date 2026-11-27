@@ -1,5 +1,6 @@
 """Converts the cross-attention cache builder and cached decoder to Core ML, at float16 (ships) and float32 (test
-instrument). The encoder is the baseline's package, unchanged: run scripts/convert_baseline.py for it.
+instrument). The encoder is the baseline's package, unchanged: run scripts/models/convert_model.py --model baseline
+for it.
 
     .venv/bin/python scripts/convert_cross_attention_cache.py   # about 1 min
 

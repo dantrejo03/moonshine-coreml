@@ -24,9 +24,9 @@ from moonshine_coreml.coreml.models.v1 import (
     predict_normalized_audio_frames,
 )
 from moonshine_coreml.decoding import greedy_decode
-from moonshine_coreml.coreml.prediction import predict_logits
 from moonshine_coreml.reference.hugging_face_model import load_tokenizer, max_token_count_for_audio
-from moonshine_coreml.pytorch.models.baseline import ENCODER_FRAME_COUNT, prepare_encoder_inputs
+from moonshine_coreml.versions.baseline.coreml import predict_logits
+from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, prepare_encoder_inputs
 from moonshine_coreml.pytorch.models.v1.v1 import encode_with_overlap
 
 __all__ = ["PACKAGES_DIRECTORY", "TranscriberV1Encoder4", "convert_packages", "load_transcriber"]

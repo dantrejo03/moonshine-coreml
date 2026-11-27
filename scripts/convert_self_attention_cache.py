@@ -1,6 +1,6 @@
 """Converts the self-attention cached decoder to Core ML, at float16 (ships) and float32 (test instrument). The encoder
-and the cross-attention cache builder are the earlier stages' packages, unchanged: run scripts/convert_baseline.py and
-scripts/convert_cross_attention_cache.py for them.
+and the cross-attention cache builder are the earlier stages' packages, unchanged: run
+scripts/models/convert_model.py --model baseline and scripts/convert_cross_attention_cache.py for them.
 
     .venv/bin/python scripts/convert_self_attention_cache.py
 

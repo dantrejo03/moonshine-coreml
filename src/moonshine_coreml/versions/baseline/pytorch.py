@@ -1,10 +1,10 @@
-"""The baseline model in one file: a copy of pytorch/encoder.py and pytorch/decoder.py.
+"""The baseline in PyTorch: a copy of pytorch/encoder.py and pytorch/decoder.py. Its Core ML side is coreml.py.
 
 The simplest correct version. The encoder turns the whole clip, zero-padded to one fixed length, into encoder frames in
 a single call per clip. The decoder has no cache: every call, one per token, recomputes from all the tokens so far and
 re-reads every encoder frame.
 
-    from moonshine_coreml.pytorch.models.baseline import BaselineDecoder, BaselineEncoder, prepare_encoder_inputs
+    from moonshine_coreml.versions.baseline.pytorch import BaselineDecoder, BaselineEncoder, prepare_encoder_inputs
     audio_input, encoder_frame_mask = prepare_encoder_inputs(audio_samples)
     encoder_frames = BaselineEncoder(model)(audio_input, encoder_frame_mask)
     logits = BaselineDecoder(model)(token_ids, encoder_frames, encoder_frame_mask)

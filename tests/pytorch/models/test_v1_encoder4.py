@@ -12,7 +12,7 @@ from dataclasses import dataclass
 import pytest
 import torch
 
-from moonshine_coreml.pytorch.models.baseline import ENCODER_FRAME_COUNT, prepare_encoder_inputs
+from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, prepare_encoder_inputs
 from moonshine_coreml.pytorch.models.v1.v1 import (
     CachedChunkEncoder,
     Embedder,

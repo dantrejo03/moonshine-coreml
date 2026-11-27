@@ -20,7 +20,7 @@ from moonshine_coreml.pytorch.cross_attention_cache import (
     raise_if_head_dim_is_padded,
     split_into_heads,
 )
-from moonshine_coreml.pytorch.models.baseline import FIXED_AUDIO_SAMPLE_COUNT, count_real_encoder_frames
+from moonshine_coreml.versions.baseline.pytorch import FIXED_AUDIO_SAMPLE_COUNT, count_real_encoder_frames
 
 AUDIO_FRAME_COUNT = FIXED_AUDIO_SAMPLE_COUNT // SAMPLES_PER_FRAME
 # Added to an attention score that isn't allowed. Scores reach 675 on speech, and two of these still fit in float16.

@@ -1,1 +1,1 @@
-"""Whole-model versions, one file each: baseline (the naive model), then v1, which splits it differently."""
+"""V1's PyTorch modules, in v1/. Baseline's are in versions/baseline/pytorch.py."""

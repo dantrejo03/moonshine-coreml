@@ -1,4 +1,4 @@
-"""models/baseline.py against HF: tests/pytorch/test_encoder.py and test_decoder.py, carried over.
+"""versions/baseline/pytorch.py against HF: tests/pytorch/test_encoder.py and test_decoder.py, carried over.
 
 HF gets each clip at its own length, with the sample mask that makes it apply window B. BaselineEncoder gets the
 clip zero-padded to 35 s with the frame mask from prepare_encoder_inputs. So these tests also show that the fixed
@@ -22,7 +22,7 @@ from moonshine_coreml.reference.hugging_face_model import (
     START_OF_TRANSCRIPT_TOKEN_ID,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.pytorch.models.baseline import (
+from moonshine_coreml.versions.baseline.pytorch import (
     ENCODER_FRAME_COUNT,
     MAX_DECODER_TOKEN_COUNT,
     BaselineDecoder,

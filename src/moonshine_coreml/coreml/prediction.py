@@ -1,8 +1,9 @@
-"""Loads the converted packages and runs them on numpy arrays.
+"""Loads the stages' converted packages and runs them on numpy arrays. The baseline's are in
+versions/baseline/coreml.py.
 
-    from moonshine_coreml.coreml.prediction import load_encoder, predict_encoder_frames
-    encoder_model = load_encoder("float16")
-    encoder_frames = predict_encoder_frames(encoder_model, audio_input, encoder_frame_mask)
+    from moonshine_coreml.coreml.prediction import load_cross_attention_cache_builder, predict_cross_attention_cache
+    builder_model = load_cross_attention_cache_builder("float16")
+    cross_attention_keys, cross_attention_values = predict_cross_attention_cache(builder_model, encoder_frames)
 
 Which processors run a model is chosen here, at load time, not at conversion:
   float32  CPU only: the test instrument. The CPU computes float32 exactly as asked, so this checks the conversion.
@@ -14,20 +15,11 @@ import coremltools
 import numpy
 
 from moonshine_coreml.coreml.conversion import (
-    BASELINE_MODELS_DIRECTORY,
     CROSS_ATTENTION_CACHE_MODELS_DIRECTORY,
     PADDED_CROSS_ATTENTION_MODELS_DIRECTORY,
     SELF_ATTENTION_CACHE_MODELS_DIRECTORY,
 )
 from moonshine_coreml.coreml_tools.prediction import load_package
-
-def load_encoder(precision_name: str) -> coremltools.models.MLModel:
-    return load_package(BASELINE_MODELS_DIRECTORY, "encoder", precision_name, "convert_baseline.py")
-
-
-def load_decoder(precision_name: str) -> coremltools.models.MLModel:
-    return load_package(BASELINE_MODELS_DIRECTORY, "decoder", precision_name, "convert_baseline.py")
-
 
 def load_cross_attention_cache_builder(precision_name: str) -> coremltools.models.MLModel:
     return load_package(
@@ -75,32 +67,6 @@ def load_padded_cross_attention_decoder(precision_name: str) -> coremltools.mode
 
 
 # Input and output names are the ones the convert_ functions in conversion.py declare.
-
-
-def predict_encoder_frames(
-    encoder_model: coremltools.models.MLModel, audio_input: numpy.ndarray, encoder_frame_mask: numpy.ndarray
-) -> numpy.ndarray:
-    """audio_input float32 [1, FIXED_AUDIO_SAMPLE_COUNT] and encoder_frame_mask int32 [1, ENCODER_FRAME_COUNT], from
-    prepare_encoder_inputs. Returns encoder_frames float32 [1, ENCODER_FRAME_COUNT, 320]."""
-    return encoder_model.predict({
-        "audio_samples": audio_input.astype(numpy.float32),
-        "encoder_frame_mask": encoder_frame_mask.astype(numpy.int32),
-    })["encoder_frames"]
-
-
-def predict_logits(
-    decoder_model: coremltools.models.MLModel,
-    token_ids: numpy.ndarray,
-    encoder_frames: numpy.ndarray,
-    encoder_frame_mask: numpy.ndarray,
-) -> numpy.ndarray:
-    """token_ids int32 [1, token_count], every token so far starting with the start token. Returns logits float32
-    [1, vocabulary_size], the scores for the next token."""
-    return decoder_model.predict({
-        "token_ids": token_ids.astype(numpy.int32),
-        "encoder_frames": encoder_frames.astype(numpy.float32),
-        "encoder_frame_mask": encoder_frame_mask.astype(numpy.int32),
-    })["logits"]
 
 
 def predict_cross_attention_cache(

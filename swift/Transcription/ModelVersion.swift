@@ -62,8 +62,8 @@ enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     static func compiledModelURL(named name: String, in directory: URL) throws -> URL {
         let url = directory.appending(path: "\(name).mlmodelc")
         guard FileManager.default.fileExists(atPath: url.path) else {
-            throw BenchmarkFailure("\(name).mlmodelc is missing; run scripts/convert_baseline.py or "
-                + "scripts/models/convert_model.py --model v1 and --model v1_stateful, then rebuild")
+            throw BenchmarkFailure("\(name).mlmodelc is missing; run scripts/models/convert_model.py --model baseline, "
+                + "--model v1 and --model v1_stateful, then rebuild")
         }
         return url
     }

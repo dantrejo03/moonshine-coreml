@@ -1,6 +1,6 @@
 """Converts the cross-attention cache builder and the self-attention cached decoder with the cross-attention cache's rows
 padded from 40 numbers to 64, at float16 (ships) and float32 (test instrument). The encoder is the baseline's package,
-unchanged: run scripts/convert_baseline.py for it.
+unchanged: run scripts/models/convert_model.py --model baseline for it.
 
     .venv/bin/python scripts/convert_padded_cross_attention.py
 

@@ -25,9 +25,9 @@ from moonshine_coreml.coreml.models.v1 import (
     predict_encoder_frames,
     predict_normalized_audio_frames,
 )
-from moonshine_coreml.coreml.prediction import predict_logits
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
-from moonshine_coreml.pytorch.models.baseline import (
+from moonshine_coreml.versions.baseline.coreml import predict_logits
+from moonshine_coreml.versions.baseline.pytorch import (
     ENCODER_FRAME_COUNT,
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,

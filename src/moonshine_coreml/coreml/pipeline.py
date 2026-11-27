@@ -4,7 +4,8 @@
     transcriber = SelfAttentionCacheTranscriber.load("float16")
     transcriber.transcribe(audio_samples)
 
-BaselineTranscriber is stage 5's: the decoder projects the encoder frames again on every step.
+Stage 5's BaselineTranscriber is in versions/baseline/coreml.py: the decoder projects the encoder frames again on
+every step.
 CrossAttentionCacheTranscriber is stage 7's: a builder turns the frames into each decoder layer's cross-attention keys
 and values once, and the decoder reads them on every step.
 SelfAttentionCacheTranscriber is stage 9's: the same encoder and builder, then a decoder with fixed shapes that takes one
@@ -24,14 +25,10 @@ from transformers import AutoTokenizer
 from moonshine_coreml.coreml.prediction import (
     load_cross_attention_cache_builder,
     load_cross_attention_cached_decoder,
-    load_decoder,
-    load_encoder,
     load_padded_cross_attention_cache_builder,
     load_padded_cross_attention_decoder,
     load_self_attention_cached_decoder,
     predict_cross_attention_cache,
-    predict_encoder_frames,
-    predict_logits,
     predict_logits_from_cross_attention_cache,
     predict_one_token_step,
 )
@@ -40,29 +37,7 @@ from moonshine_coreml.decoding import greedy_decode
 from moonshine_coreml.reference.hugging_face_model import load_tokenizer, max_token_count_for_audio
 from moonshine_coreml.pytorch.encoder import prepare_encoder_inputs
 from moonshine_coreml.pytorch.self_attention_cache import SELF_ATTENTION_CACHE_SLOT_COUNT
-
-
-@dataclass(frozen=True)
-class BaselineTranscriber:
-    encoder_model: coremltools.models.MLModel
-    decoder_model: coremltools.models.MLModel
-    tokenizer: AutoTokenizer
-
-    @classmethod
-    def load(cls, precision_name: str) -> "BaselineTranscriber":
-        return cls(load_encoder(precision_name), load_decoder(precision_name), load_tokenizer())
-
-    def transcribe_token_ids(self, audio_samples: numpy.ndarray) -> list[int]:
-        """The encoder runs once; then every step, the decoder gets every token so far and the encoder frames."""
-        audio_input, encoder_frame_mask = (tensor.numpy() for tensor in prepare_encoder_inputs(audio_samples))
-        encoder_frames = predict_encoder_frames(self.encoder_model, audio_input, encoder_frame_mask)
-        return greedy_decode(
-            lambda token_ids: predict_logits(self.decoder_model, token_ids, encoder_frames, encoder_frame_mask),
-            max_token_count_for_audio(len(audio_samples)),
-        )
-
-    def transcribe(self, audio_samples: numpy.ndarray) -> str:
-        return self.tokenizer.decode(self.transcribe_token_ids(audio_samples), skip_special_tokens=True)
+from moonshine_coreml.versions.baseline.coreml import load_encoder, predict_encoder_frames
 
 
 @dataclass(frozen=True)

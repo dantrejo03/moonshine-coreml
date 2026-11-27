@@ -377,7 +377,7 @@ Needs macOS and Python 3.11.
 ./setup.sh                                         # virtualenv, pinned packages, this package, model weights
 .venv/bin/python scripts/download_librispeech.py   # LibriSpeech test-clean into data/ (about 350 MB)
 .venv/bin/python -m pytest tests/pytorch           # the PyTorch modules against HF, about 5 min
-.venv/bin/python scripts/convert_baseline.py       # stage 3, writes models/baseline/, about 1 min
+.venv/bin/python scripts/models/convert_model.py --model baseline   # stage 3, writes models/baseline/, about 1 min
 .venv/bin/python scripts/convert_cross_attention_cache.py   # stage 7, writes models/cross_attention_cache/, about 20 s
 .venv/bin/python scripts/convert_self_attention_cache.py    # stage 9, writes models/self_attention_cache/, about 15 s
 .venv/bin/python scripts/convert_padded_cross_attention.py  # stage 9 with padded rows, writes models/padded_cross_attention/, about 15 s

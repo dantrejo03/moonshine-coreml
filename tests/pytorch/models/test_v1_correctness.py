@@ -4,7 +4,8 @@ HF gets each clip at its own length. Its frames where Embedder ends and Encoder 
 layer) are captured as it runs, so each module has HF's own input or output to be compared with. V1's inputs are
 zero-padded to 35 s, as the baseline's are.
 
-The masks, frame count formula and token ids come from models/baseline.py; test_baseline_correctness.py tests them.
+The masks, frame count formula and token ids come from versions/baseline/pytorch.py; test_baseline_correctness.py
+tests them.
 """
 
 from dataclasses import dataclass
@@ -17,7 +18,7 @@ from moonshine_coreml.reference.hugging_face_model import (
     START_OF_TRANSCRIPT_TOKEN_ID,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.pytorch.models.baseline import (
+from moonshine_coreml.versions.baseline.pytorch import (
     ENCODER_FRAME_COUNT,
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,

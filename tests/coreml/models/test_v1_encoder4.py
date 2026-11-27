@@ -24,10 +24,10 @@ from moonshine_coreml.coreml.models.v1 import (
     load_v1_package,
 )
 from moonshine_coreml.decoding import greedy_decode
-from moonshine_coreml.coreml.prediction import predict_logits
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 from moonshine_coreml.reference.hugging_face_model import max_token_count_for_audio
-from moonshine_coreml.pytorch.models.baseline import ENCODER_FRAME_COUNT, prepare_encoder_inputs
+from moonshine_coreml.versions.baseline.coreml import predict_logits
+from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, prepare_encoder_inputs
 from moonshine_coreml.pytorch.models.v1.v1 import (
     CachedChunkEncoder,
     Embedder,

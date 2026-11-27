@@ -38,7 +38,7 @@ from moonshine_coreml.coreml.models.v1 import (
 from moonshine_coreml.decoding import greedy_decode
 from moonshine_coreml.coreml_tools.prediction import load_package
 from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer, max_token_count_for_audio
-from moonshine_coreml.pytorch.models.baseline import prepare_encoder_inputs
+from moonshine_coreml.versions.baseline.pytorch import prepare_encoder_inputs
 from moonshine_coreml.pytorch.models.v1.v1 import ExplicitCacheDecoder, StatefulDecoder, encode_with_cache
 from moonshine_coreml.pytorch.models.v1.v1_support import (
     CROSS_ATTENTION_CACHE_SHAPE,

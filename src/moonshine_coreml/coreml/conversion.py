@@ -1,9 +1,10 @@
-"""Converts the PyTorch modules to Core ML .mlpackage files: the baseline encoder and decoder, the cross-attention
-cache builder and cached decoder, and the self-attention cached decoder.
+"""Converts the stages' PyTorch modules to Core ML .mlpackage files: the cross-attention cache builder and cached
+decoder, and the self-attention cached decoder. The baseline's encoder and decoder are in versions/baseline/coreml.py.
 
-    from moonshine_coreml.coreml.conversion import BASELINE_MODELS_DIRECTORY, convert_encoder, package_path
-    convert_encoder(baseline_encoder, coremltools.precision.FLOAT16).save(
-        str(package_path(BASELINE_MODELS_DIRECTORY, "encoder", "float16"))
+    from moonshine_coreml.coreml.conversion import CROSS_ATTENTION_CACHE_MODELS_DIRECTORY
+    from moonshine_coreml.coreml.conversion import convert_cross_attention_cache_builder
+    convert_cross_attention_cache_builder(builder, coremltools.precision.FLOAT16).save(
+        str(package_path(CROSS_ATTENTION_CACHE_MODELS_DIRECTORY, "cross_attention_cache_builder", "float16"))
     )
 
 Conversion has two steps. torch.jit.trace runs the module once on example inputs and records every tensor
@@ -17,20 +18,17 @@ Precision is baked into the package:
 Which processors run a model (CPU, GPU, Neural Engine) is chosen when the package is loaded, not here.
 """
 
-from pathlib import Path
-
 import coremltools
 import numpy
 import torch
 
-from moonshine_coreml.coreml_tools.conversion import DEPLOYMENT_TARGET
+from moonshine_coreml.coreml_tools.conversion import DEPLOYMENT_TARGET, MODELS_DIRECTORY
 from moonshine_coreml.pytorch.cross_attention_cache import CrossAttentionCacheBuilder, CrossAttentionCachedDecoder
-from moonshine_coreml.pytorch.decoder import MAX_DECODER_TOKEN_COUNT, BaselineDecoder
-from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, FIXED_AUDIO_SAMPLE_COUNT, BaselineEncoder
+from moonshine_coreml.pytorch.decoder import MAX_DECODER_TOKEN_COUNT
+from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT
 from moonshine_coreml.pytorch.self_attention_cache import SELF_ATTENTION_CACHE_SLOT_COUNT, SelfAttentionCachedDecoder
+from moonshine_coreml.versions.baseline.coreml import DECODER_TRACE_TOKEN_COUNT, make_example_encoder_frame_mask
 
-MODELS_DIRECTORY = Path(__file__).resolve().parents[3] / "models"
-BASELINE_MODELS_DIRECTORY = MODELS_DIRECTORY / "baseline"
 # Holds only the builder and the cached decoder: this pipeline's encoder is the baseline's package.
 CROSS_ATTENTION_CACHE_MODELS_DIRECTORY = MODELS_DIRECTORY / "cross_attention_cache"
 # Holds only the self-attention cached decoder: this pipeline's encoder and builder are the earlier stages' packages.
@@ -46,61 +44,8 @@ CROSS_ATTENTION_CACHE_DTYPE_BY_PRECISION = {
     coremltools.precision.FLOAT32: numpy.float32,
 }
 
-# Traced with several tokens so the causal mask between them is part of what gets recorded.
-DECODER_TRACE_TOKEN_COUNT = 4
 # The self-attention cached decoder is traced at this position, so some slots are filled and some aren't.
 SELF_ATTENTION_CACHED_DECODER_TRACE_POSITION = 3
-
-
-def make_example_encoder_frame_mask() -> torch.Tensor:
-    """Half real frames, half padding: tracing records operations, not values, but this keeps the example realistic."""
-    example_encoder_frame_mask = torch.zeros(1, ENCODER_FRAME_COUNT, dtype=torch.int32)
-    example_encoder_frame_mask[:, : ENCODER_FRAME_COUNT // 2] = 1
-    return example_encoder_frame_mask
-
-
-def convert_encoder(baseline_encoder: BaselineEncoder, precision: coremltools.precision) -> coremltools.models.MLModel:
-    example_audio_samples = torch.randn(1, FIXED_AUDIO_SAMPLE_COUNT) * 0.1
-    example_encoder_frame_mask = make_example_encoder_frame_mask()
-    with torch.no_grad():
-        traced_encoder = torch.jit.trace(baseline_encoder.eval(), (example_audio_samples, example_encoder_frame_mask))
-    return coremltools.convert(
-        traced_encoder,
-        inputs=[
-            coremltools.TensorType("audio_samples", shape=example_audio_samples.shape, dtype=numpy.float32),
-            coremltools.TensorType("encoder_frame_mask", shape=example_encoder_frame_mask.shape, dtype=numpy.int32),
-        ],
-        outputs=[coremltools.TensorType("encoder_frames", dtype=numpy.float32)],
-        compute_precision=precision,
-        minimum_deployment_target=DEPLOYMENT_TARGET,
-    )
-
-
-def convert_decoder(baseline_decoder: BaselineDecoder, precision: coremltools.precision) -> coremltools.models.MLModel:
-    hidden_size = baseline_decoder.decoder.config.encoder_config.hidden_size
-    example_token_ids = torch.ones(1, DECODER_TRACE_TOKEN_COUNT, dtype=torch.int32)
-    example_encoder_frames = torch.randn(1, ENCODER_FRAME_COUNT, hidden_size)
-    example_encoder_frame_mask = make_example_encoder_frame_mask()
-    with torch.no_grad():
-        traced_decoder = torch.jit.trace(
-            baseline_decoder.eval(), (example_token_ids, example_encoder_frames, example_encoder_frame_mask)
-        )
-    return coremltools.convert(
-        traced_decoder,
-        inputs=[
-            # The only flexible shape: the decoder gets every token so far, so its input grows each step.
-            coremltools.TensorType(
-                "token_ids",
-                shape=(1, coremltools.RangeDim(lower_bound=1, upper_bound=MAX_DECODER_TOKEN_COUNT, default=1)),
-                dtype=numpy.int32,
-            ),
-            coremltools.TensorType("encoder_frames", shape=example_encoder_frames.shape, dtype=numpy.float32),
-            coremltools.TensorType("encoder_frame_mask", shape=example_encoder_frame_mask.shape, dtype=numpy.int32),
-        ],
-        outputs=[coremltools.TensorType("logits", dtype=numpy.float32)],
-        compute_precision=precision,
-        minimum_deployment_target=DEPLOYMENT_TARGET,
-    )
 
 
 def convert_cross_attention_cache_builder(

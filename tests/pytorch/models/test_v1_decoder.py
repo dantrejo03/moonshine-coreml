@@ -10,7 +10,7 @@ import pytest
 import torch
 from torch.nn import functional
 
-from moonshine_coreml.pytorch.models.baseline import build_causal_attention_mask, build_cross_attention_mask
+from moonshine_coreml.versions.baseline.pytorch import build_causal_attention_mask, build_cross_attention_mask
 from moonshine_coreml.pytorch.models.v1.v1 import ExplicitCacheDecoder, StatefulDecoder
 from moonshine_coreml.pytorch.models.v1.v1_support import (
     CROSS_ATTENTION_CACHE_SHAPE,

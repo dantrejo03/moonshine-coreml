@@ -23,11 +23,8 @@ reading the differences. Per-utterance transcripts are written to results/coreml
 
 import argparse
 
-from moonshine_coreml.coreml.pipeline import (
-    BaselineTranscriber,
-    CrossAttentionCacheTranscriber,
-    SelfAttentionCacheTranscriber,
-)
+from moonshine_coreml.coreml.pipeline import CrossAttentionCacheTranscriber, SelfAttentionCacheTranscriber
+from moonshine_coreml.versions.baseline.coreml import BaselineTranscriber
 from moonshine_coreml.evaluation.evaluation import (
     RESULTS_DIRECTORY,
     evaluate_against_hugging_face,

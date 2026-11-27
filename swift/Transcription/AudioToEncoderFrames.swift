@@ -15,7 +15,7 @@ protocol AudioToEncoderFrames {
     ) throws -> (encoderFrames: MLFeatureValue, parts: [EncodingPartDuration])
 }
 
-/// The numbers of the model, from src/moonshine_coreml/hugging_face_model.py and pytorch/models/baseline.py.
+/// The numbers of the model, from src/moonshine_coreml/hugging_face_model.py and versions/baseline/pytorch.py.
 enum MoonshineModel {
     static let sampleRate = 16_000
     static let samplesPerFrame = 80
@@ -29,7 +29,7 @@ enum MoonshineModel {
 
     /// How many encoder frames HF makes from a clip of this many samples: rounded up to whole 5 ms frames, then halved
     /// twice (rounding up) by the embedder's two stride-2 convolutions. count_real_encoder_frames in
-    /// pytorch/models/baseline.py.
+    /// versions/baseline/pytorch.py.
     static func countRealEncoderFrames(sampleCount: Int) -> Int {
         let audioFrameCount = (sampleCount + samplesPerFrame - 1) / samplesPerFrame
         let halvedOnce = (audioFrameCount - 1) / 2 + 1

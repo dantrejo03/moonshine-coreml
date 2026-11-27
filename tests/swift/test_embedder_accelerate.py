@@ -20,7 +20,7 @@ from moonshine_coreml.coreml.models.v1 import (
     predict_normalized_audio_frames,
 )
 from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME
-from moonshine_coreml.pytorch.models.baseline import FIXED_AUDIO_SAMPLE_COUNT, prepare_encoder_inputs
+from moonshine_coreml.versions.baseline.pytorch import FIXED_AUDIO_SAMPLE_COUNT, prepare_encoder_inputs
 
 # The Core ML package's own asinh replacement is up to 6e-5 from asinh, so the bar can't go much lower.
 MAX_ALLOWED_DIFFERENCE = 1e-4

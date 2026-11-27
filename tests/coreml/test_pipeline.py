@@ -13,12 +13,9 @@ two transcripts can have the same number of word errors and still differ, and a 
 
 import pytest
 
-from moonshine_coreml.coreml.pipeline import (
-    BaselineTranscriber,
-    CrossAttentionCacheTranscriber,
-    SelfAttentionCacheTranscriber,
-)
+from moonshine_coreml.coreml.pipeline import CrossAttentionCacheTranscriber, SelfAttentionCacheTranscriber
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
+from moonshine_coreml.versions.baseline.coreml import BaselineTranscriber
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 PIPELINE_NAMES = ["baseline", "cross_attention_cache", "self_attention_cache", "padded_cross_attention"]

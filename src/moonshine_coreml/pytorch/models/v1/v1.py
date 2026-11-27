@@ -18,7 +18,7 @@ from moonshine_coreml.reference.hugging_face_model import (
     START_OF_TRANSCRIPT_TOKEN_ID,
     max_token_count_for_audio,
 )
-from moonshine_coreml.pytorch.models.baseline import (
+from moonshine_coreml.versions.baseline.pytorch import (
     ENCODER_FRAME_COUNT,
     BaselineDecoder,
     build_window_attention_mask,

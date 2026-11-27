@@ -13,9 +13,9 @@ import pytest
 import torch
 
 from moonshine_coreml.evaluation.comparison import cosine_per_row
-from moonshine_coreml.coreml.prediction import predict_encoder_frames
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, FIXED_AUDIO_SECONDS, prepare_encoder_inputs
+from moonshine_coreml.versions.baseline.coreml import predict_encoder_frames
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 ENCODER_FRAME_SECONDS = FIXED_AUDIO_SECONDS / ENCODER_FRAME_COUNT  # 20 ms
