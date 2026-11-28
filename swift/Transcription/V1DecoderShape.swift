@@ -17,7 +17,7 @@ enum V1DecoderShape {
     static let disallowedScore: Float16 = -1e4
 }
 
-/// The files scripts/models/export_decoder_tables.py writes: raw float32.
+/// The files scripts/export_decoder_tables.py writes: raw float32.
 enum V1DecoderTable: String {
     case audioPositions = "audio_positions"
     case rotaryCos = "rotary_cos"
@@ -39,7 +39,7 @@ enum V1DecoderTable: String {
     func load(from tablesDirectory: URL) throws -> [Float] {
         let url = tablesDirectory.appending(path: "\(rawValue).f32")
         guard let data = try? Data(contentsOf: url) else {
-            throw BenchmarkFailure("\(url.lastPathComponent) is missing; run scripts/models/export_decoder_tables.py")
+            throw BenchmarkFailure("\(url.lastPathComponent) is missing; run scripts/export_decoder_tables.py")
         }
         guard data.count == valueCount * MemoryLayout<Float>.stride else {
             throw BenchmarkFailure("\(url.lastPathComponent) has \(data.count) bytes, "

@@ -3,7 +3,7 @@
 Each package is joined by the same function that joins its PyTorch module, and gets the PyTorch embedder's frames, so a
 difference here comes from conversion or precision. The float16 packages hand their own float16 state on.
 
-    .venv/bin/python -m pytest tests/coreml/models/test_v1_encoder4.py -s   # -s prints each signal's numbers
+    .venv/bin/python -m pytest tests/coreml/v1/test_chunk_encoders.py -s   # -s prints each signal's numbers
 """
 
 import collections

@@ -1,7 +1,7 @@
 import Foundation
 
-/// The model versions, each a pair of float16 packages from models/. A new version gets a case here, a target and scheme
-/// that bundle its packages and, if its encoder differs, its own AudioToEncoderFrames.
+/// The model versions, each a pair of float16 packages from packages/. A new version gets a case here, a target and
+/// scheme that bundle its packages and, if its encoder differs, its own AudioToEncoderFrames.
 enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     /// BaselineEncoder and BaselineDecoder: the encoder takes 35 s in one call.
     case baseline
@@ -62,7 +62,7 @@ enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     static func compiledModelURL(named name: String, in directory: URL) throws -> URL {
         let url = directory.appending(path: "\(name).mlmodelc")
         guard FileManager.default.fileExists(atPath: url.path) else {
-            throw BenchmarkFailure("\(name).mlmodelc is missing; run scripts/models/convert_model.py --model baseline, "
+            throw BenchmarkFailure("\(name).mlmodelc is missing; run scripts/convert.py --version baseline, "
                 + "--model v1 and --model v1_stateful, then rebuild")
         }
         return url

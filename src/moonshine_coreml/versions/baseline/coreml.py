@@ -5,7 +5,7 @@
 
 The decoder has no cache: every step it gets every token so far, so token_ids is its only flexible shape.
 
-    .venv/bin/python scripts/models/convert_model.py --model baseline   # about 1 min
+    .venv/bin/python scripts/convert.py --version baseline   # about 1 min
 
     from moonshine_coreml.versions.baseline.coreml import BaselineTranscriber
     BaselineTranscriber.load("float16").transcribe(audio_samples)
@@ -20,7 +20,7 @@ import numpy
 import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.coreml_tools.conversion import MODELS_DIRECTORY, convert_module
+from moonshine_coreml.coreml_tools.conversion import PACKAGES_ROOT_DIRECTORY, convert_module
 from moonshine_coreml.coreml_tools.prediction import load_package
 from moonshine_coreml.decoding import greedy_decode
 from moonshine_coreml.reference.hugging_face_model import load_tokenizer, max_token_count_for_audio
@@ -33,12 +33,12 @@ from moonshine_coreml.versions.baseline.pytorch import (
     prepare_encoder_inputs,
 )
 
-PACKAGES_DIRECTORY = MODELS_DIRECTORY / "baseline"
+PACKAGES_DIRECTORY = PACKAGES_ROOT_DIRECTORY / "baseline"
 # The only package names without a version in front: the stages before the versions named them, and the watch app
 # bundles them by these names.
 ENCODER_PACKAGE_NAME = "encoder"
 DECODER_PACKAGE_NAME = "decoder"
-CONVERSION_COMMAND = "models/convert_model.py --model baseline"
+CONVERSION_COMMAND = "convert.py --version baseline"
 
 # Traced with several tokens so the causal mask between them is part of what gets recorded.
 DECODER_TRACE_TOKEN_COUNT = 4

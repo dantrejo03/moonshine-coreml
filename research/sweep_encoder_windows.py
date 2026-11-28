@@ -6,7 +6,7 @@ Two separate knobs, because they cost different things on the watch:
 "frames after" applies to the 4 lookahead layers; the 2 middle layers stay past-only. The grid includes
 fully causal (after = 0) and full attention (all / all). The model was trained near 16 before / 4 after.
 
-Run from the top of the repo: .venv/bin/python scripts/sweep_encoder_windows.py
+Run from the top of the repo: .venv/bin/python research/sweep_encoder_windows.py
 Uses every 5th utterance by default (524 of 2620, about 50 minutes for the 30 windows); --utterance-step 1 for all.
 Finished windows are kept in results/window_sweep/summary.json, so an interrupted run picks up where it left off.
 --plot-only redraws results/window_sweep/encoder_window_sweep.png from that summary without running the model.

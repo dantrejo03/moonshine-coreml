@@ -4,7 +4,7 @@ at once and which test_v1_correctness.py checks against HF. Then CachedChunkEnco
 Every real frame is compared, so a frame kept from the wrong chunk, or one that couldn't see all its neighbours, shows.
 The clips whose lengths are around where a chunk ends or begins are noise: only their number of frames matters.
 
-    .venv/bin/python -m pytest tests/pytorch/models/test_v1_encoder4.py -s   # -s prints each signal's numbers
+    .venv/bin/python -m pytest tests/pytorch/v1/test_chunk_encoders.py -s   # -s prints each signal's numbers
 """
 
 from dataclasses import dataclass

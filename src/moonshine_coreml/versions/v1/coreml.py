@@ -41,7 +41,7 @@ import numpy
 import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.coreml_tools.conversion import MODELS_DIRECTORY, PRECISIONS, convert_module
+from moonshine_coreml.coreml_tools.conversion import PACKAGES_ROOT_DIRECTORY, PRECISIONS, convert_module
 from moonshine_coreml.coreml_tools.prediction import load_package
 from moonshine_coreml.decoding import greedy_decode
 from moonshine_coreml.reference.hugging_face_model import (
@@ -85,7 +85,7 @@ from moonshine_coreml.versions.v1.pytorch_support import (
 # Embedder, encoders and the baseline's decoder: TranscriberV1 and TranscriberV1Encoder4
 # ---------------------------------------------------------------------------------------------------------------------
 
-PACKAGES_DIRECTORY = MODELS_DIRECTORY / "v1"
+PACKAGES_DIRECTORY = PACKAGES_ROOT_DIRECTORY / "v1"
 # Package names start with the version because the watch app bundles packages from several directories side by side.
 EMBEDDER_PACKAGE_NAME = "v1_embedder_coreml"
 ENCODER_PACKAGE_NAME = "v1_encoder3"
@@ -220,7 +220,7 @@ def convert_in_its_own_precision(
 
 
 def load_v1_package(package_name: str, precision_name: str) -> coremltools.models.MLModel:
-    return load_package(PACKAGES_DIRECTORY, package_name, precision_name, "models/convert_model.py --model v1")
+    return load_package(PACKAGES_DIRECTORY, package_name, precision_name, "convert.py --version v1")
 
 
 def predict_normalized_audio_frames(
@@ -386,7 +386,7 @@ class TranscriberV1Encoder4:
 
 # The longest clip the stateful decoders take; TranscriberV1 and TranscriberV1Encoder4 take 35 s.
 MAX_AUDIO_SAMPLE_COUNT = MAX_RECORDING_SAMPLE_COUNT
-# Written by scripts/models/export_decoder_tables.py, for the app's Swift.
+# Written by scripts/export_decoder_tables.py, for the app's Swift.
 DECODER_TABLES_DIRECTORY = PACKAGES_DIRECTORY / "v1_decoder_tables"
 
 STEP_INPUT_NAMES = ["token_id", "position", "rotary_cos", "rotary_sin", "self_attention_mask", "cross_attention_mask"]
@@ -513,7 +513,7 @@ class CoreMLDecoder:
             PACKAGES_DIRECTORY,
             decoder_package_name(precision_name, uses_cross_attention_cache),
             precision_name,
-            "models/convert_model.py --model v1_stateful",
+            "convert.py --version v1_stateful",
         )
         return cls(package, precision_name, uses_cross_attention_cache, make_rotary_tables(model))
 

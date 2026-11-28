@@ -1,11 +1,11 @@
-"""models/v1.py against HF: each module on its own, then Embedder and Encoder joined.
+"""versions/v1/pytorch.py against HF: each module on its own, then Embedder and Encoder joined.
 
 HF gets each clip at its own length. Its frames where Embedder ends and Encoder begins (the input of its linear
 layer) are captured as it runs, so each module has HF's own input or output to be compared with. V1's inputs are
 zero-padded to 35 s, as the baseline's are.
 
-The masks, frame count formula and token ids are pytorch_support.py's copies of the baseline's; test_baseline_correctness.py
-tests them.
+The masks, frame count formula and token ids are pytorch_support.py's copies of the baseline's;
+tests/pytorch/baseline/test_correctness.py tests them.
 """
 
 from dataclasses import dataclass

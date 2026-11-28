@@ -6,7 +6,7 @@
 Both run on all of LibriSpeech test-clean with everything else held fixed. The published WER is 4.49%;
 the window with the lower WER (and closer to 4.49%) becomes our reference for checking Core ML against.
 
-Run from the top of the repo: .venv/bin/python scripts/compare_window_variants.py
+Run from the top of the repo: .venv/bin/python research/compare_window_variants.py
 Takes about 9 minutes per window on an M-series Mac. For a quick check: --utterance-limit 100
 Per-utterance transcripts are written to results/window_comparison/<window>.jsonl.
 """

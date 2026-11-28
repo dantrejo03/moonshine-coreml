@@ -3,7 +3,7 @@
 The decoder gets generate()'s tokens one per step, as the caller feeds them. generate() runs the same way, with a cache
 of its own, so its scores at every step and the cache it ends with are the reference. Signals are the ones up to 15 s.
 
-    .venv/bin/python -m pytest tests/pytorch/models/test_v1_decoder.py
+    .venv/bin/python -m pytest tests/pytorch/v1/test_stateful_decoder.py
 """
 
 import pytest

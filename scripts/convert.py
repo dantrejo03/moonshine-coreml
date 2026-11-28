@@ -1,10 +1,9 @@
 """Converts one model version to Core ML, at float16 (ships) and float32 (test instrument).
 
-    .venv/bin/python scripts/models/convert_model.py --model v1
+    .venv/bin/python scripts/convert.py --version v1
 
-Writes models/<version>/<package name>_{float16,float32}.mlpackage. A version's packages are defined in its file in
-src/moonshine_coreml/versions/<version>/coreml.py, and listed in versions/registry.py. The stages have their own
-convert_ scripts.
+Writes packages/<version>/<package name>_{float16,float32}.mlpackage. A version's packages are defined in its file in
+src/moonshine_coreml/versions/<version>/coreml.py, and listed in versions/registry.py.
 """
 
 import argparse
@@ -17,8 +16,8 @@ from moonshine_coreml.reference.hugging_face_model import load_model_and_tokeniz
 
 def main() -> None:
     argument_parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    argument_parser.add_argument("--model", required=True, choices=list(MODEL_VERSIONS))
-    model_version = MODEL_VERSIONS[argument_parser.parse_args().model]
+    argument_parser.add_argument("--version", required=True, choices=list(MODEL_VERSIONS))
+    model_version = MODEL_VERSIONS[argument_parser.parse_args().version]
 
     model, _ = load_model_and_tokenizer()
     model_version.packages_directory.mkdir(parents=True, exist_ok=True)

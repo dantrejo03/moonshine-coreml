@@ -22,7 +22,7 @@ from coremltools.converters.mil.frontend.torch.ops import _get_inputs
 from coremltools.converters.mil.mil import types
 
 # Every version saves its packages in its own folder in here.
-MODELS_DIRECTORY = Path(__file__).resolve().parents[3] / "models"
+PACKAGES_ROOT_DIRECTORY = Path(__file__).resolve().parents[3] / "packages"
 PRECISIONS = {"float16": coremltools.precision.FLOAT16, "float32": coremltools.precision.FLOAT32}
 # watchOS 11 is the oldest OS we ship to. It decides which Core ML operations the converter may use.
 DEPLOYMENT_TARGET = coremltools.target.watchOS11

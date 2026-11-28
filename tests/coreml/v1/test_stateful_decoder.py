@@ -2,10 +2,10 @@
 joined with V1's encoder against HF's generate().
 
 Both get HF's encoder frames and generate()'s tokens, one per step, so a difference comes from conversion or precision.
-tests/pytorch/models/test_v1_decoder.py proved the PyTorch module matches HF. float32 is the package that is given its
+tests/pytorch/v1/test_stateful_decoder.py proved the PyTorch module matches HF. float32 is the package that is given its
 self-attention cache, float16 the one that keeps it in state. Signals are the ones up to 15 s.
 
-    .venv/bin/python -m pytest tests/coreml/models/test_v1_stateful.py -s   # -s prints each signal's numbers
+    .venv/bin/python -m pytest tests/coreml/v1/test_stateful_decoder.py -s   # -s prints each signal's numbers
 """
 
 import numpy

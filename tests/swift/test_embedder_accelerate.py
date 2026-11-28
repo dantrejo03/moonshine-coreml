@@ -1,4 +1,4 @@
-"""EmbedderAccelerate.swift against V1's float32 Core ML embedder, which tests/coreml/models checks against PyTorch.
+"""EmbedderAccelerate.swift against V1's float32 Core ML embedder, which tests/coreml/v1 checks against PyTorch.
 
 Both get the same clip. Core ML's is zero-padded to 35 s by prepare_encoder_inputs; Swift gets it as it is and does its
 own padding.

@@ -1,11 +1,11 @@
 """V1's Core ML packages: each against the PyTorch module it was converted from, then joined against HF's generate().
 
 Each package gets the same input as its PyTorch module, never another package's output: the encoder gets Embedder's
-frames, and the decoder HF's encoder frames with the tokens generate() chose so far. tests/pytorch/models proved the
+frames, and the decoder HF's encoder frames with the tokens generate() chose so far. tests/pytorch/v1 proved the
 PyTorch modules match HF, so any difference here comes from conversion or precision. The joined transcriber has to give
 generate()'s exact tokens.
 
-    .venv/bin/python -m pytest tests/coreml/models/test_v1_correctness.py -s   # -s prints each signal's numbers
+    .venv/bin/python -m pytest tests/coreml/v1/test_correctness.py -s   # -s prints each signal's numbers
 """
 
 from dataclasses import dataclass

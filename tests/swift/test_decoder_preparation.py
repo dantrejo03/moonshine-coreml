@@ -105,4 +105,4 @@ def test_a_position_table_of_another_size_throws(swift_programs, tmp_path):
 def test_missing_tables_throw(swift_programs, tmp_path):
     with pytest.raises(subprocess.CalledProcessError) as raised:
         swift_programs.prepare_decoder(make_encoder_frames(1), tmp_path, tables_directory=tmp_path / "missing")
-    assert "run scripts/models/export_decoder_tables.py" in raised.value.stderr
+    assert "run scripts/export_decoder_tables.py" in raised.value.stderr

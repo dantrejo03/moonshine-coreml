@@ -1,8 +1,8 @@
 """Exports the numbers the app's Swift needs for V1's own decoder.
 
-    .venv/bin/python scripts/models/export_decoder_tables.py
+    .venv/bin/python scripts/export_decoder_tables.py
 
-Writes models/v1/v1_decoder_tables/, which the app bundles as it is. Each file is raw little-endian float32:
+Writes packages/v1/v1_decoder_tables/, which the app bundles as it is. Each file is raw little-endian float32:
   audio_positions.f32              [750, 320]  what is added to each encoder frame (DecoderPreparation.swift)
   rotary_cos.f32, rotary_sin.f32   [96, 40]    a row for each token position (StatefulDecoder.swift)
   cross_attention_projections.f32  [6, 2, 320, 320]  each layer's key then value weights (CrossAttentionCache.swift),

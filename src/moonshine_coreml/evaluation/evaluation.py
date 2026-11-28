@@ -141,7 +141,9 @@ def find_differing_transcripts(first_results_path: Path, second_results_path: Pa
 
 def raise_if_hugging_face_results_are_missing() -> None:
     if not HUGGING_FACE_RESULTS_PATH.exists():
-        raise FileNotFoundError(f"{HUGGING_FACE_RESULTS_PATH} is missing; run scripts/compare_window_variants.py first")
+        raise FileNotFoundError(
+            f"{HUGGING_FACE_RESULTS_PATH} is missing; run research/compare_window_variants.py first"
+        )
 
 
 def evaluate_against_hugging_face(
