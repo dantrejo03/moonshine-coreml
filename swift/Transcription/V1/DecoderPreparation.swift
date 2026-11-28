@@ -2,7 +2,7 @@ import Accelerate
 import CoreML
 
 /// What V1's own decoder needs once per clip, before its loop: nothing here depends on the tokens picked later.
-/// prepare_decoder_inputs in pytorch/models/v1_decoder.py.
+/// prepare_decoder_inputs in versions/v1/pytorch_support.py.
 ///
 /// Padding the frames to 750 happens in whichever array goes to Core ML: the frames (paddedFrames), or, when the
 /// cross-attention cache is on, the keys and values (CrossAttentionCache).

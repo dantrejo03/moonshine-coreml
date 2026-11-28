@@ -1,11 +1,11 @@
 import CoreML
 
-/// Encoder4Cached_V1's package, with the CPU steps before and after it: encode_with_cache in
-/// src/moonshine_coreml/pytorch/models/v1.py.
+/// CachedChunkEncoder's package, with the CPU steps before and after it: encode_with_cache in
+/// versions/v1/pytorch.py.
 ///
 /// The audio becomes 5 ms frames (EmbedderAccelerate), in the encoder's layout (AudioFrameReformatter). Then the encoder
 /// takes it 256 encoder frames at a time and hands each chunk's state to the next. The frames it keeps are copied, as
-/// float32 rows, into the array Decoder_V1 takes (encode), or a plain one without padding, for V1's own decoder
+/// float32 rows, into the array Decoder takes (encode), or a plain one without padding, for V1's own decoder
 /// (encodeToRows).
 struct V1CachedEncoder: AudioToEncoderFrames {
     /// One call's chunk: 256 encoder frames from firstFrame, of which the first keptFrameCount are kept.
@@ -38,7 +38,7 @@ struct V1CachedEncoder: AudioToEncoderFrames {
             [1, MoonshineModel.encoderChannelCount, 1, Self.chunkFrameCount], ofOutput: "encoder_frames"
         )
         // The convolutions' zeros are HF's padding. The keys and values are hidden by the key mask, so any would do.
-        // make_first_state in v1.py.
+        // make_first_state in pytorch_support.py.
         emptyState = try Self.stateInputNames.map { name in
             guard let constraint = model.modelDescription.inputDescriptionsByName[name]?.multiArrayConstraint,
                   constraint.dataType == .float16 else {
@@ -155,7 +155,7 @@ struct V1CachedEncoder: AudioToEncoderFrames {
     }
 
     /// The chunk's 5 ms frames, zero-padded past the end: float16 [1, 80, 1, 1024]. Rows are one per sample position,
-    /// as AudioFrameReformatter makes them. take_audio_frames in v1.py.
+    /// as AudioFrameReformatter makes them. take_audio_frames in pytorch_support.py.
     private static func audioChunk(
         from channelsFirstFrames: [Float16], firstFrame: Int, frameCount: Int
     ) throws -> MLFeatureValue {
@@ -180,7 +180,7 @@ struct V1CachedEncoder: AudioToEncoderFrames {
     }
 
     /// float16 [1, 16 + 256, 1, 1]: 0 for each frame a query may look at, disallowedScore for padding. The 16 past frames
-    /// are empty in the first chunk. make_key_mask and encode_with_cache in v1.py.
+    /// are empty in the first chunk. make_key_mask and encode_with_cache in versions/v1/.
     private static func keyMask(remainingFrameCount: Int, isFirst: Bool) throws -> MLFeatureValue {
         let keyMask = try MLMultiArray(
             shape: [1, NSNumber(value: pastFrameCount + chunkFrameCount), 1, 1], dataType: .float16

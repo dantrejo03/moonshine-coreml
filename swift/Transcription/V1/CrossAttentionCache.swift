@@ -2,7 +2,7 @@ import Accelerate
 import CoreML
 
 /// Each decoder layer's cross-attention keys and values for a clip's frames, made once per clip instead of on every
-/// decoder step. make_cross_attention_cache in pytorch/models/v1_decoder.py.
+/// decoder step. make_cross_attention_cache in versions/v1/pytorch_support.py.
 ///
 /// 12 projections (6 layers, keys and values), each a 320 x 320 matrix without bias, computed in float32 on the CPU for
 /// the clip's own frames only. The two arrays are reused from clip to clip.

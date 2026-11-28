@@ -1,6 +1,6 @@
 import CoreML
 
-/// V1's own decoder, StatefulDecoder_V1 in pytorch/models/v1_decoder.py, in HF generate()'s greedy loop: one token per
+/// V1's own decoder, StatefulDecoder in versions/v1/pytorch.py, in HF generate()'s greedy loop: one token per
 /// step, with the self-attention cache in Core ML state.
 ///
 /// Every input but one is made here or by DecoderPreparation. CrossAttentionInput is the cross-attention cache's switch:

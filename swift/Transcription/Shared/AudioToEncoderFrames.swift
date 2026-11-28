@@ -15,7 +15,7 @@ protocol AudioToEncoderFrames {
     ) throws -> (encoderFrames: MLFeatureValue, parts: [EncodingPartDuration])
 }
 
-/// The numbers of the model, from src/moonshine_coreml/hugging_face_model.py and versions/baseline/pytorch.py.
+/// The numbers of the model, from reference/hugging_face_model.py and versions/baseline/pytorch.py.
 enum MoonshineModel {
     static let sampleRate = 16_000
     static let samplesPerFrame = 80

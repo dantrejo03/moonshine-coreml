@@ -5,9 +5,9 @@ import Foundation
 enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     /// BaselineEncoder and BaselineDecoder: the encoder takes 35 s in one call.
     case baseline
-    /// Encoder4Cached_V1, with its embedder and reformatting on the CPU, then Decoder_V1, which is still BaselineDecoder.
+    /// CachedChunkEncoder, with its embedder and reformatting on the CPU, then Decoder, a copy of BaselineDecoder.
     case v1Cached
-    /// The same encoder, then StatefulDecoder_V1: one token per step, with the cross-attention cache off.
+    /// The same encoder, then StatefulDecoder: one token per step, with the cross-attention cache off.
     case v1Stateful
     /// The same with the cross-attention cache on.
     case v1StatefulCrossCache

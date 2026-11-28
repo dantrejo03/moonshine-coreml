@@ -3,7 +3,7 @@ import Accelerate
 /// Puts EmbedderAccelerate's frames into the order and type a 4D Neural Engine encoder takes, [1, 80, 1, 7000] float16:
 /// value 0 of every frame, then value 1 of every frame, and so on. Changes no value beyond rounding it to float16.
 ///
-/// Encoder3_V1's Core ML package takes [1, 7000, 80] float32, so it can't take this.
+/// V1's Encoder (package v1_encoder3) takes [1, 7000, 80] float32, so it can't take this.
 enum AudioFrameReformatter {
     /// - Parameter frames: 7,000 frames of 80 values, one frame after another.
     /// - Returns: 80 rows of 7,000 values, one row after another.

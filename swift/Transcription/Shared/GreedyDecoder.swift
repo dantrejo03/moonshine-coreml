@@ -2,7 +2,7 @@ import CoreML
 
 /// The decoder's package with HF generate()'s greedy loop: each step, the decoder scores the next token given every token
 /// so far, and the highest score is appended, until the end token or the length cap (start token included). No cache:
-/// BaselineDecoder and Decoder_V1 recompute everything on every step.
+/// BaselineDecoder and V1's Decoder recompute everything on every step.
 struct GreedyDecoder {
     struct Transcript {
         let tokenIds: [Int32]

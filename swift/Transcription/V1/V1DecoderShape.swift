@@ -1,6 +1,6 @@
 import Foundation
 
-/// The numbers of V1's own decoder, from src/moonshine_coreml/pytorch/models/v1_decoder.py.
+/// The numbers of V1's own decoder, from versions/v1/pytorch_support.py.
 enum V1DecoderShape {
     /// 15 s: the longest recording.
     static let maxSampleCount = 15 * MoonshineModel.sampleRate
