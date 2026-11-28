@@ -1,4 +1,4 @@
-"""swift/Transcription/AudioFrameReformatter.swift against numpy's transpose and float16 rounding, bit for bit.
+"""swift/Transcription/V1/AudioFrameReformatter.swift against numpy's transpose and float16 rounding, bit for bit.
 
 It only moves and rounds values, so unlike the embedder's test there is no tolerance.
 

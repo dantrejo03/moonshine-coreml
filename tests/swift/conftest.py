@@ -20,7 +20,7 @@ from moonshine_coreml.versions.v1.pytorch_support import (
 )
 
 SWIFT_SOURCE_PATHS = [
-    *sorted((REPOSITORY_ROOT / "swift" / "Transcription").glob("*.swift")),
+    *sorted((REPOSITORY_ROOT / "swift" / "Transcription").rglob("*.swift")),
     REPOSITORY_ROOT / "tests" / "swift" / "SwiftTestCommand.swift",
 ]
 # The packages the app bundles.
