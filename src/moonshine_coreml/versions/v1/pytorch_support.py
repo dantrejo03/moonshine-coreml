@@ -263,7 +263,7 @@ class EncoderFront4(nn.Module):
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """Returns the hidden states [1, 320, 1, 256], and what went into each convolution from this chunk, without
         the earlier inputs: [1, 320, 1, 1024] and [1, 640, 1, 512]."""
-        # SiLU is converted to Core ML as its tanh form (coreml/conversion.py), like Encoder's.
+        # SiLU is converted to Core ML as its tanh form (coreml_tools/conversion.py), like Encoder's.
         first_inputs = functional.silu(self.linear(channels_first_audio_frames))
         second_inputs = functional.silu(self.first_convolution(torch.cat([earlier_first_inputs, first_inputs], dim=3)))
         hidden_states = self.second_convolution(torch.cat([earlier_second_inputs, second_inputs], dim=3))

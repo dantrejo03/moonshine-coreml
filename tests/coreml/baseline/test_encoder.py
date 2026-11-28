@@ -1,9 +1,9 @@
-"""Each Core ML encoder package against BaselineEncoder, the PyTorch module it was converted from.
+"""The baseline's Core ML encoder packages against BaselineEncoder, the PyTorch module it was converted from.
 
 Both get identical inputs: the clip zero-padded to 35 s and the frame mask from prepare_encoder_inputs. Stage 2 proved
 BaselineEncoder matches HF, so any difference here comes from conversion or precision.
 
-    .venv/bin/python -m pytest tests/coreml/test_encoder.py -s   # -s prints each signal's numbers
+    .venv/bin/python -m pytest tests/coreml/baseline/test_encoder.py -s   # -s prints each signal's numbers
 """
 
 from dataclasses import dataclass
@@ -14,8 +14,8 @@ import torch
 
 from moonshine_coreml.evaluation.comparison import cosine_per_row
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
-from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, FIXED_AUDIO_SECONDS, prepare_encoder_inputs
 from moonshine_coreml.versions.baseline.coreml import predict_encoder_frames
+from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, FIXED_AUDIO_SECONDS, prepare_encoder_inputs
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 ENCODER_FRAME_SECONDS = FIXED_AUDIO_SECONDS / ENCODER_FRAME_COUNT  # 20 ms

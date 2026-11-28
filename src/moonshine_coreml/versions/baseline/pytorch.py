@@ -1,4 +1,4 @@
-"""The baseline in PyTorch: a copy of pytorch/encoder.py and pytorch/decoder.py. Its Core ML side is coreml.py.
+"""The baseline in PyTorch, stages 2 and 3's encoder and decoder in one file. Its Core ML side is coreml.py.
 
 The simplest correct version. The encoder turns the whole clip, zero-padded to one fixed length, into encoder frames in
 a single call per clip. The decoder has no cache: every call, one per token, recomputes from all the tokens so far and

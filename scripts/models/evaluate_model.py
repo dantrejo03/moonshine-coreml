@@ -8,8 +8,7 @@ Run from the top of the repo, after scripts/models/convert_model.py:
 HF's transcripts come from the window B run of scripts/compare_window_variants.py. Prints both word error rates, then
 every utterance whose transcript differs from HF's. There is no pass bar: the run is for reading the differences.
 Per-utterance transcripts are written to results/coreml_<version>/float16.jsonl; a quick run writes its own file, so it
-doesn't replace the full run's. Utterances longer than a version takes are left out, of HF's error rate too. The earlier
-pipelines use scripts/evaluate_coreml_pipeline.py.
+doesn't replace the full run's. Utterances longer than a version takes are left out, of HF's error rate too.
 """
 
 import argparse

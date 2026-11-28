@@ -1,4 +1,4 @@
-"""versions/baseline/pytorch.py against HF: tests/pytorch/test_encoder.py and test_decoder.py, carried over.
+"""versions/baseline/pytorch.py against HF: the stage 2 tests of the encoder and decoder, carried over.
 
 HF gets each clip at its own length, with the sample mask that makes it apply window B. BaselineEncoder gets the
 clip zero-padded to 35 s with the frame mask from prepare_encoder_inputs. So these tests also show that the fixed
@@ -25,8 +25,6 @@ from moonshine_coreml.reference.hugging_face_model import (
 from moonshine_coreml.versions.baseline.pytorch import (
     ENCODER_FRAME_COUNT,
     MAX_DECODER_TOKEN_COUNT,
-    BaselineDecoder,
-    BaselineEncoder,
     build_causal_attention_mask,
     build_cross_attention_mask,
     build_window_attention_mask,
@@ -38,20 +36,6 @@ from moonshine_coreml.versions.baseline.pytorch import (
 MAX_ALLOWED_ENCODER_FRAME_DIFFERENCE = 1e-3
 # float32 rounding gives differences around 5e-5. Logits themselves range over tens.
 MAX_ALLOWED_LOGIT_DIFFERENCE = 1e-3
-
-
-# These replace tests/conftest.py's fixtures of the same names, which build the classes in pytorch/encoder.py and
-# pytorch/decoder.py.
-@pytest.fixture(scope="module")
-def baseline_encoder(reference_model_and_tokenizer) -> BaselineEncoder:
-    model, _ = reference_model_and_tokenizer
-    return BaselineEncoder(model).eval()
-
-
-@pytest.fixture(scope="module")
-def baseline_decoder(reference_model_and_tokenizer) -> BaselineDecoder:
-    model, _ = reference_model_and_tokenizer
-    return BaselineDecoder(model).eval()
 
 
 @dataclass(frozen=True)

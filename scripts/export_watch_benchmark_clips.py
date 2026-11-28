@@ -25,7 +25,7 @@ from moonshine_coreml.data.librispeech import (
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,
 )
-from moonshine_coreml.pytorch.encoder import count_real_encoder_frames
+from moonshine_coreml.versions.baseline.pytorch import count_real_encoder_frames
 
 WATCH_BENCHMARK_DIRECTORY = REPOSITORY_ROOT / "data" / "watch_benchmark"
 SPREAD_CLIP_COUNT = 5
