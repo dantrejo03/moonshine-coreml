@@ -16,23 +16,23 @@ import pytest
 import torch
 
 from moonshine_coreml.evaluation.comparison import cosine_per_row
-from moonshine_coreml.coreml.models.v1 import (
+from moonshine_coreml.versions.v1.coreml import (
     DECODER_PACKAGE_NAME,
     EMBEDDER_PACKAGE_NAME,
     ENCODER_PACKAGE_NAME,
     TranscriberV1,
     load_v1_package,
     predict_encoder_frames,
+    predict_logits,
     predict_normalized_audio_frames,
 )
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
-from moonshine_coreml.versions.baseline.coreml import predict_logits
-from moonshine_coreml.versions.baseline.pytorch import (
+from moonshine_coreml.versions.v1.pytorch_support import (
     ENCODER_FRAME_COUNT,
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,
 )
-from moonshine_coreml.pytorch.models.v1.v1 import Decoder, Embedder, Encoder
+from moonshine_coreml.versions.v1.pytorch import Decoder, Embedder, Encoder
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 PACKAGE_NAMES = [EMBEDDER_PACKAGE_NAME, ENCODER_PACKAGE_NAME, DECODER_PACKAGE_NAME]

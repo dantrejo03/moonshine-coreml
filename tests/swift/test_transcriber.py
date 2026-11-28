@@ -13,12 +13,11 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.coreml.models.v1 import CoreMLEncoder4Cached
+from moonshine_coreml.versions.v1.coreml import CoreMLEncoder4Cached
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, load_tokenizer
 from moonshine_coreml.data.librispeech import REPOSITORY_ROOT
-from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT
-from moonshine_coreml.pytorch.models.v1.v1 import encode_with_cache
-from moonshine_coreml.pytorch.models.v1.v1_support import MAX_RECORDING_SAMPLE_COUNT, plan_chunks
+from moonshine_coreml.versions.v1.pytorch_support import ENCODER_FRAME_COUNT, MAX_RECORDING_SAMPLE_COUNT, plan_chunks
+from moonshine_coreml.versions.v1.pytorch import encode_with_cache
 
 WATCH_BENCHMARK_DIRECTORY = REPOSITORY_ROOT / "data" / "watch_benchmark"
 ENCODER_CHANNEL_COUNT = 320

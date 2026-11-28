@@ -12,14 +12,15 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.coreml.models.v1_stateful import DECODER_TABLES_DIRECTORY
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, START_OF_TRANSCRIPT_TOKEN_ID
-from moonshine_coreml.versions.baseline.pytorch import (
+from moonshine_coreml.versions.v1.pytorch_support import (
+    DECODER_FRAME_COUNT,
+    DISALLOWED_SCORE,
+    MAX_RECORDING_SECONDS,
     build_causal_attention_mask,
     build_cross_attention_mask,
     count_real_encoder_frames,
 )
-from moonshine_coreml.pytorch.models.v1.v1_support import DECODER_FRAME_COUNT, DISALLOWED_SCORE, MAX_RECORDING_SECONDS
 
 ENCODER_CHANNEL_COUNT = 320
 # The shortest possible, the four benchmark clips up to 15 s, either side of a chunk's 240 kept frames, and the limit.

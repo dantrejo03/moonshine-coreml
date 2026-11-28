@@ -160,5 +160,3 @@ class BaselineTranscriber:
     def transcribe(self, audio_samples: numpy.ndarray) -> str:
         return self.tokenizer.decode(self.transcribe_token_ids(audio_samples), skip_special_tokens=True)
 
-
-load_transcriber = BaselineTranscriber.load

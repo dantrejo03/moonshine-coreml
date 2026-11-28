@@ -1,26 +1,135 @@
-"""Supporting code for v1.py: what its components are made of, and what prepares their inputs. Doesn't import v1.py."""
+"""Supporting code for pytorch.py: what its components are made of, and what prepares their inputs. Doesn't import
+pytorch.py.
+
+The first section is copied from the baseline (versions/baseline/pytorch.py) and from the stages, so that V1 imports
+no other version."""
 
 from collections.abc import Callable, Iterator
 from typing import NamedTuple
 
+import numpy
 import torch
 from torch import nn
 from torch.nn import functional
 from transformers import MoonshineStreamingForConditionalGeneration
 from transformers.integrations.sdpa_attention import sdpa_attention_forward
+from transformers.masking_utils import causal_mask_function
 from transformers.models.moonshine_streaming.modeling_moonshine_streaming import (
     MoonshineStreamingAttention,
     rotate_half,
+    sliding_window_mask_function,
 )
 
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, SAMPLES_PER_FRAME, max_token_count_for_audio
-from moonshine_coreml.pytorch.cross_attention_cache import (
-    PADDED_CROSS_ATTENTION_ROW_WIDTH,
-    attend_to_cached_encoder_frames,
-    raise_if_head_dim_is_padded,
-    split_into_heads,
-)
-from moonshine_coreml.versions.baseline.pytorch import FIXED_AUDIO_SAMPLE_COUNT, count_real_encoder_frames
+
+# ---------------------------------------------------------------------------------------------------------------------
+# From the baseline and the stages: the fixed input length, its masks, and cross-attention from cached keys and values
+# ---------------------------------------------------------------------------------------------------------------------
+
+
+# Core ML is simplest and fastest with fixed input shapes, so the encoder always takes this many samples.
+# Shorter clips are zero-padded. 35 s is the shortest whole number of seconds that fits every LibriSpeech
+# test-clean clip (the longest is 34.96 s).
+FIXED_AUDIO_SECONDS = 35
+FIXED_AUDIO_SAMPLE_COUNT = FIXED_AUDIO_SECONDS * SAMPLE_RATE
+assert FIXED_AUDIO_SAMPLE_COUNT % SAMPLES_PER_FRAME == 0
+
+
+def count_real_encoder_frames(sample_count: int) -> int:
+    """How many encoder frames HF makes from a clip of this many samples, when it gets the clip unpadded.
+
+    The clip is rounded up to whole 5 ms frames, then each of the embedder's two stride-2 convolutions
+    halves the count, rounding up. Integer arithmetic, done by the caller (later, Swift), not inside the model.
+    """
+    frame_count = (sample_count + SAMPLES_PER_FRAME - 1) // SAMPLES_PER_FRAME
+    frame_count = (frame_count - 1) // 2 + 1
+    return (frame_count - 1) // 2 + 1
+
+
+ENCODER_FRAME_COUNT = count_real_encoder_frames(FIXED_AUDIO_SAMPLE_COUNT)
+
+# The longest transcript allowed for the fixed 35 s encoder input, start token included.
+MAX_DECODER_TOKEN_COUNT = max_token_count_for_audio(FIXED_AUDIO_SAMPLE_COUNT)
+
+
+def prepare_encoder_inputs(audio_samples: numpy.ndarray) -> tuple[torch.Tensor, torch.Tensor]:
+    """The encoder's inputs for one clip.
+
+    audio_samples:      float32 [1, FIXED_AUDIO_SAMPLE_COUNT], the clip then zeros.
+    encoder_frame_mask: int32   [1, ENCODER_FRAME_COUNT], 1 for each encoder frame HF makes from the clip, 0 after.
+    """
+    sample_count = len(audio_samples)
+    if sample_count > FIXED_AUDIO_SAMPLE_COUNT:
+        raise ValueError(f"clip is {sample_count / SAMPLE_RATE:.2f} s; the encoder takes at most {FIXED_AUDIO_SECONDS} s")
+    audio_input = torch.zeros(1, FIXED_AUDIO_SAMPLE_COUNT)
+    audio_input[0, :sample_count] = torch.from_numpy(audio_samples)
+    encoder_frame_mask = torch.zeros(1, ENCODER_FRAME_COUNT, dtype=torch.int32)
+    encoder_frame_mask[0, : count_real_encoder_frames(sample_count)] = 1
+    return audio_input, encoder_frame_mask
+
+
+def build_window_attention_mask(real_frame_mask: torch.Tensor, sliding_window: list[int]) -> torch.Tensor:
+    """The mask HF's create_bidirectional_mask makes for one layer: padding frames are hidden, and each frame
+    sees only its window of neighbours. bool [1, 1, frame_count, frame_count], True where attention is allowed.
+
+    HF builds it with torch.vmap, which torch.jit.trace cannot record, so conversion fails. This calls the same
+    window function on broadcast frame indices instead, as HF's own non-vmap path does.
+    """
+    frame_indices = torch.arange(real_frame_mask.shape[1])
+    in_window = sliding_window_mask_function(sliding_window)(None, None, frame_indices[:, None], frame_indices[None, :])
+    return in_window[None, None, :, :] & real_frame_mask[:, None, None, :]
+
+
+def build_causal_attention_mask(token_count: int) -> torch.Tensor:
+    """Self-attention: each token sees itself and the tokens before it. bool [1, 1, token_count, token_count]."""
+    token_indices = torch.arange(token_count)
+    return causal_mask_function(None, None, token_indices[:, None], token_indices[None, :])[None, None, :, :]
+
+
+def build_cross_attention_mask(real_frame_mask: torch.Tensor) -> torch.Tensor:
+    """Cross-attention: every token sees every real encoder frame. bool [1, 1, 1, frame_count], broadcast over tokens."""
+    return real_frame_mask[:, None, None, :]
+
+
+def attend_to_cached_encoder_frames(
+    encoder_attention: MoonshineStreamingAttention,
+    hidden_states: torch.Tensor,
+    cached_keys: torch.Tensor,
+    cached_values: torch.Tensor,
+    cross_attention_mask: torch.Tensor,
+) -> torch.Tensor:
+    """HF's MoonshineStreamingAttention.forward for cross-attention, on the path generate() takes after its first step,
+    where the keys and values come from the cache. hidden_states [1, token_count, 320]; cached keys and values
+    [1, head_count, frame_count, head_dim]. Returns [1, token_count, 320]."""
+    batch_size, token_count = hidden_states.shape[:-1]
+    queries = split_into_heads(encoder_attention, encoder_attention.q_proj(hidden_states))
+    attention_output, _ = sdpa_attention_forward(
+        encoder_attention,
+        queries,
+        cached_keys,
+        cached_values,
+        cross_attention_mask,
+        dropout=0.0,
+        scaling=encoder_attention.scaling,
+        is_causal=False,
+    )
+    return encoder_attention.o_proj(attention_output.reshape(batch_size, token_count, -1).contiguous())
+
+
+def split_into_heads(attention: MoonshineStreamingAttention, projected_states: torch.Tensor) -> torch.Tensor:
+    """[1, length, head_count * head_dim] → [1, head_count, length, head_dim], as HF's attention splits projections."""
+    return projected_states.view(
+        projected_states.shape[0], -1, attention.config.num_key_value_heads, attention.head_dim
+    ).transpose(1, 2)
+
+
+def raise_if_head_dim_is_padded(decoder: nn.Module) -> None:
+    """HF pads each head's queries, keys and values when the config sets pad_head_dim_to_multiple_of. This model
+    doesn't, so the attention written out here leaves that out."""
+    for layer in decoder.layers:
+        if layer.encoder_attn.head_dim_padding or layer.self_attn.head_dim_padding:
+            raise NotImplementedError("attention head dim padding (pad_head_dim_to_multiple_of) is not supported")
+
 
 AUDIO_FRAME_COUNT = FIXED_AUDIO_SAMPLE_COUNT // SAMPLES_PER_FRAME
 # Added to an attention score that isn't allowed. Scores reach 675 on speech, and two of these still fit in float16.
@@ -329,7 +438,7 @@ HEAD_COUNT = 8
 HEAD_DIM = 40
 # A row's 40 numbers, then zeros that are never read. With 40, the Neural Engine fails every prediction that uses the
 # state, and Core ML lays the cross-attention rows out again on every call (the earlier project's findings).
-PADDED_ROW_WIDTH = PADDED_CROSS_ATTENTION_ROW_WIDTH
+PADDED_ROW_WIDTH = 64
 SELF_ATTENTION_STATE_SHAPE = (LAYER_COUNT, HEAD_COUNT, DECODER_STEP_COUNT, PADDED_ROW_WIDTH)
 CROSS_ATTENTION_CACHE_SHAPE = (LAYER_COUNT, HEAD_COUNT, DECODER_FRAME_COUNT, PADDED_ROW_WIDTH)
 

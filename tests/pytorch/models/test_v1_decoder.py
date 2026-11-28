@@ -10,13 +10,13 @@ import pytest
 import torch
 from torch.nn import functional
 
-from moonshine_coreml.versions.baseline.pytorch import build_causal_attention_mask, build_cross_attention_mask
-from moonshine_coreml.pytorch.models.v1.v1 import ExplicitCacheDecoder, StatefulDecoder
-from moonshine_coreml.pytorch.models.v1.v1_support import (
+from moonshine_coreml.versions.v1.pytorch_support import (
     CROSS_ATTENTION_CACHE_SHAPE,
     DECODER_FRAME_COUNT,
     DECODER_STEP_COUNT,
     HEAD_DIM,
+    build_causal_attention_mask,
+    build_cross_attention_mask,
     make_cross_attention_input,
     make_rotary_tables,
     make_self_attention_mask,
@@ -24,6 +24,7 @@ from moonshine_coreml.pytorch.models.v1.v1_support import (
     prepare_decoder_inputs,
     run_decoder_steps,
 )
+from moonshine_coreml.versions.v1.pytorch import ExplicitCacheDecoder, StatefulDecoder
 
 # Stage 2's bars, on logits that range over tens, and stage 9's on the cache.
 MAX_ALLOWED_LOGIT_DIFFERENCE = 1e-3

@@ -40,7 +40,7 @@ from moonshine_coreml.pytorch.cross_attention_cache import (
 )
 from moonshine_coreml.pytorch.decoder import BaselineDecoder
 from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, BaselineEncoder
-from moonshine_coreml.pytorch.models.v1.v1_support import MAX_RECORDING_SAMPLE_COUNT
+from moonshine_coreml.versions.v1.pytorch_support import MAX_RECORDING_SAMPLE_COUNT
 from moonshine_coreml.pytorch.self_attention_cache import SelfAttentionCachedDecoder
 
 QUIET_SIGNAL_SECONDS = 5

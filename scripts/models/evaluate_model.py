@@ -14,7 +14,7 @@ pipelines use scripts/evaluate_coreml_pipeline.py.
 
 import argparse
 
-from moonshine_coreml.coreml.models import MODEL_VERSIONS
+from moonshine_coreml.versions.registry import MODEL_VERSIONS
 from moonshine_coreml.evaluation.evaluation import (
     RESULTS_DIRECTORY,
     evaluate_against_hugging_face,
@@ -39,7 +39,7 @@ def main() -> None:
 
     utterances = load_librispeech_test_clean_utterances()[: arguments.utterance_limit]
     model_version = MODEL_VERSIONS[arguments.model]
-    utterances = drop_utterances_that_are_too_long(utterances, getattr(model_version, "MAX_AUDIO_SAMPLE_COUNT", None))
+    utterances = drop_utterances_that_are_too_long(utterances, model_version.max_audio_sample_count)
     transcriber = model_version.load_transcriber(PRECISION_NAME)
     quick_run_suffix = "" if arguments.utterance_limit is None else f"_first_{arguments.utterance_limit}"
     evaluate_against_hugging_face(

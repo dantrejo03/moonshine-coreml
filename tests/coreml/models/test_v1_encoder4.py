@@ -15,20 +15,20 @@ import pytest
 import torch
 
 from moonshine_coreml.evaluation.comparison import cosine_per_row
-from moonshine_coreml.coreml.models.v1 import (
+from moonshine_coreml.versions.v1.coreml import (
     DECODER_PACKAGE_NAME,
     ENCODER4_CACHED_PACKAGE_NAME,
     ENCODER4_PACKAGE_NAME,
     CoreMLEncoder4,
     CoreMLEncoder4Cached,
     load_v1_package,
+    predict_logits,
 )
 from moonshine_coreml.decoding import greedy_decode
 from moonshine_coreml.coreml_tools.prediction import COMPUTE_UNITS_BY_PRECISION
 from moonshine_coreml.reference.hugging_face_model import max_token_count_for_audio
-from moonshine_coreml.versions.baseline.coreml import predict_logits
-from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1.v1 import (
+from moonshine_coreml.versions.v1.pytorch_support import ENCODER_FRAME_COUNT, prepare_encoder_inputs
+from moonshine_coreml.versions.v1.pytorch import (
     CachedChunkEncoder,
     Embedder,
     OverlappingChunkEncoder,

@@ -4,7 +4,7 @@ HF gets each clip at its own length. Its frames where Embedder ends and Encoder 
 layer) are captured as it runs, so each module has HF's own input or output to be compared with. V1's inputs are
 zero-padded to 35 s, as the baseline's are.
 
-The masks, frame count formula and token ids come from versions/baseline/pytorch.py; test_baseline_correctness.py
+The masks, frame count formula and token ids are pytorch_support.py's copies of the baseline's; test_baseline_correctness.py
 tests them.
 """
 
@@ -18,13 +18,13 @@ from moonshine_coreml.reference.hugging_face_model import (
     START_OF_TRANSCRIPT_TOKEN_ID,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.versions.baseline.pytorch import (
+from moonshine_coreml.versions.v1.pytorch_support import (
+    AUDIO_FRAME_COUNT,
     ENCODER_FRAME_COUNT,
     MAX_DECODER_TOKEN_COUNT,
     prepare_encoder_inputs,
 )
-from moonshine_coreml.pytorch.models.v1.v1 import Decoder, Embedder, Encoder
-from moonshine_coreml.pytorch.models.v1.v1_support import AUDIO_FRAME_COUNT
+from moonshine_coreml.versions.v1.pytorch import Decoder, Embedder, Encoder
 
 # The same bars as the baseline's: float32 rounding gives encoder frame differences around 1e-5, logits around 5e-5.
 MAX_ALLOWED_ENCODER_FRAME_DIFFERENCE = 1e-3

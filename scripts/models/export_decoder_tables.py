@@ -12,9 +12,9 @@ Writes models/v1/v1_decoder_tables/, which the app bundles as it is. Each file i
 import numpy
 import torch
 
-from moonshine_coreml.coreml.models.v1_stateful import DECODER_TABLES_DIRECTORY
+from moonshine_coreml.versions.v1.coreml import DECODER_TABLES_DIRECTORY
 from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
-from moonshine_coreml.pytorch.models.v1.v1_support import DECODER_FRAME_COUNT, make_rotary_tables
+from moonshine_coreml.versions.v1.pytorch_support import DECODER_FRAME_COUNT, make_rotary_tables
 
 
 def main() -> None:

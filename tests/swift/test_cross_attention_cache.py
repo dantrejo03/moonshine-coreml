@@ -12,7 +12,7 @@ import torch
 from torch.nn import functional
 
 from moonshine_coreml.evaluation.comparison import cosine_per_row
-from moonshine_coreml.pytorch.models.v1.v1_support import (
+from moonshine_coreml.versions.v1.pytorch_support import (
     DECODER_FRAME_COUNT,
     HEAD_DIM,
     make_cross_attention_cache,

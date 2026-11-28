@@ -12,22 +12,23 @@ from dataclasses import dataclass
 import pytest
 import torch
 
-from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, prepare_encoder_inputs
-from moonshine_coreml.pytorch.models.v1.v1 import (
+from moonshine_coreml.versions.v1.pytorch_support import (
+    AUDIO_FRAMES_PER_ENCODER_FRAME,
+    AUDIO_FRAME_COUNT,
+    DISALLOWED_SCORE,
+    ENCODER_FRAME_COUNT,
+    make_first_state,
+    make_key_mask,
+    plan_chunks,
+    prepare_encoder_inputs,
+)
+from moonshine_coreml.versions.v1.pytorch import (
     CachedChunkEncoder,
     Embedder,
     Encoder,
     OverlappingChunkEncoder,
     encode_with_cache,
     encode_with_overlap,
-)
-from moonshine_coreml.pytorch.models.v1.v1_support import (
-    AUDIO_FRAMES_PER_ENCODER_FRAME,
-    AUDIO_FRAME_COUNT,
-    DISALLOWED_SCORE,
-    make_first_state,
-    make_key_mask,
-    plan_chunks,
 )
 
 # Both are float32, so they differ by rounding only: the operations are the same, in a different order.

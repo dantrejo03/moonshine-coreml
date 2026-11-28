@@ -9,11 +9,11 @@ import numpy
 import pytest
 
 from moonshine_coreml.coreml_tools.conversion import package_path
-from moonshine_coreml.coreml.models import v1, v1_stateful
+from moonshine_coreml.versions.v1 import coreml as v1
 from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME
 from moonshine_coreml.data.librispeech import REPOSITORY_ROOT
 from moonshine_coreml.versions.baseline import coreml as baseline
-from moonshine_coreml.pytorch.models.v1.v1_support import (
+from moonshine_coreml.versions.v1.pytorch_support import (
     AUDIO_FRAME_COUNT,
     CROSS_ATTENTION_CACHE_SHAPE,
     DECODER_FRAME_COUNT,
@@ -30,7 +30,7 @@ APP_PACKAGE_PATHS = [
     package_path(v1.PACKAGES_DIRECTORY, v1.ENCODER4_CACHED_PACKAGE_NAME, "float16"),
     package_path(v1.PACKAGES_DIRECTORY, v1.DECODER_PACKAGE_NAME, "float16"),
     *(
-        package_path(v1.PACKAGES_DIRECTORY, v1_stateful.decoder_package_name("float16", uses_cross_attention_cache), "float16")
+        package_path(v1.PACKAGES_DIRECTORY, v1.decoder_package_name("float16", uses_cross_attention_cache), "float16")
         for uses_cross_attention_cache in (False, True)
     ),
 ]
@@ -85,7 +85,7 @@ class SwiftPrograms:
         self,
         encoder_frames: numpy.ndarray,
         directory: Path,
-        tables_directory: Path = v1_stateful.DECODER_TABLES_DIRECTORY,
+        tables_directory: Path = v1.DECODER_TABLES_DIRECTORY,
     ) -> DecoderPreparationRun:
         names = ("input.f32", "positioned.f32", "padded.f16", "mask.f16")
         input_path, positioned_path, padded_path, mask_path = (directory / name for name in names)
@@ -110,7 +110,7 @@ class SwiftPrograms:
             paths_per_clip.append(paths)
         self._run(
             "cross_attention_cache",
-            v1_stateful.DECODER_TABLES_DIRECTORY,
+            v1.DECODER_TABLES_DIRECTORY,
             *(path for paths in paths_per_clip for path in paths),
         )
         return [
@@ -135,7 +135,7 @@ def swift_programs(tmp_path_factory) -> SwiftPrograms:
     compiled_models_directory.mkdir()
     for path in APP_PACKAGE_PATHS:
         run_or_fail(["xcrun", "coremlcompiler", "compile", path, compiled_models_directory])
-    tables_directory = v1_stateful.DECODER_TABLES_DIRECTORY
+    tables_directory = v1.DECODER_TABLES_DIRECTORY
     shutil.copytree(tables_directory, compiled_models_directory / tables_directory.name)
     return SwiftPrograms(executable_path, compiled_models_directory)
 
