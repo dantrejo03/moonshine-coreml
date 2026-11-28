@@ -351,7 +351,7 @@ compared. Logs: `results/baseline/watch.log`, `results/v1/watch_cached.log`.
 
 ### V1's own decoder
 
-Built and tested, not yet run on the watch. V1's `Decoder` is a copy of the baseline's, a stand-in. Its own decoder
+Built, tested and measured on the watch (below). V1's `Decoder` is a copy of the baseline's, a stand-in. Its own decoder
 (`StatefulDecoder` in `versions/v1/pytorch.py`) takes one token per step at fixed shapes, for recordings up to 15 s (750
 encoder frames, 96 steps), and keeps the self-attention cache in Core ML state, rows padded from 40 to 64.
 
@@ -379,6 +379,41 @@ and writes included.
   ms with the cache off and 2.0 to 2.7 with it on, against 5 to 8 and growing for the stand-in. So here the cache costs more
   than it saves. Making it takes 0.8 ms for 1.3 s and 3 to 4 for 15 s. Release to text for 15.0 s: 148 to 151 ms off, 177 to
   200 on, 538 to 554 for the stand-in.
+
+### V1's own decoder on the watch
+
+The same watch and watchOS, Release build, logs received 2026-11-27: each version's app on its first launch after
+install, medians of 5 timed runs, in ms. Every run was valid, thermal state stayed nominal, and every run of every clip
+gave HF's exact tokens. Both skip the 35 s clip. Cached V1 (above) has the stand-in decoder; the baseline's are from
+stage 6. Logs: `results/v1/watch_stateful.log` (cache off), `results/v1/watch_stateful_cross_cache.log` (cache on).
+
+| Clip | Release to text: baseline | Cached V1 | Cache off | Cache on | Decoder per step: cached V1 | Cache off | Cache on | Cross-attention cache, made once |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1.3 s (4 steps) | 805 | 152 | 72 | 80 | 31.9 | 12.3 | 12.7 | 6.2 |
+| 3.7 s (12) | 1,072 | 460 | 175 | 199 | 35.9 | 12.3 | 13.1 | 14.3 |
+| 5.8 s (19) | 1,326 | 733 | 279 | 313 | 36.7 | 12.3 | 13.3 | 14.9 |
+| 9.6 s (25) | 1,554 | 945 | 354 | 412 | 36.2 | 12.3 | 13.3 | 24.7 |
+| 15.0 s (68) | — | — | 919 | 1,048 | — | 12.2 | 13.3 | 38.5 |
+
+- **Decided: the cross-attention cache stays off.** On, every step is 0.4 to 1.1 ms slower and making the cache costs 6
+  to 39 ms per clip: 9 ms more release to text for 1.3 s, 129 ms more for 15 s. The Mac showed the same direction, by
+  more (25% to 70% slower steps against 3% to 9% here). Not measured why. A guess: on, each step is handed the keys and
+  values, 2 × [6, 8, 750, 64] float16, about 9 MB; off, it gets 750 frames (0.5 MB) and the Neural Engine computes them
+  again.
+- **The decoder is 3 times faster per step than the stand-in and doesn't grow:** 12.3 ms from the first step to the
+  68th, against 32 to 37 for the stand-in. Steps 1 and 2 of the longer clips take about 14. Release to text is 2.1 to
+  2.7 times faster than cached V1, and 4.4 to 11 times faster than the baseline.
+- **The decoder is still most of the time:** 69% of release to text for 1.3 s, 90% for 15 s. What the 12.3 ms is made of
+  wasn't traced. Stage 9's step was 48 ms, of which 12 on the Neural Engine and most of the rest handing the caches
+  over; keeping the self-attention cache in state seems to have removed that part, though stage 9's decoder read 1,750
+  frames and this one 750.
+- **The embedder now takes time with the clip:** 1.8 ms for 1.3 s and 9.2 for 15 s (cache off), against 7 to 9 for every
+  clip in cached V1's run. This is the first watch measurement of the change (above).
+- **Memory, cache off:** 20 MB after load, 24 while transcribing, peak 29, about cached V1's (19, 23, 27). Cache on: 34,
+  38, 42.
+- **Model load:** 15.0 s off (encoder 8.5, decoder 6.6), 15.7 s on. Cached V1's 17.0 s was a second launch, so the two
+  aren't compared.
+- **First transcription after load:** 132 ms off and 127 on, against 72 and 80 later.
 
 ## Setup and commands
 
