@@ -1,0 +1,534 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		B0A500000000000000001012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
+		B0A500000000000000001200 /* encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000100 /* encoder_float16.mlpackage */; };
+		B0A500000000000000001201 /* decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000101 /* decoder_float16.mlpackage */; };
+		B0A500000000000000002012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
+		B0A500000000000000002202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000002203 /* v1_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000103 /* v1_decoder_float16.mlpackage */; };
+		B0A500000000000000003012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
+		B0A500000000000000003014 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
+		B0A500000000000000003202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000003204 /* v1_stateful_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */; };
+		B0A500000000000000004012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
+		B0A500000000000000004014 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
+		B0A500000000000000004202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000004205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		B0A500000000000000000012 /* watch_benchmark */ = {isa = PBXFileReference; lastKnownFileType = folder; name = watch_benchmark; path = ../data/watch_benchmark; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000014 /* v1_decoder_tables */ = {isa = PBXFileReference; lastKnownFileType = folder; name = v1_decoder_tables; path = ../packages/v1/v1_decoder_tables; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000100 /* encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = encoder_float16.mlpackage; path = ../packages/baseline/encoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000101 /* decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = decoder_float16.mlpackage; path = ../packages/baseline/decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_encoder4_cached_float16.mlpackage; path = ../packages/v1/v1_encoder4_cached_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000103 /* v1_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_decoder_float16.mlpackage; path = ../packages/v1/v1_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_float16.mlpackage; path = ../packages/v1/v1_stateful_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_cross_cache_float16.mlpackage; path = ../packages/v1/v1_stateful_decoder_cross_cache_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000001006 /* BaselineBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BaselineBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0A500000000000000002006 /* V1CachedBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1CachedBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0A500000000000000003006 /* V1StatefulBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1StatefulBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		B0A500000000000000004006 /* V1StatefulCrossCacheBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1StatefulCrossCacheBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		B0A500000000000000000010 /* Transcription */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Transcription;
+			sourceTree = "<group>";
+		};
+		B0A500000000000000000011 /* MoonshineBenchmark */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MoonshineBenchmark;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXGroup section */
+		B0A500000000000000000002 = {
+			isa = PBXGroup;
+			children = (
+				B0A500000000000000000010 /* Transcription */,
+				B0A500000000000000000011 /* MoonshineBenchmark */,
+				B0A500000000000000000004 /* Models and clips */,
+				B0A500000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		B0A500000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				B0A500000000000000001006 /* BaselineBenchmark.app */,
+				B0A500000000000000002006 /* V1CachedBenchmark.app */,
+				B0A500000000000000003006 /* V1StatefulBenchmark.app */,
+				B0A500000000000000004006 /* V1StatefulCrossCacheBenchmark.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B0A500000000000000000004 /* Models and clips */ = {
+			isa = PBXGroup;
+			children = (
+				B0A500000000000000000100 /* encoder_float16.mlpackage */,
+				B0A500000000000000000101 /* decoder_float16.mlpackage */,
+				B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */,
+				B0A500000000000000000103 /* v1_decoder_float16.mlpackage */,
+				B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */,
+				B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */,
+				B0A500000000000000000012 /* watch_benchmark */,
+				B0A500000000000000000014 /* v1_decoder_tables */,
+			);
+			name = "Models and clips";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		B0A500000000000000001005 /* BaselineBenchmark */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0A50000000000000000100A /* Build configuration list for PBXNativeTarget "BaselineBenchmark" */;
+			buildPhases = (
+				B0A500000000000000001007 /* Sources */,
+				B0A500000000000000001008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0A500000000000000000010 /* Transcription */,
+				B0A500000000000000000011 /* MoonshineBenchmark */,
+			);
+			name = BaselineBenchmark;
+			productName = BaselineBenchmark;
+			productReference = B0A500000000000000001006 /* BaselineBenchmark.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B0A500000000000000002005 /* V1CachedBenchmark */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0A50000000000000000200A /* Build configuration list for PBXNativeTarget "V1CachedBenchmark" */;
+			buildPhases = (
+				B0A500000000000000002007 /* Sources */,
+				B0A500000000000000002008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0A500000000000000000010 /* Transcription */,
+				B0A500000000000000000011 /* MoonshineBenchmark */,
+			);
+			name = V1CachedBenchmark;
+			productName = V1CachedBenchmark;
+			productReference = B0A500000000000000002006 /* V1CachedBenchmark.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B0A500000000000000003005 /* V1StatefulBenchmark */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0A50000000000000000300A /* Build configuration list for PBXNativeTarget "V1StatefulBenchmark" */;
+			buildPhases = (
+				B0A500000000000000003007 /* Sources */,
+				B0A500000000000000003008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0A500000000000000000010 /* Transcription */,
+				B0A500000000000000000011 /* MoonshineBenchmark */,
+			);
+			name = V1StatefulBenchmark;
+			productName = V1StatefulBenchmark;
+			productReference = B0A500000000000000003006 /* V1StatefulBenchmark.app */;
+			productType = "com.apple.product-type.application";
+		};
+		B0A500000000000000004005 /* V1StatefulCrossCacheBenchmark */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B0A50000000000000000400A /* Build configuration list for PBXNativeTarget "V1StatefulCrossCacheBenchmark" */;
+			buildPhases = (
+				B0A500000000000000004007 /* Sources */,
+				B0A500000000000000004008 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B0A500000000000000000010 /* Transcription */,
+				B0A500000000000000000011 /* MoonshineBenchmark */,
+			);
+			name = V1StatefulCrossCacheBenchmark;
+			productName = V1StatefulCrossCacheBenchmark;
+			productReference = B0A500000000000000004006 /* V1StatefulCrossCacheBenchmark.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		B0A500000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2660;
+			};
+			buildConfigurationList = B0A50000000000000000000B /* Build configuration list for PBXProject "MoonshineBenchmark" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = B0A500000000000000000002;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B0A500000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				B0A500000000000000001005 /* BaselineBenchmark */,
+				B0A500000000000000002005 /* V1CachedBenchmark */,
+				B0A500000000000000003005 /* V1StatefulBenchmark */,
+				B0A500000000000000004005 /* V1StatefulCrossCacheBenchmark */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B0A500000000000000001008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000001012 /* watch_benchmark in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0A500000000000000002008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000002012 /* watch_benchmark in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0A500000000000000003008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000003012 /* watch_benchmark in Resources */,
+				B0A500000000000000003014 /* v1_decoder_tables in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0A500000000000000004008 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000004012 /* watch_benchmark in Resources */,
+				B0A500000000000000004014 /* v1_decoder_tables in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B0A500000000000000001007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000001200 /* encoder_float16.mlpackage in Sources */,
+				B0A500000000000000001201 /* decoder_float16.mlpackage in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0A500000000000000002007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000002202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000002203 /* v1_decoder_float16.mlpackage in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0A500000000000000003007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000003202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000003204 /* v1_stateful_decoder_float16.mlpackage in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B0A500000000000000004007 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B0A500000000000000004202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000004205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		B0A50000000000000000000E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = SH9AQ982W7;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKWatchOnly = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Debug;
+		};
+		B0A50000000000000000000F /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				COREML_CODEGEN_LANGUAGE = None;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = SH9AQ982W7;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKWatchOnly = YES;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 11.0;
+			};
+			name = Release;
+		};
+		B0A50000000000000000100C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "Baseline Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.baseline;
+			};
+			name = Debug;
+		};
+		B0A50000000000000000100D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "Baseline Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.baseline;
+			};
+			name = Release;
+		};
+		B0A50000000000000000200C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "V1 Cached Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1cached;
+			};
+			name = Debug;
+		};
+		B0A50000000000000000200D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "V1 Cached Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1cached;
+			};
+			name = Release;
+		};
+		B0A50000000000000000300C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "V1 Stateful Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1stateful;
+			};
+			name = Debug;
+		};
+		B0A50000000000000000300D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "V1 Stateful Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1stateful;
+			};
+			name = Release;
+		};
+		B0A50000000000000000400C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "V1 Cross Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1statefulcrosscache;
+			};
+			name = Debug;
+		};
+		B0A50000000000000000400D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				INFOPLIST_KEY_CFBundleDisplayName = "V1 Cross Bench";
+				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1statefulcrosscache;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B0A50000000000000000000B /* Build configuration list for PBXProject "MoonshineBenchmark" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0A50000000000000000000E /* Debug */,
+				B0A50000000000000000000F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0A50000000000000000100A /* Build configuration list for PBXNativeTarget "BaselineBenchmark" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0A50000000000000000100C /* Debug */,
+				B0A50000000000000000100D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0A50000000000000000200A /* Build configuration list for PBXNativeTarget "V1CachedBenchmark" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0A50000000000000000200C /* Debug */,
+				B0A50000000000000000200D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0A50000000000000000300A /* Build configuration list for PBXNativeTarget "V1StatefulBenchmark" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0A50000000000000000300C /* Debug */,
+				B0A50000000000000000300D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B0A50000000000000000400A /* Build configuration list for PBXNativeTarget "V1StatefulCrossCacheBenchmark" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B0A50000000000000000400C /* Debug */,
+				B0A50000000000000000400D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = B0A500000000000000000001 /* Project object */;
+}

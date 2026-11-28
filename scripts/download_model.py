@@ -2,10 +2,10 @@
 
 Run from the top of the repo: .venv/bin/python scripts/download_model.py
 Safe to re-run: files already in the cache are not downloaded again.
-The pinned model ID and revision live in src/moonshine_coreml/hugging_face_model.py.
+The pinned model ID and revision live in src/moonshine_coreml/reference/hugging_face_model.py.
 """
 
-from moonshine_coreml.hugging_face_model import (
+from moonshine_coreml.reference.hugging_face_model import (
     HUGGING_FACE_MODEL_ID,
     HUGGING_FACE_MODEL_REVISION,
     MODEL_FILE_NAMES,

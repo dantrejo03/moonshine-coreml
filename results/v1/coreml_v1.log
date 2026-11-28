@@ -1,0 +1,286 @@
+Evaluating Core ML v1 float16 on 2620 utterances
+  Core ML v1 float16: 250/2620, WER so far 3.36%
+  Core ML v1 float16: 500/2620, WER so far 3.31%
+  Core ML v1 float16: 750/2620, WER so far 3.53%
+  Core ML v1 float16: 1000/2620, WER so far 3.56%
+  Core ML v1 float16: 1250/2620, WER so far 3.59%
+  Core ML v1 float16: 1500/2620, WER so far 3.97%
+  Core ML v1 float16: 1750/2620, WER so far 4.20%
+  Core ML v1 float16: 2000/2620, WER so far 4.29%
+  Core ML v1 float16: 2250/2620, WER so far 4.31%
+  Core ML v1 float16: 2500/2620, WER so far 4.17%
+
+2620 utterances, 53027 words
+  HF generate(), window B  WER 4.34%  (2301 errors)
+  Core ML v1 float16       WER 4.36%  (2311 errors, 745 s)
+  Transcripts differ on 54 of 2620 utterances
+
+  1188-133604-0032: word errors HF 1, Core ML 2
+    LibriSpeech: IT IS ONLY A PENCIL OUTLINE BY EDWARD BURNE JONES IN ILLUSTRATION OF THE STORY OF PSYCHE IT IS THE INTRODUCTION OF PSYCHE AFTER ALL HER TROUBLES INTO HEAVEN
+    HF:          It is only a pencil outline by Edward Bern Jones, in illustration of the story of Psyche. It is the introduction of Psyche after all her troubles into heaven.
+    Core ML:     It is only a pencil outline by Edward Bernjones, in illustration of the story of Psyche. It is the introduction of Psyche, after all her troubles into heaven.
+
+  121-123859-0000: word errors HF 3, Core ML 3
+    LibriSpeech: YOU ARE MY ALL THE WORLD AND I MUST STRIVE TO KNOW MY SHAMES AND PRAISES FROM YOUR TONGUE NONE ELSE TO ME NOR I TO NONE ALIVE THAT MY STEEL'D SENSE OR CHANGES RIGHT OR WRONG
+    HF:          You are my all the world, and I must strive to know my shame and praises from your tongue. None else to me, nor I to none alive, that my steeled sense or changes right or wrong.
+    Core ML:     You are my all the world, and I must strive to know my shame and praises from your tongue. None else to me nor I to none alive, that my steeled sense or changes right or wrong.
+
+  121-127105-0004: word errors HF 0, Core ML 0
+    LibriSpeech: THE STORY'S WRITTEN
+    HF:          The story's written
+    Core ML:     The story's written.
+
+  1221-135766-0000: word errors HF 0, Core ML 0
+    LibriSpeech: HOW STRANGE IT SEEMED TO THE SAD WOMAN AS SHE WATCHED THE GROWTH AND THE BEAUTY THAT BECAME EVERY DAY MORE BRILLIANT AND THE INTELLIGENCE THAT THREW ITS QUIVERING SUNSHINE OVER THE TINY FEATURES OF THIS CHILD
+    HF:          How strange it seemed to the sad woman as she watched the growth and the beauty that became every day more brilliant, and the intelligence that threw its quivering sunshine over the tiny features of this child.
+    Core ML:     How strange it seemed to the sad woman as she watched the growth and the beauty that became every day more brilliant and the intelligence that threw its quivering sunshine over the tiny features of this child.
+
+  1284-134647-0007: word errors HF 4, Core ML 4
+    LibriSpeech: PROSCRIBED BY THE CIVIL AND ECCLESIASTICAL POWERS OF THE EMPIRE THE DONATISTS STILL MAINTAINED IN SOME PROVINCES PARTICULARLY IN NUMIDIA THEIR SUPERIOR NUMBERS AND FOUR HUNDRED BISHOPS ACKNOWLEDGED THE JURISDICTION OF THEIR PRIMATE
+    HF:          Prescribed by the single and ecclesiastical powers of the Empire, the Donatist still maintained in some provinces, particularly in Numidia, their superior numbers, and four hundred bishops acknowledge the jurisdiction of their primate.
+    Core ML:     Prescribed by the single and ecclesiastical powers of the empire, the Donatist still maintained in some provinces, particularly in Numidia, their superior numbers, and four hundred bishops acknowledge the jurisdiction of their primate.
+
+  1320-122617-0033: word errors HF 3, Core ML 3
+    LibriSpeech: IF HOWEVER THEY TAKE YOUR SCALP AS I TRUST AND BELIEVE THEY WILL NOT DEPEND ON IT UNCAS AND I WILL NOT FORGET THE DEED BUT REVENGE IT AS BECOMES TRUE WARRIORS AND TRUSTY FRIENDS
+    HF:          If however, they take your scalp, as I trust and believe they will not depend on it, Unkas and I will not forget the deed, but revenge it has become true warriors and trusty friends.
+    Core ML:     If however, they take your scalp, as I trust and believe they will not depend on it, Unkis and I will not forget the deed, but revenge it has become true warriors and trusty friends.
+
+  1580-141083-0039: word errors HF 0, Core ML 0
+    LibriSpeech: AND THEY ARE ALL IN FOR THIS EXAMINATION YES
+    HF:          And they are all in for this examination? Yes?
+    Core ML:     And they are all in for this examination? Yes.
+
+  1995-1826-0018: word errors HF 1, Core ML 0
+    LibriSpeech: HER REGARD SHIFTED TO THE GREEN STALKS AND LEAVES AGAIN AND SHE STARTED TO MOVE AWAY
+    HF:          Her regards shifted to the green stalks and leaves again, and she started to move away.
+    Core ML:     Her regard shifted to the green stalks and leaves again, and she started to move away.
+
+  2094-142345-0011: word errors HF 3, Core ML 3
+    LibriSpeech: DO NOT SUPPOSE HOWEVER THAT MISSUS POYSER WAS ELDERLY OR SHREWISH IN HER APPEARANCE SHE WAS A GOOD LOOKING WOMAN NOT MORE THAN EIGHT AND THIRTY OF FAIR COMPLEXION AND SANDY HAIR WELL SHAPEN LIGHT FOOTED
+    HF:          Do not suppose, however, that Mrs. Poiser was elderly or shrewish in her appearance, She was a good-looking woman, not more than eight and thirty, a fair complexion and sandy hair, well shaven, light-footed.
+    Core ML:     Do not suppose, however, that Mrs. Poiser was elderly or shrewish in her appearance, she was a good-looking woman, not more than eight and thirty, a fair complexion and sandy hair, well shaven, light-footed.
+
+  2094-142345-0012: word errors HF 6, Core ML 6
+    LibriSpeech: THE FAMILY LIKENESS BETWEEN HER AND HER NIECE DINAH MORRIS WITH THE CONTRAST BETWEEN HER KEENNESS AND DINAH'S SERAPHIC GENTLENESS OF EXPRESSION MIGHT HAVE SERVED A PAINTER AS AN EXCELLENT SUGGESTION FOR A MARTHA AND MARY
+    HF:          The family likeness between her and her niece, Dinamoris, with a contrast between her keenness and Dinus, seraphic gentleness of expression, might have served a painter as an excellent suggestion for a Martha in Mary.
+    Core ML:     The family likeness between her and her niece Dina Morris, with a contrast between her keenness and Dainis, ceraphic gentleness of expression, might have served a painter as an excellent suggestion for a Martha in Mary.
+
+  2094-142345-0015: word errors HF 1, Core ML 2
+    LibriSpeech: TO ALL APPEARANCE MOLLY HAD GOT THROUGH HER AFTER DINNER WORK IN AN EXEMPLARY MANNER HAD CLEANED HERSELF WITH GREAT DISPATCH AND NOW CAME TO ASK SUBMISSIVELY IF SHE SHOULD SIT DOWN TO HER SPINNING TILL MILKING TIME
+    HF:          To all appearance, Molly had got through her after dinner work in an exemplary manner, had cleaned herself with great despatch, and now came to ask submissively if she should sit down to her spinning till milking time.
+    Core ML:     To all appearance, Molly had got through her after dinner work in an exemplary manner, had cleansed herself with great despatch, and now came to ask submissively if she should sit down to her spinning till milking time.
+
+  2094-142345-0034: word errors HF 4, Core ML 5
+    LibriSpeech: AND THERE'S LINEN IN THE HOUSE AS I COULD WELL SPARE YOU FOR I'VE GOT LOTS O SHEETING AND TABLE CLOTHING AND TOWELLING AS ISN'T MADE UP
+    HF:          And there's linen in the house, as I could well spare you, for I got lots of sheeting and table clothing and towlings, isn't made up.
+    Core ML:     And there's linen in the house, as I could well spare you, for I got lots of sheeting and table clothing and towlings as it made up.
+
+  2094-142345-0057: word errors HF 0, Core ML 0
+    LibriSpeech: I KNOW HIS FARM IS IN BETTER ORDER THAN ANY OTHER WITHIN TEN MILES OF US AND AS FOR THE KITCHEN HE ADDED SMILING I DON'T BELIEVE THERE'S ONE IN THE KINGDOM TO BEAT IT
+    HF:          I know his farm is in better order than any other within ten miles of us, and as for the kitchen he added, smiling, I don't believe there's one in the kingdom to beat it.
+    Core ML:     I know his farm is in better order than any other within ten miles of us, and as for the kitchen he added, smiling. I don't believe there's one in the kingdom to beat it.
+
+  2300-131720-0017: word errors HF 2, Core ML 2
+    LibriSpeech: EDISON HAD INSTALLED HIS HISTORIC FIRST GREAT CENTRAL STATION SYSTEM IN NEW YORK ON THE MULTIPLE ARC SYSTEM COVERED BY HIS FEEDER AND MAIN INVENTION WHICH RESULTED IN A NOTABLE SAVING IN THE COST OF CONDUCTORS AS AGAINST A STRAIGHT TWO WIRE SYSTEM THROUGHOUT OF THE TREE KIND
+    HF:          Edison had installed his historic first great Central Station system in New York on the multiple arc system covered by his feeder and maidenvention, which resulted in a notable saving in the cost of conductors as against a straight two-wire system throughout of the tree kind.
+    Core ML:     Edison had installed his historic first great central station system in New York on the multiple arc system covered by his feeder and maidenvention, which resulted in a notable saving in the cost of conductors as against a straight two-wire system throughout of the tree kind.
+
+  2300-131720-0035: word errors HF 0, Core ML 0
+    LibriSpeech: IN THIS CONNECTION IT SHOULD BE MENTIONED THAT THE ASSOCIATION OF EDISON ILLUMINATING COMPANIES IN THE SAME YEAR ADOPTED RESOLUTIONS UNANIMOUSLY TO THE EFFECT THAT THE EDISON METER WAS ACCURATE AND THAT ITS USE WAS NOT EXPENSIVE FOR STATIONS ABOVE ONE THOUSAND LIGHTS AND THAT THE BEST FINANCIAL RESULTS WERE INVARIABLY SECURED IN A STATION SELLING CURRENT BY METER
+    HF:          In this connection, it should be mentioned that the association of Edison illuminating companies in the same year adopted resolutions unanimously to the effect that the Edison meter was accurate and that its use was not expensive for stations above 1,000 lights and that the best financial results were invariably secured in a station selling current by meter.
+    Core ML:     In this connection, it should be mentioned that the Association of Edison Illuminating Companies in the same year adopted resolutions unanimously to the effect that the Edison meter was accurate and that its use was not expensive for stations above 1,000 lights and that the best financial results were invariably secured in a station selling current by meter.
+
+  2300-131720-0036: word errors HF 0, Core ML 0
+    LibriSpeech: THE METER CONTINUED IN GENERAL SERVICE DURING EIGHTEEN NINETY NINE AND PROBABLY UP TO THE CLOSE OF THE CENTURY
+    HF:          The meter continued in general service during 1899 and probably up to the close of the century.
+    Core ML:     The meter continued in general service during eighteen ninety nine, and probably up to the close of the century.
+
+  2300-131720-0037: word errors HF 1, Core ML 1
+    LibriSpeech: HE WEIGHED AND REWEIGHED THE METER PLATES AND PURSUED EVERY LINE OF INVESTIGATION IMAGINABLE BUT ALL IN VAIN
+    HF:          He weighed and rewaved the meter plates and pursued every line of investigation imaginable but all in vain.
+    Core ML:     He weighed and rewaived the meter plates and pursued every line of investigation imaginable but all in vain.
+
+  237-126133-0016: word errors HF 1, Core ML 1
+    LibriSpeech: OH NO JASPER I MUST GO BY MY VERY OWN SELF
+    HF:          Oh, no, Japsor, I must go by my very own self.
+    Core ML:     Oh, no, Jabster, I must go by my very own self.
+
+  2830-3980-0003: word errors HF 6, Core ML 4
+    LibriSpeech: PAUL CAME LATER AND IS BENEATH US
+    HF:          Palkin later in his bonifas.
+    Core ML:     Palkin later in his beneath us.
+
+  2830-3980-0019: word errors HF 0, Core ML 2
+    LibriSpeech: I KNEW NOTHING OF THE DOCTRINE OF FAITH BECAUSE WE WERE TAUGHT SOPHISTRY INSTEAD OF CERTAINTY AND NOBODY UNDERSTOOD SPIRITUAL BOASTING
+    HF:          I knew nothing of the doctrine of faith because we were taught sophistry instead of certainty, and nobody understood spiritual boasting.
+    Core ML:     I knew nothing of the doctrine of faith because we were taught sofa-streamed instead of certainty, and nobody understood spiritual boasting.
+
+  3575-170457-0047: word errors HF 0, Core ML 0
+    LibriSpeech: TABBY HAD LIVED WITH THEM FOR TEN OR TWELVE YEARS AND WAS AS CHARLOTTE EXPRESSED IT ONE OF THE FAMILY
+    HF:          Tabby had lived with them for ten or twelve years and was, as Charlotte expressed it, one of the family.
+    Core ML:     Tabby had lived with them for ten or twelve years, and was, as Charlotte expressed it, one of the family.
+
+  3575-170457-0050: word errors HF 1, Core ML 2
+    LibriSpeech: TABBY HAD TENDED THEM IN THEIR CHILDHOOD THEY AND NONE OTHER SHOULD TEND HER IN HER INFIRMITY AND AGE
+    HF:          Tabby had tended them in their childhood. They and none others should tend her in her infirmity and age.
+    Core ML:     Tabby had tended them in their childhood. They and none others should tend to her in her infirmity and age.
+
+  4077-13754-0011: word errors HF 2, Core ML 0
+    LibriSpeech: FEDERAL JUDGES AND UNITED STATES ATTORNEYS IN UTAH WHO WERE NOT MORMONS NOR LOVERS OF MORMONISM REFUSED TO ENTERTAIN COMPLAINTS OR PROSECUTE CASES UNDER THE LAW BECAUSE OF ITS MANIFEST INJUSTICE AND INADEQUACY
+    HF:          Federal judges and United States attorneys in Utah, who are not Mormons nor lovers of Mormonism, refuse to entertain complaints or prosecute cases under the law because of its manifest injustice and inadequacy.
+    Core ML:     Federal judges and United States attorneys in Utah, who were not Mormons nor lovers of Mormonism, refused to entertain complaints or prosecute cases under the law because of its manifest injustice and inadequacy.
+
+  4446-2271-0004: word errors HF 2, Core ML 8
+    LibriSpeech: DO YOU KNOW ALEXANDER MAINHALL LOOKED WITH PERPLEXITY UP INTO THE TOP OF THE HANSOM AND RUBBED HIS PINK CHEEK WITH HIS GLOVED FINGER DO YOU KNOW I SOMETIMES THINK OF TAKING TO CRITICISM SERIOUSLY MYSELF
+    HF:          Do you know, Alexander, main hall looked with perplexity up into the top of the hansom, and rubbed his pink cheek with his gloved finger? Do you know I sometimes think of taking to criticism seriously myself?
+    Core ML:     Dino, Alexander, main hall looked with perplexity up into the top of the hansom, and rubbed his pink cheek with his gloved finger. Dino, I sometimes think of taking to criticism seriously myself.
+
+  4970-29093-0005: word errors HF 3, Core ML 3
+    LibriSpeech: SOMETIMES HE THOUGHT HE WOULD LIKE TO STAND IN A CONSPICUOUS PULPIT AND HUMBLY PREACH THE GOSPEL OF REPENTANCE AND IT EVEN CROSSED HIS MIND THAT IT WOULD BE NOBLE TO GIVE HIMSELF TO A MISSIONARY LIFE TO SOME BENIGHTED REGION WHERE THE DATE PALM GROWS AND THE NIGHTINGALE'S VOICE IS IN TUNE AND THE BUL BUL SINGS ON THE OFF NIGHTS
+    HF:          Sometimes he thought he would like to stand in a conspicuous pulpit and humbly preach the gospel of repentance, and it even crossed his mind that it would be noble to give himself to a missionary life to some benighted region, where the date palm grows and the nightingale's voice is in tune, and the bulbul sings on the op-nights.
+    Core ML:     Sometimes he thought he would like to stand in a conspicuous pulpit and humbly preach the gospel of repentance, and it even crossed his mind that it would be noble to give himself to a missionary life to some benighted region, where the date palm grows and the nightingale's voice is in tune, and the bulbull sings on the op-nights.
+
+  4992-41797-0001: word errors HF 18, Core ML 19
+    LibriSpeech: WELL AS I SAY IT'S AN AWFUL QUEER WORLD THEY CLAP ALL THE BURGLARS INTO JAIL AND THE MURDERERS AND THE WIFE BEATERS I'VE ALLERS THOUGHT A GENTLE REPROOF WOULD BE ENOUGH PUNISHMENT FOR A WIFE BEATER CAUSE HE PROBABLY HAS A LOT O PROVOCATION THAT NOBODY KNOWS AND THE FIREBUGS CAN'T THINK O THE RIGHT NAME SOMETHING LIKE CENDENARIES AN THE BREAKERS O THE PEACE AN WHAT NOT AN YET THE LAW HAS NOTHIN TO SAY TO A MAN LIKE HEN LORD
+    HF:          Well, as I say, it's an awful queer world. They clap all the burglars and jailin the murderers and the white beaters. I allers thought a gentle reproof would be enough punishment for a white beater, cause he probably has a lot of provocation that nobody knows, and the firebugs can't think of the right name, something like Cindy Ares, and the breakers of the peace and whatnot, and yet the law has nothing to say to a man like him Lord.
+    Core ML:     Well, as I say, it's an awful queer world. They clap all the burglars and jailin the murderers and the white beaters. I allers thought a gentle reprove would be enough punishment for a white beater, cause he probably has a lot of provocation that nobody knows, and the firebugs can't think of the right name, something like Cindy Ares, and the breakers of the peace and whatnot, and yet the law has nothing to say to a man like him Lord.
+
+  4992-41797-0018: word errors HF 1, Core ML 0
+    LibriSpeech: THERE IN THE CEDAR HOLLOW THEN LIVED OLIVE LORD AN ANGRY RESENTFUL LITTLE CREATURE WEIGHED DOWN BY A FIERCE SENSE OF INJURY
+    HF:          There, in the cedar hollow, then lived olive-lord and angry, resentful little creature, weighed down by a fierce sense of injury.
+    Core ML:     There, in the cedar hollow, then lived olive-lord, an angry, resentful little creature, weighed down by a fierce sense of injury.
+
+  5105-28241-0017: word errors HF 4, Core ML 2
+    LibriSpeech: AFTER PONDERING AWHILE HE SAID IF WE WERE FARTHER AWAY I SHOULD EXPECT TO FIND A DEPTH OF TWO OR THREE HUNDRED FATHOMS INSTEAD OF FIVE FATHOMS FIVE FATHOMS
+    HF:          After pondering a while, he said, If we were farther away, I should expect to find a depth of two or three hundred fathoms instead of five fathoms.
+    Core ML:     After pondering a while, he said, If we were farther away, I should expect to find a depth of two or three hundred fathoms instead of five fathoms, five fathoms.
+
+  5142-33396-0052: word errors HF 1, Core ML 4
+    LibriSpeech: HERE IS A RING FOR SIF THE FRIENDLY AND HERE IS A BRACELET A SWORD WOULD NOT BE ASHAMED TO HANG AT YOUR SIDE
+    HF:          Here is a ring for Sif the friendly, and here is a bracelet, and a sword would not be ashamed to hang at your side.
+    Core ML:     Here is a ring for Sifdefinitely, and here is a bracelet, and a sword would not be ashamed to hang at your side.
+
+  5142-36377-0006: word errors HF 1, Core ML 0
+    LibriSpeech: A NEW MEMBER OF THE FAMILY CIRCLE WHO INSTANTLY ATTRACTED MY ATTENTION ENTERED THE ROOM
+    HF:          A new member of the family's circle, who instantly attracted my attention, entered the room.
+    Core ML:     A new member of the family circle, who instantly attracted my attention, entered the room.
+
+  5639-40744-0027: word errors HF 9, Core ML 11
+    LibriSpeech: THUS SAYING AND PRESSING THE CRUCIFIX TO HER BREAST SHE FELL FAINTING INTO THE ARMS OF DONA ESTAFANIA WHO AS A GENTLEWOMAN TO WHOSE SEX PITY IS AS NATURAL AS CRUELTY IS TO MAN INSTANTLY PRESSED HER LIPS TO THOSE OF THE FAINTING GIRL SHEDDING OVER HER SO MANY TEARS THAT THERE NEEDED NO OTHER SPRINKLING OF WATER TO RECOVER LEOCADIA FROM HER SWOON
+    HF:          Thus saying, and pressing the crucifix to her breast, she fell fainting into the arms of Donna Estefania, who as a gentler woman, to whose sex pity is a natural as cruel to yes to man, instantly pressed her lips to those of the fainting girl, shedding over her so many tears that there needed no other sprinkling of water to recover Lelchadia from her swoon.
+    Core ML:     Thus saying, and pressing the crucifix to her breast, she fell fainting into the arms of Donna Estefania, who as a gentler woman, to whose sex pity is a natural as cruel to his two men, instantly pressed her lips to those of the fainting girl, shedding over her so many tears that there needed no other sprinkling of water to recover Lelchadia from her swoon.
+
+  5639-40744-0040: word errors HF 0, Core ML 1
+    LibriSpeech: THIS WAS DONE FOR THE EVENT TOOK PLACE AT A TIME WHEN THE CONSENT OF THE PARTIES WAS SUFFICIENT FOR THE CELEBRATION OF A MARRIAGE WITHOUT ANY OF THE PRELIMINARY FORMALITIES WHICH ARE NOW SO PROPERLY REQUIRED
+    HF:          This was done, for the event took place at a time when the consent of the parties was sufficient for the celebration of a marriage without any of the preliminary formalities which are now so properly required.
+    Core ML:     This was done, for the event took place at a time when the consent of the parties was sufficient for the celebration of the marriage, without any of the preliminary formalities which are now so properly required.
+
+  61-70968-0034: word errors HF 4, Core ML 5
+    LibriSpeech: A MONTFICHET A MONTFICHET GAMEWELL TO THE RESCUE
+    HF:          A mofiche, a mofiche, game well to the rescue.
+    Core ML:     A mofiche, a mofiche, a game well to the rescue.
+
+  61-70970-0024: word errors HF 6, Core ML 4
+    LibriSpeech: THEY MOVED THEREAFTER CAUTIOUSLY ABOUT THE HUT GROPING BEFORE AND ABOUT THEM TO FIND SOMETHING TO SHOW THAT WARRENTON HAD FULFILLED HIS MISSION
+    HF:          They moved there after cautiously about the hut, groping before and about them to find something to show that the warrant in head fulfilled his mission.
+    Core ML:     They moved there after cautiously about the hut, groping before and about them to find something to show that the warranton had fulfilled his mission.
+
+  6930-76324-0015: word errors HF 1, Core ML 3
+    LibriSpeech: SMUGGLING THE HOUSE CLEANING PARAPHERNALIA INTO THE CELLAR WINDOW UNOBSERVED THAT AFTERNOON PROVED NO EASY TASK FOR CYNTHIA HAD ADDED A WHISK BROOM AND DUST PAN TO THE OUTFIT
+    HF:          Smuggling the house-cleaning paraphernalia into the cellar window, unobserved that afternoon proved no easy task, for Cynthia had added a whisk-room and dust-pan to the outfit.
+    Core ML:     Smuggling the house-cleaning paraphernalia into the cellar window, unobserved that afternoon proved no easy task, for Cynthia had added a whisked broom and dustpan to the outfit.
+
+  6930-76324-0026: word errors HF 3, Core ML 1
+    LibriSpeech: ISN'T HE THE GREATEST FOR GETTING INTO ODD CORNERS
+    HF:          Is it he the greatest forgetting into odd corners?
+    Core ML:     Is it he the greatest for getting into odd corners?
+
+  6930-81414-0016: word errors HF 2, Core ML 2
+    LibriSpeech: BUT THAT IS KAFFAR'S KNIFE
+    HF:          But that is Kafir's life.
+    Core ML:     But that is Kafir's life,
+
+  7021-79759-0005: word errors HF 0, Core ML 0
+    LibriSpeech: THE PAIN PRODUCED BY AN ACT OF HASTY AND ANGRY VIOLENCE TO WHICH A FATHER SUBJECTS HIS SON MAY SOON PASS AWAY BUT THE MEMORY OF IT DOES NOT PASS AWAY WITH THE PAIN
+    HF:          The pain produced by an act of hasty and angry violence to which a father subjects his son may soon pass away, but the memory of it does not pass away with the pain.
+    Core ML:     The pain produced by an act of hasty and angry violence, to which a father subjects his son may soon pass away, but the memory of it does not pass away with the pain.
+
+  7021-85628-0001: word errors HF 0, Core ML 0
+    LibriSpeech: HE MADE A BOW SO DEEP THAT HIS BACK CAME NEAR BREAKING AND HE WAS DUMBFOUNDED I CAN TELL YOU WHEN HE SAW IT WAS NOBODY BUT ANDERS
+    HF:          He made a bow so deep that his back came near breaking, and he was dumbfounded. I can tell you when he saw it was nobody but Anders.
+    Core ML:     He made a bow so deep that his back came near breaking and he was dumbfounded. I can tell you when he saw it was nobody but Anders.
+
+  7021-85628-0020: word errors HF 0, Core ML 0
+    LibriSpeech: HE DARTED LIKE AN ARROW THROUGH ALL THE HALLS DOWN ALL THE STAIRS AND ACROSS THE YARD
+    HF:          He darted like an arrow through all the halls, down all the stairs, and across the yard.
+    Core ML:     He darted like an arrow through all the halls, down all the stairs and across the yard.
+
+  7127-75947-0016: word errors HF 0, Core ML 0
+    LibriSpeech: OH MADEMOISELLE WHY HAVE I NOT A DEVOTED SISTER OR A TRUE FRIEND SUCH AS YOURSELF
+    HF:          Oh, Mademoiselle, why have I not a devoted sister or a true friend, such as yourself?
+    Core ML:     Oh, Mademoiselle, why have I not a devoted sister or a true friend such as yourself?
+
+  7127-75947-0030: word errors HF 0, Core ML 0
+    LibriSpeech: SHE WAS HERE JUST NOW SAID THE COUNT
+    HF:          She was here just now, said the Count.
+    Core ML:     She was here just now, said the count.
+
+  7176-88083-0002: word errors HF 0, Core ML 0
+    LibriSpeech: HIS FEET WERE RED HIS LONG NARROW BEAK WITH ITS SAW TOOTHED EDGES AND SHARP HOOKED TIP WAS BRIGHT RED
+    HF:          His feet were red, his long, narrow beak, with its saw-toothed edges and sharp-hooked tip, was bright red.
+    Core ML:     His feet were red, his long, narrow beak, with its saw-toothed edges and sharp hooked tip, was bright red.
+
+  7176-92135-0009: word errors HF 2, Core ML 1
+    LibriSpeech: AND I SHOULD BEGIN WITH A SHORT HOMILY ON SOLILOQUY
+    HF:          And I should begin with a short homily on "Sunle Lukui"
+    Core ML:     And I should begin with a short homily on "Silulukwi".
+
+  7176-92135-0011: word errors HF 1, Core ML 1
+    LibriSpeech: NOW THE OBJECT OF THIS SOLILOQUY IS PLAIN
+    HF:          Now, the object of this solaque is plain.
+    Core ML:     Now, the object of this solaquee is plain.
+
+  8224-274381-0014: word errors HF 2, Core ML 2
+    LibriSpeech: BESIDES MEMBERS OF PARLIAMENT WHO WERE EXCLUDED MANY OFFICERS UNWILLING TO SERVE UNDER THE NEW GENERALS THREW UP THEIR COMMISSIONS AND UNWARILY FACILITATED THE PROJECT OF PUTTING THE ARMY ENTIRELY INTO THE HANDS OF THAT FACTION
+    HF:          Besides members of parliament who were excluded, many officers unwilling to serve under the new generals, threw up their commissions, and then warily facilitated the project of putting the army entirely into the hands of that faction.
+    Core ML:     Besides members of parliament who were excluded, many officers unwilling to serve under the new generals, threw up their commissions and then, warily, facilitated the project of putting the army entirely into the hands of that faction.
+
+  8224-274384-0011: word errors HF 1, Core ML 0
+    LibriSpeech: THE ENGLISH IT IS EVIDENT HAD THEY NOT BEEN PREVIOUSLY ASSURED OF RECEIVING THE KING WOULD NEVER HAVE PARTED WITH SO CONSIDERABLE A SUM AND WHILE THEY WEAKENED THEMSELVES BY THE SAME MEASURE HAVE STRENGTHENED A PEOPLE WITH WHOM THEY MUST AFTERWARDS HAVE SO MATERIAL AN INTEREST TO DISCUSS
+    HF:          The English, it is evident, had they not been previously assured of receiving the king, would never have parted with so considerable a sum, and while they weakened themselves by the saying measure, have strengthened a people with whom they must afterwards have so material an interest to discuss.
+    Core ML:     The English, it is evident, had they not been previously assured of receiving the king, would never have parted with so considerable a sum, and while they weakened themselves by the same measure, have strengthened a people with whom they must afterwards have so material an interest to discuss.
+
+  8455-210777-0024: word errors HF 0, Core ML 1
+    LibriSpeech: HOW MUCH OF EVIL OF REAL ACCOMPLISHED EVIL HAD THERE NOT OCCURRED TO ME DURING THE LAST FEW DAYS
+    HF:          How much of evil, of real accomplished evil, had there not occurred to me during the last few days?
+    Core ML:     How much of evil, a real accomplished evil, had there not occurred to me during the last few days?
+
+  8455-210777-0051: word errors HF 0, Core ML 2
+    LibriSpeech: WHAT WORLD WIDE INIQUITY SUCH A SPEECH AS THAT DISCLOSES SAID I STILL TURNING MYSELF TO THE CAPTAIN FOR THOUGH I WOULD HAVE CRUSHED THEM BOTH BY MY WORDS HAD IT BEEN POSSIBLE MY DISLIKE CENTRED ITSELF ON SIR FERDINANDO
+    HF:          What world wide iniquity such a speech as that discloses said I, still turning myself to the captain, for though I would have crushed them both by my words, had it been possible, my dislike centered itself on Sir Ferdinando.
+    Core ML:     What world wide iniquity such a speech as that discloses said I still turning myself to the captain, for though I would have crushed them both by my words, had it been possible, my dislikes entered itself on Sir Ferdinando.
+
+  8555-284447-0002: word errors HF 10, Core ML 10
+    LibriSpeech: I WOULDN'T MIND A CUP O COFFEE MYSELF SAID CAP'N BILL I'VE HAD CONSID'BLE EXERCISE THIS MORNIN AND I'M ALL READY FOR BREAKFAS
+    HF:          I wouldn't mind a cup of coffee myself, said Kettlebell. I've had considerable exercise this morning and I'm already for breakfast.
+    Core ML:     I wouldn't mind a cup of coffee myself, said Kettleville. I've had considerable exercise this morning and I'm already for breakfast.
+
+  8555-284447-0010: word errors HF 3, Core ML 3
+    LibriSpeech: CONTROL YOURSELVES MY DEARS REPLIED THE BOOLOOROO THE WORST PUNISHMENT I KNOW HOW TO INFLICT ON ANYONE THIS PRISONER IS ABOUT TO SUFFER YOU'LL SEE A VERY PRETTY PATCHING MY ROYAL DAUGHTERS
+    HF:          Control yourself, said my dears, replied the buluru. The worst punishment I know how to inflict on anyone. This prisoner is about to suffer. You will see a very pretty patching, my royal daughters.
+    Core ML:     Control yourself, said my dears, replied the buluru. The worst punishment I know how to inflict on anyone. This prisoner is about to suffer. You will see a very pretty patching my royal daughters.
+
+  8555-284449-0014: word errors HF 1, Core ML 2
+    LibriSpeech: THE FORMER BOOLOOROO GROANED
+    HF:          The former bullaroo groaned.
+    Core ML:     The former bull aroo groaned.
+
+  8555-284449-0015: word errors HF 2, Core ML 2
+    LibriSpeech: I'LL NOT BE WICKED ANY MORE SIGHED THE OLD BOOLOOROO I'LL REFORM
+    HF:          I'll not be wicked any more, sighed the old bull-roo I'll reform.
+    Core ML:     I'll not be wicked any more, sighed the old Blu-roo. I'll reform.
+
+  908-157963-0008: word errors HF 5, Core ML 4
+    LibriSpeech: THOU GENTLE MAID OF SILENT VALLEYS AND OF MODEST BROOKS FOR THOU SHALL BE CLOTHED IN LIGHT AND FED WITH MORNING MANNA TILL SUMMERS HEAT MELTS THEE BESIDE THE FOUNTAINS AND THE SPRINGS TO FLOURISH IN ETERNAL VALES THEY WHY SHOULD THEL COMPLAIN
+    HF:          Thou gentle maid of silent valleys and of modest brooks, for thou shalt be clothed in light, and fed with morning manna, till summer's heat melts thee beside the fountains and the springs, to flourish in eternal veils, they why should thou complain?
+    Core ML:     Thou gentle maid of silent valleys and of modest brooks, for thou shalt be clothed in light, and fed with mourning manna, till summers heat melts thee beside the fountains and the springs, to flourish in eternal veils, they why should thou complain?

@@ -7,6 +7,7 @@ Test signals, one set for every test:
     padding mistakes show up most; the longest nearly fills the fixed 35 s encoder input.
   - every 50th test-clean clip (53), across all speakers.
   - 5 s of silence and of faint noise: unusual input, where numeric problems show up first.
+V1's own decoder takes at most 15 s, so its tests use the 56 of these that fit and a clip of exactly 15.0 s.
 """
 
 from dataclasses import dataclass
@@ -16,20 +17,24 @@ import pytest
 import torch
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
-from moonshine_coreml.encoder_window import REFERENCE_ENCODER_WINDOW, lookahead_layer_indices, set_encoder_window
-from moonshine_coreml.hugging_face_model import (
+from moonshine_coreml.reference.encoder_window import (
+    REFERENCE_ENCODER_WINDOW,
+    lookahead_layer_indices,
+    set_encoder_window,
+)
+from moonshine_coreml.reference.hugging_face_model import (
     SAMPLE_RATE,
     load_model_and_tokenizer,
     max_token_count_for_audio,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.librispeech import (
+from moonshine_coreml.data.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,
 )
-from moonshine_coreml.pytorch.decoder import BaselineDecoder
-from moonshine_coreml.pytorch.encoder import ENCODER_FRAME_COUNT, BaselineEncoder
+from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, BaselineDecoder, BaselineEncoder
+from moonshine_coreml.versions.v1.pytorch_support import MAX_RECORDING_SAMPLE_COUNT
 
 QUIET_SIGNAL_SECONDS = 5
 # Faint noise levels, as standard deviations of the samples. Speech in test-clean peaks around 0.1 to 1.
@@ -53,6 +58,24 @@ TEST_UTTERANCES_BY_ID = {
 }
 QUIET_SIGNALS = make_quiet_signals()
 TEST_SIGNAL_NAMES = list(TEST_UTTERANCES_BY_ID) + list(QUIET_SIGNALS)
+
+CLIP_OF_EXACTLY_15_SECONDS = "7176-88083-0013"
+
+
+def load_test_signal(signal_name: str) -> numpy.ndarray:
+    if signal_name in QUIET_SIGNALS:
+        return QUIET_SIGNALS[signal_name]
+    utterance = TEST_UTTERANCES_BY_ID.get(signal_name)
+    if utterance is None:
+        (utterance,) = [utterance for utterance in TEST_CLEAN_UTTERANCES if utterance.utterance_id == signal_name]
+    return load_audio_samples(utterance.audio_path)
+
+
+SIGNAL_NAMES_UP_TO_15_SECONDS = [
+    signal_name
+    for signal_name in [*TEST_SIGNAL_NAMES, CLIP_OF_EXACTLY_15_SECONDS]
+    if len(load_test_signal(signal_name)) <= MAX_RECORDING_SAMPLE_COUNT
+]
 
 
 @pytest.fixture(scope="session")
@@ -78,9 +101,12 @@ def baseline_decoder(reference_model_and_tokenizer) -> BaselineDecoder:
 # Session-scoped, so fixtures that run HF on a signal can be cached per signal and shared by several tests.
 @pytest.fixture(scope="session", params=TEST_SIGNAL_NAMES)
 def test_audio_samples(request) -> numpy.ndarray:
-    if request.param in QUIET_SIGNALS:
-        return QUIET_SIGNALS[request.param]
-    return load_audio_samples(TEST_UTTERANCES_BY_ID[request.param].audio_path)
+    return load_test_signal(request.param)
+
+
+@pytest.fixture(scope="session", params=SIGNAL_NAMES_UP_TO_15_SECONDS)
+def audio_samples_up_to_15_seconds(request) -> numpy.ndarray:
+    return load_test_signal(request.param)
 
 
 @dataclass(frozen=True)
@@ -91,18 +117,36 @@ class GenerateReference:
     encoder_frame_mask: torch.Tensor  # int32 [1, ENCODER_FRAME_COUNT]
     token_ids: torch.Tensor  # int32 [1, token count], the start token then generate()'s picks
     logits_per_step: tuple[torch.Tensor, ...]  # step i: scores after the first i + 1 tokens, [1, vocabulary]
+    # generate()'s self-attention cache when it finished, each [layer_count, head_count, step count, head_dim]: slot i
+    # holds what step i stored for the token at position i.
+    self_attention_keys: torch.Tensor
+    self_attention_values: torch.Tensor
 
 
 @pytest.fixture(scope="module")
 def generate_reference(reference_model_and_tokenizer, test_audio_samples) -> GenerateReference:
     model, _ = reference_model_and_tokenizer
-    input_values, attention_mask = prepare_hugging_face_inputs(test_audio_samples)
+    return make_generate_reference(model, test_audio_samples)
+
+
+@pytest.fixture(scope="module")
+def generate_reference_up_to_15_seconds(
+    reference_model_and_tokenizer, audio_samples_up_to_15_seconds
+) -> GenerateReference:
+    model, _ = reference_model_and_tokenizer
+    return make_generate_reference(model, audio_samples_up_to_15_seconds)
+
+
+def make_generate_reference(
+    model: MoonshineStreamingForConditionalGeneration, audio_samples: numpy.ndarray
+) -> GenerateReference:
+    input_values, attention_mask = prepare_hugging_face_inputs(audio_samples)
     with torch.no_grad():
         hugging_face_frames = model.model.encoder(input_values, attention_mask=attention_mask).last_hidden_state
         generation = model.generate(
             input_values,
             attention_mask=attention_mask,
-            max_length=max_token_count_for_audio(len(test_audio_samples)),
+            max_length=max_token_count_for_audio(len(audio_samples)),
             output_logits=True,
             return_dict_in_generate=True,
         )
@@ -111,6 +155,12 @@ def generate_reference(reference_model_and_tokenizer, test_audio_samples) -> Gen
     encoder_frames[:, :real_frame_count] = hugging_face_frames
     encoder_frame_mask = torch.zeros(1, ENCODER_FRAME_COUNT, dtype=torch.int32)
     encoder_frame_mask[:, :real_frame_count] = 1
+    self_attention_cache_layers = generation.past_key_values.self_attention_cache.layers
     return GenerateReference(
-        encoder_frames, encoder_frame_mask, generation.sequences.to(torch.int32), generation.logits
+        encoder_frames,
+        encoder_frame_mask,
+        generation.sequences.to(torch.int32),
+        generation.logits,
+        torch.cat([layer.keys for layer in self_attention_cache_layers]),
+        torch.cat([layer.values for layer in self_attention_cache_layers]),
     )
