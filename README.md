@@ -68,9 +68,7 @@ in `results/`.
 ## The full record
 
 [docs/NOTEBOOK.md](docs/NOTEBOOK.md) has every stage and experiment, the ones that didn't help included, with their
-numbers and logs. A streaming version of the same model, released as a Swift package, is in
-[swift-moonshine-coreml](https://github.com/dantrejo03/swift-moonshine-coreml) and
-[moonshine-coreml-conversion](https://github.com/dantrejo03/moonshine-coreml-conversion).
+numbers and logs.
 
 ## Setup and commands
 
