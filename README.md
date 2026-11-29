@@ -119,8 +119,3 @@ the log counts each app's own.
 - **Compute plan:** "Compute plan", in a launch of its own, logs which processor Core ML plans each operation for. It
   only describes a decoder's first step, the one-token shape: in stage 8's traces the later steps ran on the CPU.
 - Without taps, with a launch argument: `-runAtLaunch` or `-logComputePlanAtLaunch`.
-
-The pipelines of stages 7 to 9 stay in the `WristWhisperBenchmark` target of wrist-whisper, an earlier benchmark app that isn't published, which made every
-watch measurement in stages 6 to 9. It bundles `models/cross_attention_cache/`, `models/self_attention_cache/`,
-`models/padded_cross_attention/` and `models/baseline/` from this repo as of the `stages-final` tag, so running it again
-means checking out that tag and converting there.
