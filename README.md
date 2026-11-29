@@ -1,11 +1,34 @@
 # moonshine-coreml
 
-Running [Moonshine Streaming Tiny](https://huggingface.co/UsefulSensors/moonshine-streaming-tiny) speech
-recognition efficiently on Apple Watch: watchOS 11+, Series 9 and later, on the Neural Engine.
+An experiment in running Moonshine AI's tiny speech recognition model
+([Moonshine Streaming Tiny](https://huggingface.co/UsefulSensors/moonshine-streaming-tiny)) fully on-device on Apple
+Watch. I converted the model to Core ML and built a benchmarking app to measure whether it's practical on watchOS
+hardware.
 
-The plan is to build an **Apple-native baseline** first: the model split into an encoder and a decoder, converted
-to Core ML with coremltools, and proven accurate against the original. Optimizations come after, measured on
-the Core ML models themselves, so every measurement is about the environment that ships.
+This repo covers the conversion pipeline and the benchmark harness. It measures release to text (from the end of the
+recording to the final tokens), memory and accuracy on an Apple Watch Series 9 running on the Neural Engine, for two
+versions of the model: the **baseline**, a naive conversion, and **V1**, rebuilt for the watch. **V1 turns a 9.6 s
+recording into text in 354 ms (0.04× real time), 4.4 times faster than the baseline, in 24 MB of memory, with
+Hugging Face's accuracy.**
+
+![Release to text by clip length on Apple Watch Series 9: the baseline takes 805 to 1,554 ms for clips of 1.3 to 9.6 s; V1 takes 72 to 354 ms, and 919 ms for 15 s](results/release_to_text_by_clip_length.png)
+
+| | Baseline | V1 |
+| --- | --- | --- |
+| Release to text, 1.3 to 9.6 s clips | 805 to 1,554 ms | 72 to 354 ms |
+| Release to text, longest clip | 13.0 s for 35 s | 919 ms for 15 s |
+| Longest recording | 35 s | 15 s |
+| Memory while transcribing (peak) | 129 MB (150) | 24 MB (29) |
+| Model load | 22 s | 15 s |
+| WER on LibriSpeech test-clean, float16 | 4.36%, all 2,620 clips (Hugging Face 4.34%) | 4.32%, the 2,382 clips up to 15 s (Hugging Face 4.31%) |
+| Same tokens as Hugging Face on the watch | every clip but the 35 s one, which parts at its last token (a near-tie, as on the Mac) | every run of every clip |
+
+Watch numbers are medians of 5 runs in a Release build on watchOS 26.3. The baseline's 35 s clip (13.0 s) is off the
+chart, and V1 takes recordings up to 15 s. V1's decoder takes a flat 12.3 ms per token, so its time follows the
+transcript's length: the 15 s clip has 68 tokens, the 9.6 s clip 25. The two WERs are on different sets of clips, so
+each is compared with Hugging Face's on the same set. Chart: `scripts/plot_release_to_text.py`.
+
+Stack: Python (PyTorch, coremltools), Swift, watchOS.
 
 The work is organized by model version. Each version has a PyTorch side (checked against HF's `generate()`), a Core ML
 side (conversion, and running the packages from Python on the Mac) and Swift (the packages joined on the watch), and
