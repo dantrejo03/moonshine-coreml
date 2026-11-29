@@ -8,13 +8,13 @@ same accuracy.
 
 ![Release to text by clip length on Apple Watch Series 9: the baseline takes 805 to 1,554 ms for clips of 1.3 to 9.6 s; V1 takes 72 to 354 ms, and 919 ms for 15 s](results/release_to_text_by_clip_length.png)
 
-|                                        | Baseline                   | V1                         |
-| -------------------------------------- | -------------------------- | -------------------------- |
-| Release to text, 1.3 s / 9.6 s clip    | 805 / 1,554 ms             | 72 / 354 ms                |
-| Memory while transcribing (peak)       | 129 MB (150)               | 24 MB (29)                 |
-| Model load                             | 22 s                       | 15 s                       |
-| Accuracy (WER)                         | 4.36% (Hugging Face 4.34%) | 4.32% (Hugging Face 4.31%) |
-| Longest recording                      | 35 s                       | 15 s                       |
+|                                     | Baseline                   | V1                         |
+| ----------------------------------- | -------------------------- | -------------------------- |
+| Release to text, 1.3 s / 9.6 s clip | 805 / 1,554 ms             | 72 / 354 ms                |
+| Memory while transcribing (peak)    | 129 MB (150)               | 24 MB (29)                 |
+| Model load                          | 22 s                       | 15 s                       |
+| Accuracy (WER)                      | 4.36% (Hugging Face 4.34%) | 4.32% (Hugging Face 4.31%) |
+| Longest recording                   | 35 s                       | 15 s                       |
 
 Release to text is the time from the end of the recording to the final tokens, the median of 5 runs on the watch.
 WER is on LibriSpeech test-clean: all 2,620 clips for the baseline, the 2,382 up to 15 s for V1, each next to Hugging
@@ -124,92 +124,3 @@ The pipelines of stages 7 to 9 stay in the `WristWhisperBenchmark` target of wri
 watch measurement in stages 6 to 9. It bundles `models/cross_attention_cache/`, `models/self_attention_cache/`,
 `models/padded_cross_attention/` and `models/baseline/` from this repo as of the `stages-final` tag, so running it again
 means checking out that tag and converting there.
-
-## Layout
-
-A version imports shared code, never another version: what V1 took from the baseline is copied into it, so a version
-can change without touching the others.
-
-```
-src/moonshine_coreml/          the Python package
-  reference/                   what every version is checked against
-    hugging_face_model.py      the pinned HF model, its generate() reference, token ids
-    encoder_window.py          encoder attention window settings, including the reference window B
-  data/librispeech.py          downloading and loading LibriSpeech test-clean
-  evaluation/
-    evaluation.py              word error rate (WER) for any transcribe function; comparing two runs' transcripts
-    text_normalization.py      Whisper's normalizer, applied before counting word errors
-    comparison.py              cosine similarity per encoder frame or per decoder step
-  coreml_tools/                no model code
-    conversion.py              tracing and converting any module, the coremltools op fixes, where packages are saved
-    prediction.py              loading a package: float32 on the CPU, float16 on CPU + Neural Engine
-  decoding.py                  generate()'s greedy loop, for any function that scores the next token
-  versions/
-    registry.py                every name scripts/convert.py and evaluate.py take: packages, transcriber, longest clip
-    baseline/
-      pytorch.py               BaselineEncoder: 35 s of audio + frame mask in, encoder frames out
-                               BaselineDecoder: tokens so far + encoder frames in, next-token scores out
-      coreml.py                their packages: converting, loading, running; BaselineTranscriber joins them
-    v1/
-      pytorch.py               Pipelines, audio in and token ids out: Base, OverlappingChunks, CachedChunks,
-                               CachedSelfAttention, CachedCrossAttention. Components, each converted to its own package:
-                               Embedder: audio in, normalized 5 ms frames out
-                               Encoder: those frames + frame mask in, encoder frames out
-                               OverlappingChunkEncoder: its 4D version, on chunks of 256 encoder frames that overlap
-                               CachedChunkEncoder: the same with a cache in place of the overlap
-                               Decoder: a copy of BaselineDecoder, a stand-in
-                               StatefulDecoder: V1's own, one token per step, the self-attention cache in state, and a
-                               flag for the cross-attention cache
-                               ExplicitCacheDecoder: the same given its cache, for the float32 tests
-      pytorch_support.py       what the components are made of, and what the caller makes once per clip and per step
-      coreml.py                their packages: converting, loading, running; TranscriberV1, TranscriberV1Encoder4 and
-                               TranscriberV1Stateful join them
-swift/MoonshineBenchmark.xcodeproj
-                               the watch benchmark, a target and scheme per model version; its two folders are in every
-                               target and synchronized, so new files need no project edits
-swift/MoonshineBenchmark/      the app: the screen, running the clips, the log lines, the compute plan
-swift/Transcription/           transcribing with each model version, also compiled for the Mac by tests/swift
-  Shared/
-    ModelVersion.swift         the model versions, their packages, and which one an app has
-    Transcriber.swift          one version's packages joined: audio in, token ids and timings out
-    AudioToEncoderFrames.swift what each version's encoder side does, and the model's numbers
-    GreedyDecoder.swift        the baseline's and cached V1's decoder, in generate()'s greedy loop
-    SurfaceBackedArray.swift   float16 arrays in IOSurfaces
-    TranscriptionTiming.swift  timing each part, and marking it for Instruments
-    BenchmarkFailure.swift     the app's errors
-  Baseline/BaselineEncoder.swift
-                               the baseline's audio to encoder frames
-  V1/
-    EmbedderAccelerate.swift   V1's embedder with Accelerate, on the CPU
-    AudioFrameReformatter.swift
-                               its frames as [1, 80, 1, 7000] float16, for a 4D encoder; Encoder takes them as they are
-    V1CachedEncoder.swift      V1's audio to encoder frames, CachedChunkEncoder's package once per chunk
-    DecoderPreparation.swift   V1's own decoder, once per clip: frames with positions, the mask, the start token
-    CrossAttentionCache.swift  V1's own decoder, once per clip: each layer's keys and values, with Accelerate on the CPU
-    StatefulDecoder.swift      V1's own decoder in generate()'s greedy loop, with Core ML state
-    V1DecoderShape.swift       its sizes, and loading its tables
-tests/                         split by layer at the top: PyTorch and Core ML crash in one process, so each runs alone
-  pytorch/{baseline,v1}/       each version's PyTorch modules against HF
-  coreml/{baseline,v1}/        each version's packages against its PyTorch modules, and joined against HF
-  swift/                       the Accelerate embedder against V1's float32 Core ML embedder, its reference
-                               the reformatter against numpy, bit for bit
-                               V1's encoder frames against Python's with the same package, bit for bit
-                               the decoder's preparation against the frames HF's cross-attention receives, bit for bit
-                               the cross-attention cache against PyTorch's
-                               every version's token ids against HF's on the benchmark clips it takes
-scripts/                       one per action, run from the top of the repo with .venv/bin/python: convert.py and
-                               evaluate.py (--version), export_decoder_tables.py, export_watch_benchmark_clips.py,
-                               export_instruments_trace.py, download_librispeech.py, download_model.py
-docs/NOTEBOOK.md               every stage and experiment, with their numbers and logs
-research/                      one-off studies: the encoder window sweep and comparison that chose window B
-packages/baseline/             converted packages (not committed): {encoder,decoder}_{float16,float32}.mlpackage
-packages/v1/                   V1's packages (not committed): v1_{embedder_coreml,encoder3,encoder4,encoder4_cached,
-                               decoder}_{float16,float32}.mlpackage; its own decoder's:
-                               v1_stateful_decoder{,_cross_cache}_float16 and
-                               v1_explicit_cache_decoder{,_cross_cache}_float32; and v1_decoder_tables/
-results/baseline/, results/v1/ each version's full test-clean runs (coreml_<name>.log) and watch runs (watch*.log)
-results/history/               the stages' logs
-results/window_comparison/, results/window_sweep/
-                               the encoder window study; window_comparison holds the HF transcripts evaluate.py compares
-data/                          downloaded test audio and the watch benchmark's exported clips (not committed)
-```
