@@ -62,7 +62,11 @@ in `results/`.
 - **15 s per recording.** V1's decoder is sized for 750 encoder frames; the baseline takes 35 s. Longer recordings
   need segmenting.
 - **Push-to-talk.** Transcription runs after the recording ends, not while the person speaks.
-- **Not yet traced:** what V1's 12.3 ms step is made of. Model load takes 15 s (encoder 8.5 s, decoder 6.6 s).
+- **The decoder step hasn't been broken down yet.** V1 takes 12.3 ms per token on the watch, but no Instruments trace
+  has shown how that splits between the Neural Engine's own math and Core ML's overhead around each call (moving
+  inputs and state, scheduling the work). Until it does, it isn't known how much faster a step could get.
+- **Slow model load.** Loading V1's models takes 15 s on the watch (encoder 8.5 s, decoder 6.6 s), against the
+  baseline's 22 s. The app can't transcribe until it finishes.
 - English and the tiny model only, on one watch (Series 9, watchOS 26.3).
 
 ## The full record
