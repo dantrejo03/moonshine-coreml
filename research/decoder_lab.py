@@ -60,6 +60,9 @@ class LabVariant:
     kept_layer_count: int = LAYER_COUNT
     # "self_attention", "cross_attention" or "feed_forward": left out of every layer.
     removed_part: str | None = None
+    # How many encoder frames the function takes as input: fewer than 750 is a bucket for shorter clips.
+    input_frame_count: int = DECODER_FRAME_COUNT
+    # How many of its input frames cross-attention uses; fewer than the input are cut off inside the model.
     attended_frame_count: int = DECODER_FRAME_COUNT
     # "heads": as shipped. "without_head_transpose": keys and values stay [frames, 320] and one query attends with
     # multiply-and-sum, no transpose into heads. "padded_to_64": queries, keys and values padded from 40 to 64 wide.
@@ -91,6 +94,13 @@ VARIANTS = [
     LabVariant("without_feed_forward", removed_part="feed_forward"),
     LabVariant("attending_250_frames", attended_frame_count=250),
     LabVariant("attending_500_frames", attended_frame_count=500),
+    # Buckets: the decoder for clips up to 5 s and 10 s, taking only that many frames, so nothing is cut on the CPU.
+    LabVariant(
+        "bucket_250_frames", input_frame_count=250, attended_frame_count=250, computes_same_scores_as_real=True
+    ),
+    LabVariant(
+        "bucket_500_frames", input_frame_count=500, attended_frame_count=500, computes_same_scores_as_real=True
+    ),
     LabVariant(
         "cross_attention_without_head_transpose",
         cross_attention_form="without_head_transpose",
@@ -221,18 +231,20 @@ class LabDecoderStep(DecoderStep):
 
 class LabStatefulDecoder(StatefulDecoder):
     """StatefulDecoder with LabDecoderStep, which first cuts the frames and the cross-attention mask to the variant's
-    count. A subclass, not a wrapper, so the state buffers keep the names coremltools finds them by."""
+    attended count when it is below its input count. A subclass, not a wrapper, so the state buffers keep the names
+    coremltools finds them by."""
 
     def __init__(self, model: MoonshineStreamingForConditionalGeneration, variant: LabVariant):
         super().__init__(model, uses_cross_attention_cache=False)
         self.step = LabDecoderStep(model, variant)
+        self.input_frame_count = variant.input_frame_count
         self.attended_frame_count = variant.attended_frame_count
 
     def forward(
         self, token_id, position, rotary_cos, rotary_sin, self_attention_mask, cross_attention_mask, frames
     ) -> torch.Tensor:
         frame_count = self.attended_frame_count
-        if frame_count < DECODER_FRAME_COUNT:
+        if frame_count < self.input_frame_count:
             cross_attention_mask = cross_attention_mask[:, :, :, :frame_count]
             frames = frames[:, :frame_count, :]
         return super().forward(
@@ -241,13 +253,16 @@ class LabStatefulDecoder(StatefulDecoder):
 
 
 def raise_unless_same_scores_as_real(model: MoonshineStreamingForConditionalGeneration, variant: LabVariant) -> None:
-    """Five steps of the real decoder and the variant on the same random frames, 300 of them real, in float32. A variant
-    that takes the token's row gets it from the table, as Swift would; one that returns the 320 values has them scored
-    with the table, as Swift would."""
+    """Five steps of the real decoder and the variant on the same random frames, 200 of them real (a 4 s clip, which
+    fits every bucket), in float32. A bucket gets just its first frames, as Swift would give it. A variant that takes
+    the token's row gets it from the table, as Swift would; one that returns the 320 values has them scored with the
+    table, as Swift would."""
     generator = torch.Generator().manual_seed(0)
     frames = torch.randn(1, DECODER_FRAME_COUNT, 320, generator=generator)
     cross_attention_mask = torch.zeros(1, 1, 1, DECODER_FRAME_COUNT)
-    cross_attention_mask[..., 300:] = DISALLOWED_SCORE
+    cross_attention_mask[..., 200:] = DISALLOWED_SCORE
+    variant_frames = frames[:, : variant.input_frame_count]
+    variant_cross_attention_mask = cross_attention_mask[..., : variant.input_frame_count]
     token_ids = [1, 450, 3681, 29892, 278]
     rotary_tables = make_rotary_tables(model)
     table = model.model.decoder.embed_tokens.weight.detach()
@@ -260,7 +275,7 @@ def raise_unless_same_scores_as_real(model: MoonshineStreamingForConditionalGene
             real_scores.append(real_decoder(*step_inputs, cross_attention_mask, frames))
             if variant.takes_token_embedding:
                 step_inputs = (table[token_id].reshape(1, 1, -1), *step_inputs[1:])
-            output = variant_decoder(*step_inputs, cross_attention_mask, frames)
+            output = variant_decoder(*step_inputs, variant_cross_attention_mask, variant_frames)
             variant_scores.append(output if variant.scores_words else functional.linear(output, table))
     largest_difference = max(float((real - other).abs().max()) for real, other in zip(real_scores, variant_scores))
     if largest_difference > 1e-3:
@@ -275,6 +290,10 @@ def convert_variant(model: MoonshineStreamingForConditionalGeneration, variant: 
     if variant.takes_token_embedding:
         input_names[input_names.index("token_id")] = "token_embedding"
         step_inputs = (torch.randn(1, 1, 320), *step_inputs[1:])
+    # The cross-attention mask is the last step input, then the frames: a bucket takes only its first frames.
+    frame_count = variant.input_frame_count
+    step_inputs = (*step_inputs[:-1], step_inputs[-1][..., :frame_count])
+    cross_attention_input = tuple(frames[:, :frame_count] for frames in cross_attention_input)
     example_inputs = (*step_inputs, *cross_attention_input)
     output_name = "logits" if variant.scores_words else "hidden_states"
     return convert_module(

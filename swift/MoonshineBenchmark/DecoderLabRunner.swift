@@ -13,6 +13,9 @@ import SwiftUI
 /// whichever ran last. Within a round the order is "real" first, then the rest alphabetically, the order
 /// research/decoder_lab_trace.py expects; a pause between functions lets it split the trace. After the functions, each
 /// round also times scoring all 32,768 words on the CPU (CPUWordScoring), which leaves the Neural Engine track empty.
+///
+/// Separately, measureMemory loads the bucket sizes one after another and keeps them loaded, to see whether functions
+/// of one package share their weights in memory.
 @MainActor
 @Observable
 final class DecoderLabRunner {
@@ -23,6 +26,11 @@ final class DecoderLabRunner {
     nonisolated static let timedStepCount = 40
     nonisolated static let pauseBetweenFunctions = Duration.milliseconds(300)
     nonisolated static let referenceFunctionName = "real"
+    /// Loaded in this order and kept loaded, then the first again as a second copy of the same function: if even that
+    /// costs its weights again, different functions can't share theirs.
+    nonisolated static let memoryTestFunctionNames = ["real", "bucket_500_frames", "bucket_250_frames", "real"]
+    nonisolated static let memoryTestRepeatCount = 3
+    nonisolated static let memorySettlingPause = Duration.milliseconds(500)
     nonisolated private static let logger = Logger(
         subsystem: "com.dantrejo03.moonshinebenchmark", category: "decoder lab"
     )
@@ -61,6 +69,69 @@ final class DecoderLabRunner {
         }
     }
 
+    /// Run this from Xcode with Run, not Profile, so a profiler's own memory isn't in the numbers.
+    func measureMemory() async {
+        guard !isRunning, let packageURL = Self.compiledPackageURL else {
+            return
+        }
+        isRunning = true
+        defer { isRunning = false }
+        status = "Measuring memory. Loading a function the first time compiles it, which takes a while."
+        do {
+            try await Task.detached(priority: .userInitiated) {
+                try await Self.measureMemoryOfLoadedFunctions(packageURL: packageURL)
+            }.value
+            status = "Done. Every number is in the log."
+        } catch {
+            status = "Failed: \(error)"
+            Self.log("FAILED memory test: \(error)")
+        }
+    }
+
+    nonisolated private static func measureMemoryOfLoadedFunctions(packageURL: URL) async throws {
+        log("memory test start: loads \(memoryTestFunctionNames.joined(separator: ", ")) one after another, keeping "
+            + "each loaded with one prediction run, then releases them all; \(memoryTestRepeatCount) times")
+        for repeatNumber in 1...memoryTestRepeatCount {
+            try await Task.sleep(for: memorySettlingPause)
+            try logMemory("memory test \(repeatNumber)/\(memoryTestRepeatCount), nothing loaded")
+            // Kept until the end of the repeat: releasing them is what the last line measures.
+            var loadedFunctions: [(model: MLModel, state: MLState)] = []
+            for functionName in memoryTestFunctionNames {
+                let loadStart = ContinuousClock.now
+                let model = try loadFunction(functionName, packageURL: packageURL)
+                let loadDuration = ContinuousClock.now - loadStart
+                let state = model.makeState()
+                let inputs = try LabFunctionInputs(forInputsOf: model)
+                inputs.set(position: 0)
+                // Core ML may set a model up on the Neural Engine only at its first prediction.
+                let predictionStart = ContinuousClock.now
+                _ = try await model.prediction(from: inputs.provider, using: state)
+                let predictionDuration = ContinuousClock.now - predictionStart
+                loadedFunctions.append((model, state))
+                try await Task.sleep(for: memorySettlingPause)
+                try logMemory("memory test \(repeatNumber)/\(memoryTestRepeatCount), \(functionName) loaded "
+                    + "(\(loadedFunctions.count) loaded): load \(formatToTwoDecimals(loadDuration.milliseconds)) ms, "
+                    + "first prediction \(formatToTwoDecimals(predictionDuration.milliseconds)) ms")
+            }
+            loadedFunctions.removeAll()
+            try await Task.sleep(for: memorySettlingPause * 2)
+            try logMemory("memory test \(repeatNumber)/\(memoryTestRepeatCount), all released")
+        }
+        log("memory test end")
+    }
+
+    nonisolated private static func logMemory(_ label: String) throws {
+        log("\(label) | \(try DeviceConditions.systemMemorySnapshot().logDescription) | "
+            + "app: \(try DeviceConditions.memorySnapshot().logDescription)")
+    }
+
+    nonisolated private static func loadFunction(_ functionName: String, packageURL: URL) throws -> MLModel {
+        let configuration = MLModelConfiguration()
+        configuration.computeUnits = .cpuAndNeuralEngine
+        configuration.functionName = functionName
+        return try MLModel(contentsOf: packageURL, configuration: configuration)
+    }
+
     nonisolated private static func measureEveryFunction(packageURL: URL) async throws {
         let functionNames = orderedFunctionNames(try await MLModelAsset(url: packageURL).functionNames)
         guard functionNames.first == referenceFunctionName else {
@@ -69,14 +140,13 @@ final class DecoderLabRunner {
         log("lab start: \(functionNames.count) functions in this order: \(functionNames.joined(separator: ", ")) | "
             + "\(roundCount) rounds of \(warmUpStepCount) warm-up and \(timedStepCount) timed steps each, "
             + "thermal \(DeviceConditions.thermalStateDescription())")
-        let stepInputs = try LabStepInputs()
         let wordScoring = try CPUWordScoring()
         let wordScoringMethods = try checkedWordScoringMethods(wordScoring)
         var timedDurationsByFunction: [String: [Duration]] = [:]
         var timedDurationsByScoringMethod: [String: [Duration]] = [:]
         for round in 1...roundCount {
             for functionName in functionNames {
-                let measurement = try measure(functionName, packageURL: packageURL, stepInputs: stepInputs)
+                let measurement = try measure(functionName, packageURL: packageURL)
                 timedDurationsByFunction[functionName, default: []] += measurement.timedPredictionDurations
                 log("lab round \(round)/\(roundCount), \(functionName): load "
                     + "\(formatToTwoDecimals(measurement.loadDuration.milliseconds)) ms, prediction "
@@ -149,22 +219,17 @@ final class DecoderLabRunner {
         let timedPredictionDurations: [Duration]
     }
 
-    nonisolated private static func measure(
-        _ functionName: String, packageURL: URL, stepInputs: LabStepInputs
-    ) throws -> FunctionMeasurement {
-        let configuration = MLModelConfiguration()
-        configuration.computeUnits = .cpuAndNeuralEngine
-        configuration.functionName = functionName
+    nonisolated private static func measure(_ functionName: String, packageURL: URL) throws -> FunctionMeasurement {
         let loadStart = ContinuousClock.now
-        let model = try MLModel(contentsOf: packageURL, configuration: configuration)
+        let model = try loadFunction(functionName, packageURL: packageURL)
         let loadDuration = ContinuousClock.now - loadStart
         let state = model.makeState()
-        let provider = try stepInputs.provider(forInputsOf: model)
+        let inputs = try LabFunctionInputs(forInputsOf: model)
         var timedPredictionDurations: [Duration] = []
         for position in 0..<(warmUpStepCount + timedStepCount) {
-            stepInputs.set(position: position)
+            inputs.set(position: position)
             let predictionStart = ContinuousClock.now
-            _ = try model.prediction(from: provider, using: state)
+            _ = try model.prediction(from: inputs.provider, using: state)
             if position >= warmUpStepCount {
                 timedPredictionDurations.append(ContinuousClock.now - predictionStart)
             }
@@ -199,51 +264,60 @@ final class DecoderLabRunner {
     }
 }
 
-/// Every input a lab function may take, as the real decoder gets them for a 15 s clip: every frame allowed, rows up to
-/// the position allowed in self-attention. The values are fixed but not trivial (rotation off, frames varying over
-/// time); a step's Neural Engine time doesn't depend on them. Each function gets a provider with just its own inputs,
-/// sharing these arrays, which change in place each step.
-private final class LabStepInputs {
+/// One lab function's inputs, made from its own input descriptions: each input's name says what to fill and its
+/// description gives the shape and type, so a bucket gets its smaller frames. The values are as the real decoder gets
+/// them for a clip that fills the function's frames (every frame allowed, rows up to the position allowed in
+/// self-attention), fixed but not trivial (rotation off, frames varying over time); a step's Neural Engine time doesn't
+/// depend on them. The position and the self-attention mask change in place each step.
+private final class LabFunctionInputs {
+    let provider: MLDictionaryFeatureProvider
     private let position: MLMultiArray
     private let selfAttentionMask: MLMultiArray
-    private let valuesByInputName: [String: MLFeatureValue]
 
-    init() throws {
-        let channelCount = MoonshineModel.encoderChannelCount
-        position = try Self.makeArray([1], .int32) { _ in 0 }
-        selfAttentionMask = try Self.makeArray([1, 1, 1, V1DecoderShape.stepCount], .float16) { _ in 0 }
-        let tokenId = try Self.makeArray([1, 1], .int32) { _ in Double(MoonshineModel.startOfTranscriptTokenId) }
-        // For the functions that take the token's row of the table instead of its id.
-        let tokenEmbedding = try Self.makeArray([1, 1, channelCount], .float16) { index in sin(Double(index)) * 0.1 }
-        let rotaryCos = try Self.makeArray([1, V1DecoderShape.headDimension], .float16) { _ in 1 }
-        let rotarySin = try Self.makeArray([1, V1DecoderShape.headDimension], .float16) { _ in 0 }
-        let crossAttentionMask = try Self.makeArray([1, 1, 1, V1DecoderShape.frameCount], .float16) { _ in 0 }
-        let frames = try Self.makeArray([1, V1DecoderShape.frameCount, channelCount], .float16) { index in
-            let frame = index / channelCount
-            return Double(frame) / Double(V1DecoderShape.frameCount) * sin(Double(index % channelCount))
-        }
-        valuesByInputName = [
-            "token_id": MLFeatureValue(multiArray: tokenId),
-            "token_embedding": MLFeatureValue(multiArray: tokenEmbedding),
-            "position": MLFeatureValue(multiArray: position),
-            "rotary_cos": MLFeatureValue(multiArray: rotaryCos),
-            "rotary_sin": MLFeatureValue(multiArray: rotarySin),
-            "self_attention_mask": MLFeatureValue(multiArray: selfAttentionMask),
-            "cross_attention_mask": MLFeatureValue(multiArray: crossAttentionMask),
-            "positioned_encoder_frames": MLFeatureValue(multiArray: frames),
-        ]
-    }
-
-    /// - Throws: if the model takes an input this doesn't have.
-    func provider(forInputsOf model: MLModel) throws -> MLDictionaryFeatureProvider {
-        var inputs: [String: MLFeatureValue] = [:]
-        for inputName in model.modelDescription.inputDescriptionsByName.keys {
-            guard let value = valuesByInputName[inputName] else {
-                throw BenchmarkFailure("the lab has no value for the input \(inputName)")
+    /// - Throws: if the model takes an input the lab has no values for.
+    init(forInputsOf model: MLModel) throws {
+        var valuesByInputName: [String: MLFeatureValue] = [:]
+        var positionArray: MLMultiArray?
+        var selfAttentionMaskArray: MLMultiArray?
+        for (inputName, description) in model.modelDescription.inputDescriptionsByName {
+            guard let constraint = description.multiArrayConstraint else {
+                throw BenchmarkFailure("the lab function's input \(inputName) isn't an array")
             }
-            inputs[inputName] = value
+            let array = try MLMultiArray(shape: constraint.shape, dataType: constraint.dataType)
+            let shape = constraint.shape.map(\.intValue)
+            switch inputName {
+            case "token_id":
+                Self.fill(array, Int32.self) { _ in MoonshineModel.startOfTranscriptTokenId }
+            case "token_embedding":
+                // The token's row of the table, for the functions that take it instead of the id.
+                Self.fill(array, Float16.self) { index in Float16(sin(Double(index)) * 0.1) }
+            case "position":
+                Self.fill(array, Int32.self) { _ in 0 }
+                positionArray = array
+            case "rotary_cos":
+                Self.fill(array, Float16.self) { _ in 1 }
+            case "rotary_sin", "cross_attention_mask":
+                Self.fill(array, Float16.self) { _ in 0 }
+            case "self_attention_mask":
+                selfAttentionMaskArray = array
+            case "positioned_encoder_frames":
+                let frameCount = shape[1]
+                let channelCount = shape[2]
+                Self.fill(array, Float16.self) { index in
+                    Float16(Double(index / channelCount) / Double(frameCount) * sin(Double(index % channelCount)))
+                }
+            default:
+                throw BenchmarkFailure("the lab has no values for the input \(inputName)")
+            }
+            valuesByInputName[inputName] = MLFeatureValue(multiArray: array)
         }
-        return try MLDictionaryFeatureProvider(dictionary: inputs)
+        guard let positionArray, let selfAttentionMaskArray else {
+            throw BenchmarkFailure("a lab function without a position or self-attention mask input")
+        }
+        position = positionArray
+        selfAttentionMask = selfAttentionMaskArray
+        provider = try MLDictionaryFeatureProvider(dictionary: valuesByInputName)
+        set(position: 0)
     }
 
     func set(position newPosition: Int) {
@@ -255,14 +329,15 @@ private final class LabStepInputs {
         }
     }
 
-    private static func makeArray(
-        _ shape: [Int], _ dataType: MLMultiArrayDataType, value: (Int) -> Double
-    ) throws -> MLMultiArray {
-        let array = try MLMultiArray(shape: shape.map { NSNumber(value: $0) }, dataType: dataType)
-        for index in 0..<array.count {
-            array[index] = NSNumber(value: value(index))
+    /// Writes every element through a typed pointer: an MLMultiArray made with a shape alone is laid out densely.
+    private static func fill<Scalar: MLShapedArrayScalar>(
+        _ array: MLMultiArray, _ scalarType: Scalar.Type, value: (Int) -> Scalar
+    ) {
+        array.withUnsafeMutableBufferPointer(ofType: scalarType) { elements, _ in
+            for index in elements.indices {
+                elements[index] = value(index)
+            }
         }
-        return array
     }
 }
 
@@ -276,6 +351,11 @@ struct DecoderLabView: View {
                     .font(.footnote)
                 Button(runner.isRunning ? "Running…" : "Run decoder lab") {
                     Task { await runner.run() }
+                }
+                .disabled(runner.isRunning)
+                // Separate from the timing run, and best run from Xcode with Run rather than under Instruments.
+                Button("Measure memory") {
+                    Task { await runner.measureMemory() }
                 }
                 .disabled(runner.isRunning)
             }
