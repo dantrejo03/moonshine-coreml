@@ -1,0 +1,50 @@
+Power series at the cutoff y = 0.5: asinh(0.5) = 0.481212, where float16 numbers are 2.44e-04 apart (half: 1.22e-04)
+  terms  last coefficient  error at cutoff  below half a float16 spacing?
+      1          1.000000         1.88e-02  no
+      2         -0.166667         2.05e-03  no
+      3          0.075000         2.99e-04  no
+      4         -0.044643         5.02e-05  yes
+      5          0.030382         9.16e-06  yes
+  The shipped series keeps 4 terms: y - y^3/6 + 3y^5/40 - 15y^7/336.
+
+Every float16 input with |y| <= 5.7676: 35721 values
+
+1. Textbook: largest error in float16 ulps, by |y| (negative y in brackets)
+          |y| range  inputs                   CPU         Neural Engine
+     0 to 0.0009766   10239   2.05e+03 [2.05e+03]   2.05e+03 [2.05e+03]
+  0.0009766 to 0.03125   10240             512 [258]             594 [272]
+    0.03125 to 0.25    6144               38 [34]               37 [32]
+        0.25 to 0.5    2048                 4 [7]                 5 [6]
+           0.5 to 1    2048                 3 [5]                 4 [5]
+             1 to 2    2048                 2 [7]                 3 [9]
+         2 to 5.768    2954                1 [18]                2 [34]
+  CPU: 21.96% within 1 ulp; worst 2.05e+03 ulps at y = -0.000244021 (gave 0, asinh is -0.000244021)
+  Neural Engine: 19.12% within 1 ulp; worst 2.05e+03 ulps at y = -0.000244021 (gave 0, asinh is -0.000244021)
+  all 5 operations planned on the Neural Engine
+
+2. Odd symmetry: largest error in float16 ulps, by |y| (negative y in brackets)
+          |y| range  inputs                   CPU         Neural Engine
+     0 to 0.0009766   10239   2.05e+03 [2.05e+03]   2.05e+03 [2.05e+03]
+  0.0009766 to 0.03125   10240             512 [512]             594 [594]
+    0.03125 to 0.25    6144               38 [38]               37 [37]
+        0.25 to 0.5    2048                 4 [4]                 5 [5]
+           0.5 to 1    2048                 3 [3]                 4 [4]
+             1 to 2    2048                 2 [2]                 3 [3]
+         2 to 5.768    2954                 1 [1]                 2 [2]
+  CPU: 27.77% within 1 ulp; worst 2.05e+03 ulps at y = -0.000488043 (gave -0, asinh is -0.000488043)
+  Neural Engine: 24.18% within 1 ulp; worst 2.05e+03 ulps at y = -0.000488043 (gave 0, asinh is -0.000488043)
+  all 8 operations planned on the Neural Engine
+
+3. Shipped (series below 0.5): largest error in float16 ulps, by |y| (negative y in brackets)
+          |y| range  inputs                   CPU         Neural Engine
+     0 to 0.0009766   10239                 0 [0]                 0 [0]
+  0.0009766 to 0.03125   10240                 0 [0]                 0 [0]
+    0.03125 to 0.25    6144                 1 [1]                 1 [1]
+        0.25 to 0.5    2048                 1 [1]                 1 [1]
+           0.5 to 1    2048                 3 [3]                 4 [4]
+             1 to 2    2048                 2 [2]                 3 [3]
+         2 to 5.768    2954                 1 [1]                 2 [2]
+  CPU: 99.79% within 1 ulp; worst 3 ulps at y = -0.508301 (gave -0.487793, asinh is -0.488624)
+  Neural Engine: 98.01% within 1 ulp; worst 4 ulps at y = -0.507324 (gave -0.48877, asinh is -0.487753)
+  all 17 operations planned on the Neural Engine
+
