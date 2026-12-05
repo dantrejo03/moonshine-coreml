@@ -8,9 +8,6 @@ __pycache__/
 *.mlmodelc
 packages/**/*.f32
 
-# Personal notes and figures, kept out of the public repo
-internal/
-
 # Downloaded test audio: fetched by scripts/download_librispeech.py, too large for git
 /data/
 
@@ -24,6 +21,3 @@ CLAUDE.local.md
 
 # Xcode's per-user state
 xcuserdata/
-
-# The Hugging Face model card and its upload script: published to Hugging Face, kept out of this repo
-/huggingface_repo/
