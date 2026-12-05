@@ -1,15 +1,12 @@
-"""Converting any PyTorch module to a Core ML .mlpackage: the deployment target, the precisions, the fixes to
-coremltools' operation translations, and where packages are saved. Nothing here knows a model version.
+"""Convert PyTorch modules to Core ML .mlpackage files.
 
-Conversion has two steps. torch.jit.trace runs the module once on example inputs and records every tensor
-operation it performs; Python control flow is not recorded, only the branch the example took. coremltools then
-translates the recorded operations into Core ML operations, for a chosen precision and OS.
+Handles deployment targets, precision settings, coremltools op workarounds, and
+output paths. Model versioning and compute-unit selection (CPU/GPU/ANE) are
+handled elsewhere.
 
-Precision is baked into the package:
-  float16  what ships. The watch's Neural Engine computes only in float16.
-  float32  a test instrument, run on the Mac's CPU. If it matches PyTorch, the conversion itself is right, so
-           anything float16 then gets wrong is precision loss, not a conversion bug.
-Which processors run a model (CPU, GPU, Neural Engine) is chosen when the package is loaded, not here.
+Precisions:
+  float16: Production target (Watch ANE).
+  float32: CPU baseline for isolating fp16 precision loss from conversion bugs.
 """
 
 from pathlib import Path
@@ -21,10 +18,11 @@ from coremltools.converters.mil import register_torch_op
 from coremltools.converters.mil.frontend.torch.ops import _get_inputs
 from coremltools.converters.mil.mil import types
 
+from moonshine_coreml import REPOSITORY_ROOT
+
 # Every version saves its packages in its own folder in here.
-PACKAGES_ROOT_DIRECTORY = Path(__file__).resolve().parents[3] / "packages"
+PACKAGES_ROOT_DIRECTORY = REPOSITORY_ROOT / "packages"
 PRECISIONS = {"float16": coremltools.precision.FLOAT16, "float32": coremltools.precision.FLOAT32}
-# watchOS 11 is the oldest OS we ship to. It decides which Core ML operations the converter may use.
 DEPLOYMENT_TARGET = coremltools.target.watchOS11
 
 
@@ -38,7 +36,7 @@ def package_size_megabytes(path: Path) -> float:
 
 
 # coremltools 9.0 translates each PyTorch op into Core ML ops. These replace or add translations it gets wrong
-# or lacks. Each is registered under the PyTorch op's name, which is how coremltools finds it.
+# or lacks
 
 
 # Below this, asinh is computed from its power series.
@@ -47,16 +45,14 @@ ASINH_SERIES_LIMIT = 0.5
 
 @register_torch_op(override=True)
 def asinh(context, node):
-    """coremltools 9.0 translates asinh into a Core ML op that does not exist. The embedder compresses every
-    audio frame with asinh.
+    """coremltools 9.0 translates asinh into a Core ML op that does not exist. 
+    The naive formula, asinh(y) = log(y + sqrt(y^2 + 1)) is numerically unstable.
 
-    From ASINH_SERIES_LIMIT up: asinh(y) = sign(y) * log(|y| + sqrt(y^2 + 1)). The textbook log(y + sqrt(y^2 + 1))
-    subtracts two nearly equal numbers for negative y and loses precision in float16; working on |y| avoids that. Here
-    y = k * normalized audio, with learned k = 0.645 and |normalized audio| <= sqrt(80), so |y| <= 5.8 and y^2 + 1 can't
-    overflow float16.
-
-    Below it: y - y^3/6 + 3y^5/40 - 15y^7/336, within 6e-5 of asinh. The log formula would add a small y to about 1,
-    where float16 numbers are 0.001 apart, and so lose most of y: near-silent frames came out at cosine 0.987.
+    Our formula: 
+    if |y| >= ASINH_SERIES_LIMIT:
+        asinh(y) = sign(y) * log(|y| + sqrt(y^2 + 1))
+    if |y| < ASINH_SERIES_LIMIT:
+        asinh(y) = y - y^3/6 + 3y^5/40 - 15y^7/336
     """
     values = _get_inputs(context, node, expected=1)[0]
     squares = mil_builder.mul(x=values, y=values)
@@ -82,8 +78,7 @@ def silu(context, node):
     Engine), which dropped the encoder's float16 frames to cosine 0.75 against PyTorch on silence.
 
     silu(x) = x * sigmoid(x) = (x/2) * (1 + tanh(x/2)), built from ops that stay accurate. With no sigmoid op in
-    the graph, coremltools can't fold it back into the built-in silu. SiLU runs twice in the encoder's embedder
-    and in every decoder MLP.
+    the graph, coremltools can't fold it back into the built-in silu.
     """
     values = _get_inputs(context, node, expected=1)[0]
     half_values = mil_builder.mul(x=values, y=0.5)

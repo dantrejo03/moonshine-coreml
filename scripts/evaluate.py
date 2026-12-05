@@ -20,7 +20,7 @@ from moonshine_coreml.evaluation.evaluation import (
     raise_if_hugging_face_results_are_missing,
 )
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE
-from moonshine_coreml.data.librispeech import (
+from moonshine_coreml.evaluation.librispeech import (
     LibriSpeechUtterance,
     load_audio_samples,
     load_librispeech_test_clean_utterances,

@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy
 from transformers import AutoTokenizer, MoonshineStreamingForConditionalGeneration
 
+from moonshine_coreml import REPOSITORY_ROOT
 from moonshine_coreml.reference.encoder_window import (
     REFERENCE_ENCODER_WINDOW,
     EncoderWindow,
@@ -22,10 +23,10 @@ from moonshine_coreml.reference.encoder_window import (
     set_encoder_window,
 )
 from moonshine_coreml.reference.hugging_face_model import transcribe_with_generate
-from moonshine_coreml.data.librispeech import LibriSpeechUtterance, load_audio_samples
+from moonshine_coreml.evaluation.librispeech import LibriSpeechUtterance, load_audio_samples
 from moonshine_coreml.evaluation.text_normalization import normalize_transcript
 
-RESULTS_DIRECTORY = Path(__file__).resolve().parents[3] / "results"
+RESULTS_DIRECTORY = REPOSITORY_ROOT / "results"
 HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
 
 

@@ -28,7 +28,7 @@ from moonshine_coreml.reference.hugging_face_model import (
     max_token_count_for_audio,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.data.librispeech import (
+from moonshine_coreml.evaluation.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,

@@ -1,9 +1,9 @@
 """Loading converted packages on the Mac. Nothing here knows a model version.
 
-Which processors run a model is chosen here, at load time, not at conversion:
-  float32  CPU only: the test instrument. The CPU computes float32 exactly as asked, so this checks the conversion.
-  float16  CPU and Neural Engine: what the watch app will load. Core ML still decides per operation whether the
-           Neural Engine or the CPU runs it, so this measures accuracy on whatever this Mac picks.
+Which processors run a model is chosen here, at load time, not at conversion.
+Precisions:
+  float16: Production target (Watch ANE).
+  float32: CPU baseline for isolating fp16 precision loss from conversion bugs.
 """
 
 from pathlib import Path

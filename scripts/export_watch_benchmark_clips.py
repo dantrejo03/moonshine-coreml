@@ -19,8 +19,8 @@ from moonshine_coreml.reference.encoder_window import (
     set_encoder_window,
 )
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, generate_token_ids, load_model_and_tokenizer
-from moonshine_coreml.data.librispeech import (
-    REPOSITORY_ROOT,
+from moonshine_coreml import REPOSITORY_ROOT
+from moonshine_coreml.evaluation.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,

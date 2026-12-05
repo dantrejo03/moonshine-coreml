@@ -17,7 +17,7 @@ from pathlib import Path
 from moonshine_coreml.reference.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
 from moonshine_coreml.evaluation.evaluation import evaluate_encoder_window, find_differing_transcripts
 from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
-from moonshine_coreml.data.librispeech import load_librispeech_test_clean_utterances
+from moonshine_coreml.evaluation.librispeech import load_librispeech_test_clean_utterances
 
 PUBLISHED_TEST_CLEAN_WER_PERCENT = 4.49
 CANDIDATE_WINDOWS = {

@@ -24,3 +24,6 @@ CLAUDE.local.md
 
 # Xcode's per-user state
 xcuserdata/
+
+# The Hugging Face model card and its upload script: published to Hugging Face, kept out of this repo
+/huggingface_repo/

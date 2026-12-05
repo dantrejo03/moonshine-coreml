@@ -11,7 +11,7 @@ import pytest
 from moonshine_coreml.coreml_tools.conversion import package_path
 from moonshine_coreml.versions.v1 import coreml as v1
 from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME
-from moonshine_coreml.data.librispeech import REPOSITORY_ROOT
+from moonshine_coreml import REPOSITORY_ROOT
 from moonshine_coreml.versions.baseline import coreml as baseline
 from moonshine_coreml.versions.v1.pytorch_support import (
     AUDIO_FRAME_COUNT,
