@@ -11,17 +11,16 @@
 		B0A500000000000000001200 /* encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000100 /* encoder_float16.mlpackage */; };
 		B0A500000000000000001201 /* decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000101 /* decoder_float16.mlpackage */; };
 		B0A500000000000000002012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
-		B0A500000000000000002202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000002202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */; };
 		B0A500000000000000002203 /* v1_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000103 /* v1_decoder_float16.mlpackage */; };
 		B0A500000000000000003012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
 		B0A500000000000000003014 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
-		B0A500000000000000003202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000003202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */; };
 		B0A500000000000000003204 /* v1_stateful_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */; };
 		B0A500000000000000004012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
 		B0A500000000000000004014 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
-		B0A500000000000000004202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000004202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */; };
 		B0A500000000000000004205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */; };
-		B0A50000000000000000D214 /* v1_decoder_lab_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000114 /* v1_decoder_lab_float16.mlpackage */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,16 +28,14 @@
 		B0A500000000000000000014 /* v1_decoder_tables */ = {isa = PBXFileReference; lastKnownFileType = folder; name = v1_decoder_tables; path = ../packages/v1/v1_decoder_tables; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000100 /* encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = encoder_float16.mlpackage; path = ../packages/baseline/encoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000101 /* decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = decoder_float16.mlpackage; path = ../packages/baseline/decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_encoder4_cached_float16.mlpackage; path = ../packages/v1/v1_encoder4_cached_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_cached_chunk_encoder_float16.mlpackage; path = ../packages/v1/v1_cached_chunk_encoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000103 /* v1_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_decoder_float16.mlpackage; path = ../packages/v1/v1_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_float16.mlpackage; path = ../packages/v1/v1_stateful_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_cross_cache_float16.mlpackage; path = ../packages/v1/v1_stateful_decoder_cross_cache_float16.mlpackage; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000114 /* v1_decoder_lab_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_decoder_lab_float16.mlpackage; path = ../packages/v1/v1_decoder_lab_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000001006 /* BaselineBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BaselineBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0A500000000000000002006 /* V1CachedBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1CachedBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0A500000000000000003006 /* V1StatefulBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1StatefulBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B0A500000000000000004006 /* V1StatefulCrossCacheBenchmark.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1StatefulCrossCacheBenchmark.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		B0A50000000000000000D006 /* V1DecoderLab.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = V1DecoderLab.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -72,7 +69,6 @@
 				B0A500000000000000002006 /* V1CachedBenchmark.app */,
 				B0A500000000000000003006 /* V1StatefulBenchmark.app */,
 				B0A500000000000000004006 /* V1StatefulCrossCacheBenchmark.app */,
-				B0A50000000000000000D006 /* V1DecoderLab.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -82,11 +78,10 @@
 			children = (
 				B0A500000000000000000100 /* encoder_float16.mlpackage */,
 				B0A500000000000000000101 /* decoder_float16.mlpackage */,
-				B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */,
+				B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */,
 				B0A500000000000000000103 /* v1_decoder_float16.mlpackage */,
 				B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */,
 				B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */,
-				B0A500000000000000000114 /* v1_decoder_lab_float16.mlpackage */,
 				B0A500000000000000000012 /* watch_benchmark */,
 				B0A500000000000000000014 /* v1_decoder_tables */,
 			);
@@ -176,26 +171,6 @@
 			productReference = B0A500000000000000004006 /* V1StatefulCrossCacheBenchmark.app */;
 			productType = "com.apple.product-type.application";
 		};
-		B0A50000000000000000D005 /* V1DecoderLab */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = B0A50000000000000000D00A /* Build configuration list for PBXNativeTarget "V1DecoderLab" */;
-			buildPhases = (
-				B0A50000000000000000D007 /* Sources */,
-				B0A50000000000000000D008 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-			);
-			fileSystemSynchronizedGroups = (
-				B0A500000000000000000010 /* Transcription */,
-				B0A500000000000000000011 /* MoonshineBenchmark */,
-			);
-			name = V1DecoderLab;
-			productName = V1DecoderLab;
-			productReference = B0A50000000000000000D006 /* V1DecoderLab.app */;
-			productType = "com.apple.product-type.application";
-		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -223,7 +198,6 @@
 				B0A500000000000000002005 /* V1CachedBenchmark */,
 				B0A500000000000000003005 /* V1StatefulBenchmark */,
 				B0A500000000000000004005 /* V1StatefulCrossCacheBenchmark */,
-				B0A50000000000000000D005 /* V1DecoderLab */,
 			);
 		};
 /* End PBXProject section */
@@ -263,13 +237,6 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		B0A50000000000000000D008 /* Resources */ = {
-			isa = PBXResourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -286,7 +253,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0A500000000000000002202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000002202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */,
 				B0A500000000000000002203 /* v1_decoder_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -295,7 +262,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0A500000000000000003202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000003202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */,
 				B0A500000000000000003204 /* v1_stateful_decoder_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -304,16 +271,8 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0A500000000000000004202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000004202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */,
 				B0A500000000000000004205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */,
-			);
-			runOnlyForDeploymentPostprocessing = 0;
-		};
-		B0A50000000000000000D007 /* Sources */ = {
-			isa = PBXSourcesBuildPhase;
-			buildActionMask = 2147483647;
-			files = (
-				B0A50000000000000000D214 /* v1_decoder_lab_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -521,22 +480,6 @@
 			};
 			name = Release;
 		};
-		B0A50000000000000000D00C /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				INFOPLIST_KEY_CFBundleDisplayName = "V1 Decoder Lab";
-				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1decoderlab;
-			};
-			name = Debug;
-		};
-		B0A50000000000000000D00D /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				INFOPLIST_KEY_CFBundleDisplayName = "V1 Decoder Lab";
-				PRODUCT_BUNDLE_IDENTIFIER = com.dantrejo03.moonshinebenchmark.v1decoderlab;
-			};
-			name = Release;
-		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -581,15 +524,6 @@
 			buildConfigurations = (
 				B0A50000000000000000400C /* Debug */,
 				B0A50000000000000000400D /* Release */,
-			);
-			defaultConfigurationIsVisible = 0;
-			defaultConfigurationName = Release;
-		};
-		B0A50000000000000000D00A /* Build configuration list for PBXNativeTarget "V1DecoderLab" */ = {
-			isa = XCConfigurationList;
-			buildConfigurations = (
-				B0A50000000000000000D00C /* Debug */,
-				B0A50000000000000000D00D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

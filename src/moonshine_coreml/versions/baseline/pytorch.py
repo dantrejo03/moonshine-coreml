@@ -66,9 +66,9 @@ def prepare_encoder_inputs(audio_samples: numpy.ndarray) -> tuple[torch.Tensor, 
 
 
 class BaselineEncoder(nn.Module):
-    """HF's encoder with window B and a fixed input length: audio in, encoder frames out.
+    """HF's encoder with the paper's window and a fixed input length: audio in, encoder frames out.
 
-    Sets window B on the model it wraps, so anything else run on that model (like generate()) uses B too.
+    Sets that window on the model it wraps, so anything else run on that model (like generate()) uses it too.
 
     forward() repeats HF's encoder forward (embedder, layers, final norm: the same modules and weights) with two
     changes, neither of which changes a real frame:

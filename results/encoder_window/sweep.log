@@ -119,4 +119,4 @@
   before=all_after=all: 250/524, WER so far 147.88%
   before=all_after=all: 500/524, WER so far 145.79%
   WER 146.70%
-Graph: /Users/danieltrejo/moonshine-coreml/results/window_sweep/encoder_window_sweep.png
+Graph: results/encoder_window/sweep.png

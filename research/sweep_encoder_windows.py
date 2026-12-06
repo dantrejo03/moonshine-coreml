@@ -8,14 +8,14 @@ fully causal (after = 0) and full attention (all / all). The model was trained n
 
 Run from the top of the repo: .venv/bin/python research/sweep_encoder_windows.py
 Uses every 5th utterance by default (524 of 2620, about 50 minutes for the 30 windows); --utterance-step 1 for all.
-Finished windows are kept in results/window_sweep/summary.json, so an interrupted run picks up where it left off.
---plot-only redraws results/window_sweep/encoder_window_sweep.png from that summary without running the model.
+Finished windows are kept in results/encoder_window/sweep_summary.json, so an interrupted run picks up where it left
+off. --plot-only redraws results/encoder_window/sweep.png from that summary without running the model. The printout is
+results/encoder_window/sweep.log.
 """
 
 import argparse
 import json
 import math
-from pathlib import Path
 
 import matplotlib
 
@@ -25,7 +25,8 @@ from matplotlib.colors import LinearSegmentedColormap
 from matplotlib.patches import Rectangle
 
 from moonshine_coreml.reference.encoder_window import REFERENCE_ENCODER_WINDOW, EncoderWindow
-from moonshine_coreml.evaluation.evaluation import evaluate_encoder_window
+from moonshine_coreml import REPOSITORY_ROOT
+from moonshine_coreml.evaluation.evaluation import ENCODER_WINDOW_RESULTS_DIRECTORY, evaluate_encoder_window
 from moonshine_coreml.reference.hugging_face_model import load_model_and_tokenizer
 from moonshine_coreml.evaluation.librispeech import load_librispeech_test_clean_utterances
 
@@ -34,9 +35,9 @@ FRAMES_AFTER_VALUES = [0, 1, 2, 4, 8, None]
 PAPER_TRAINED_WINDOW = REFERENCE_ENCODER_WINDOW  # outlined on the graph
 MILLISECONDS_PER_ENCODER_FRAME = 20
 
-RESULTS_DIRECTORY = Path(__file__).resolve().parent.parent / "results" / "window_sweep"
-SUMMARY_PATH = RESULTS_DIRECTORY / "summary.json"
-GRAPH_PATH = RESULTS_DIRECTORY / "encoder_window_sweep.png"
+SUMMARY_PATH = ENCODER_WINDOW_RESULTS_DIRECTORY / "sweep_summary.json"
+GRAPH_PATH = ENCODER_WINDOW_RESULTS_DIRECTORY / "sweep.png"
+TRANSCRIPTS_DIRECTORY = ENCODER_WINDOW_RESULTS_DIRECTORY / "sweep"
 
 # Sequential blue ramp, light (few errors) to dark (many errors).
 SEQUENTIAL_BLUE_RAMP = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]
@@ -64,7 +65,7 @@ def run_sweep(utterance_step: int) -> None:
             continue
         print(f"[{window_number}/{len(windows)}] {window.label} on {len(utterances)} utterances", flush=True)
         result = evaluate_encoder_window(
-            model, tokenizer, utterances, window, RESULTS_DIRECTORY / "transcripts" / f"{key}.jsonl"
+            model, tokenizer, utterances, window, TRANSCRIPTS_DIRECTORY / f"{key}.jsonl"
         )
         summary[key] = {
             "frames_before": window.frames_before,
@@ -135,7 +136,7 @@ def plot_sweep(utterance_step: int) -> None:
     figure.tight_layout()
     GRAPH_PATH.parent.mkdir(parents=True, exist_ok=True)
     figure.savefig(GRAPH_PATH, facecolor="white")
-    print(f"Graph: {GRAPH_PATH}")
+    print(f"Graph: {GRAPH_PATH.relative_to(REPOSITORY_ROOT)}")  # relative, so a saved log names no home folder
 
 
 def main() -> None:

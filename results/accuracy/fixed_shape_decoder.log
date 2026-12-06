@@ -1,18 +1,21 @@
-Evaluating Core ML padded_cross_attention float16 on 2620 utterances
-  Core ML padded_cross_attention float16: 250/2620, WER so far 3.36%
-  Core ML padded_cross_attention float16: 500/2620, WER so far 3.29%
-  Core ML padded_cross_attention float16: 750/2620, WER so far 3.52%
-  Core ML padded_cross_attention float16: 1000/2620, WER so far 3.55%
-  Core ML padded_cross_attention float16: 1250/2620, WER so far 3.59%
-  Core ML padded_cross_attention float16: 1500/2620, WER so far 3.98%
-  Core ML padded_cross_attention float16: 1750/2620, WER so far 4.20%
-  Core ML padded_cross_attention float16: 2000/2620, WER so far 4.29%
-  Core ML padded_cross_attention float16: 2250/2620, WER so far 4.31%
-  Core ML padded_cross_attention float16: 2500/2620, WER so far 4.17%
+# The fixed-shape decoder, one token per call, with the KV cache passed in and out (self_attention_cache below):
+# float16, CPU + Neural Engine, on a Mac. Its code is stage 9 at this repo's stages-final tag. "window B" below is the
+# paper's encoder window (WRITEUP.md, Appendix A).
+Evaluating Core ML self_attention_cache float16 on 2620 utterances
+  Core ML self_attention_cache float16: 250/2620, WER so far 3.36%
+  Core ML self_attention_cache float16: 500/2620, WER so far 3.29%
+  Core ML self_attention_cache float16: 750/2620, WER so far 3.52%
+  Core ML self_attention_cache float16: 1000/2620, WER so far 3.55%
+  Core ML self_attention_cache float16: 1250/2620, WER so far 3.59%
+  Core ML self_attention_cache float16: 1500/2620, WER so far 3.98%
+  Core ML self_attention_cache float16: 1750/2620, WER so far 4.20%
+  Core ML self_attention_cache float16: 2000/2620, WER so far 4.29%
+  Core ML self_attention_cache float16: 2250/2620, WER so far 4.31%
+  Core ML self_attention_cache float16: 2500/2620, WER so far 4.17%
 
 2620 utterances, 53027 words
-  HF generate(), window B                 WER 4.34%  (2301 errors)
-  Core ML padded_cross_attention float16  WER 4.36%  (2311 errors, 1301 s)
+  HF generate(), window B               WER 4.34%  (2301 errors)
+  Core ML self_attention_cache float16  WER 4.36%  (2311 errors, 995 s)
   Transcripts differ on 28 of 2620 utterances
 
   1188-133604-0032: word errors HF 1, Core ML 2

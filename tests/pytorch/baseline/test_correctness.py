@@ -1,8 +1,8 @@
-"""versions/baseline/pytorch.py against HF: the stage 2 tests of the encoder and decoder, carried over.
+"""versions/baseline/pytorch.py against HF: the tests of the encoder and the decoder.
 
-HF gets each clip at its own length, with the sample mask that makes it apply window B. BaselineEncoder gets the
-clip zero-padded to 35 s with the frame mask from prepare_encoder_inputs. So these tests also show that the fixed
-length, the caller-made mask and the maskless embedder change no real frame.
+HF gets each clip at its own length, with the sample mask that makes it apply the paper's window. BaselineEncoder
+gets the clip zero-padded to 35 s with the frame mask from prepare_encoder_inputs. So these tests also show that the
+fixed length, the caller-made mask and the maskless embedder change no real frame.
 
 BaselineDecoder gets HF's encoder output (padded to the fixed frame count, with its mask), not BaselineEncoder's,
 so a failure there can only be the decoder's. Each step it gets the tokens HF's generate() chose so far, and its

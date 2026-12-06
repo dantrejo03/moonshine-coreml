@@ -1,7 +1,9 @@
-# Stage 9: the self-attention cache pipeline (float16, CPU + Neural Engine) on the watch, Release build, received 2026-11-23.
-# WristWhisperBenchmark target (wrist-whisper repo, branch watch-benchmark), one pipeline per launch. The Xcode console
-# filtered to "benchmark |". A separate run from the Instruments trace in internal/traces/.
-# Compare with watch_cross_attention_cache.log (stage 7, 2026-11-21, same watch and watchOS); stage 7 wasn't rerun.
+# The fixed-shape decoder pipeline (float16, CPU + Neural Engine) on the watch, Release build, received 2026-11-23.
+# Its decoder takes one token per call with every shape fixed, and the KV cache (self-attention cache) passed in and out.
+# WristWhisperBenchmark, an earlier benchmark app that isn't published, one pipeline per launch. The Xcode console
+# filtered to "benchmark |". A separate run from the Instruments trace, which isn't published (too large for git).
+# The packages' code is stage 9 at this repo's stages-final tag.
+# Compare with baseline_with_cross_attention_cache.log (2026-11-21, same watch and watchOS), which wasn't rerun.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 19 since install, low power mode off, thermal nominal
 benchmark | model load, self-attention cache pipeline, launch 19: encoder 14774.9 ms, cache builder 571.4 ms, decoder 7561.7 ms
 benchmark | memory after load: footprint 156 MB, peak since launch 158 MB, available before the limit 159 MB

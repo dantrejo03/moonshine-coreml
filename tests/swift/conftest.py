@@ -27,7 +27,7 @@ SWIFT_SOURCE_PATHS = [
 APP_PACKAGE_PATHS = [
     package_path(baseline.PACKAGES_DIRECTORY, baseline.ENCODER_PACKAGE_NAME, "float16"),
     package_path(baseline.PACKAGES_DIRECTORY, baseline.DECODER_PACKAGE_NAME, "float16"),
-    package_path(v1.PACKAGES_DIRECTORY, v1.ENCODER4_CACHED_PACKAGE_NAME, "float16"),
+    package_path(v1.PACKAGES_DIRECTORY, v1.CACHED_CHUNK_ENCODER_PACKAGE_NAME, "float16"),
     package_path(v1.PACKAGES_DIRECTORY, v1.DECODER_PACKAGE_NAME, "float16"),
     *(
         package_path(v1.PACKAGES_DIRECTORY, v1.decoder_package_name("float16", uses_cross_attention_cache), "float16")

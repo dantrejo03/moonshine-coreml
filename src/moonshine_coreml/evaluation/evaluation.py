@@ -27,7 +27,11 @@ from moonshine_coreml.evaluation.librispeech import LibriSpeechUtterance, load_a
 from moonshine_coreml.evaluation.text_normalization import normalize_transcript
 
 RESULTS_DIRECTORY = REPOSITORY_ROOT / "results"
-HUGGING_FACE_RESULTS_PATH = RESULTS_DIRECTORY / "window_comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
+# One log per pipeline, named for what ran (optimized.log is v1_stateful), and each version's per-utterance
+# transcripts in <version>/.
+ACCURACY_RESULTS_DIRECTORY = RESULTS_DIRECTORY / "accuracy"
+ENCODER_WINDOW_RESULTS_DIRECTORY = RESULTS_DIRECTORY / "encoder_window"
+HUGGING_FACE_RESULTS_PATH = ENCODER_WINDOW_RESULTS_DIRECTORY / "comparison" / f"{REFERENCE_ENCODER_WINDOW.label}.jsonl"
 
 
 def count_word_errors(reference_words: list[str], hypothesis_words: list[str]) -> int:
@@ -171,7 +175,7 @@ def print_comparison_with_hugging_face(
     hugging_face_word_error_count = sum(hugging_face_results[u.utterance_id]["word_errors"] for u in utterances)
     reference_word_count = coreml_result.reference_word_count
     differences = find_differing_transcripts(per_utterance_results_path, HUGGING_FACE_RESULTS_PATH)
-    hugging_face_label = "HF generate(), window B"
+    hugging_face_label = "HF generate(), the paper's encoder window"
     hugging_face_word_error_rate_percent = 100 * hugging_face_word_error_count / reference_word_count
     label_width = max(len(coreml_label), len(hugging_face_label))
     print(f"\n{len(utterances)} utterances, {reference_word_count} words")

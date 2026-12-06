@@ -1,6 +1,6 @@
-# IOSurface experiment on stage 9: the same packages and loop, both caches in IOSurface memory. Release build, received
-# 2026-11-23. WristWhisperBenchmark target (wrist-whisper repo, branch watch-benchmark), one pipeline per launch. The Xcode
-# console filtered to "benchmark |". Compare with watch_self_attention_cache.log (launch 19; this is launch 20).
+# IOSurface experiment on the fixed-shape decoder: the same packages and loop, both caches in IOSurface memory. Release build, received
+# 2026-11-23. WristWhisperBenchmark, an earlier benchmark app that isn't published, one pipeline per launch.
+# The Xcode console filtered to "benchmark |". Compare with fixed_shape_decoder.log (launch 19; this is launch 20).
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 20 since install, low power mode off, thermal nominal
 benchmark | model load, self-attention cache in IOSurfaces pipeline, launch 20: encoder 14899.8 ms, cache builder 582.0 ms, decoder 7925.1 ms
 benchmark | memory after load: footprint 178 MB, peak since launch 180 MB, available before the limit 137 MB

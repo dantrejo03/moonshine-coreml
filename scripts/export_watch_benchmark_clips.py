@@ -7,7 +7,7 @@ exactly 15.0 s, the most V1's own decoder takes. Writes
 data/watch_benchmark/ (gitignored), which swift/MoonshineBenchmark.xcodeproj bundles:
   clips.json   for each clip: its id, sample count, real encoder frame count, and HF generate()'s token ids and text
   <id>.f32     the clip's samples as raw little-endian float32: exactly what the Python pipeline feeds the encoder
-HF's model runs with window B, the reference every test uses. Rerun this after changing the reference.
+HF's model runs with the paper's encoder window, the reference every test uses. Rerun this after changing the reference.
 """
 
 import json

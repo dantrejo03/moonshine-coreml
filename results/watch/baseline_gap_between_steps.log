@@ -1,5 +1,5 @@
-# Stage 6 follow-up: the gap experiment, the baseline (float16, CPU + Neural Engine) on the watch, Release build, 2026-11-20.
-# WristWhisperBenchmark target (wrist-whisper repo, branch watch-benchmark, the code committed as 4f579c9), run from Xcode.
+# The gap experiment: the baseline (float16, CPU + Neural Engine) on the watch, Release build, 2026-11-20.
+# WristWhisperBenchmark, an earlier benchmark app that isn't published, run from Xcode.
 # Three full passes over the 5 clips, each with its own gap after every decoder step, timed as "added gap": none, busy
 # (the CPU spins on the clock for 12 ms) and sleep (Thread.sleep for 12 ms, which lasted about 14.5 ms). The no-gap pass
 # doubles as a second Release baseline run. One sleep-gap run of the 35 s clip is invalid: the app left the foreground.

@@ -1,7 +1,8 @@
-# Stage 7: the cross-attention cache pipeline (float16, CPU + Neural Engine) on the watch, Release build, 2026-11-21.
-# WristWhisperBenchmark target (wrist-whisper repo, branch watch-benchmark), run from Xcode, one pipeline per launch.
+# The baseline with a cross-attention cache (float16, CPU + Neural Engine) on the watch, Release build, 2026-11-21.
+# WristWhisperBenchmark, an earlier benchmark app that isn't published, run from Xcode, one pipeline per launch.
+# The packages' code is stage 7 at this repo's stages-final tag.
 # The Xcode console filtered to "benchmark |", plus one Core ML message that appeared during the model load.
-# Compare with the Release baseline in watch_baseline.log (2026-11-20, same watch and watchOS); no baseline run that day.
+# Compare with the Release baseline in baseline_for_experiments.log (2026-11-20, same watch and watchOS); no baseline run that day.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 7 since install, low power mode off, thermal nominal
 Error: Cannot retrieve vector from IRValue format int32
 benchmark | model load, cross-attention cache pipeline, launch 7: encoder 15796.2 ms, cache builder 628.6 ms, decoder 7700.4 ms

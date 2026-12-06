@@ -25,7 +25,7 @@ class EncoderWindow:
         return f"before={before}_after={after}"
 
 
-# Window B, our reference: the paper's window, 4.34% WER on test-clean (results/window_comparison.log).
+# The reference: the paper's window, 4.34% WER on test-clean (results/encoder_window/comparison.log).
 REFERENCE_ENCODER_WINDOW = EncoderWindow(frames_before=16, frames_after=4)
 
 

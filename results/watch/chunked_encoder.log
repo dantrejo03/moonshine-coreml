@@ -1,6 +1,7 @@
-# Cached V1 (float16: Accelerate embedder, v1_encoder4_cached on CPU + Neural Engine, v1_decoder) on the watch, Release
-# build, log received 2026-11-24. The app in swift/MoonshineBenchmark.xcodeproj, run from Xcode, the launch after
-# results/watch_moonshine_benchmark_baseline.log.
+# The chunked encoder with the baseline's decoder ("V1 cached" below), float16: the embedder in Swift with
+# Accelerate, the cached chunk encoder on CPU + Neural Engine, then v1_decoder, a copy of the baseline's decoder. On the
+# watch, Release build, log received 2026-11-24. The app in swift/MoonshineBenchmark.xcodeproj, run from Xcode, the launch after
+# baseline.log.
 # The Xcode console filtered to "benchmark |", plus two Core ML messages that appeared during the model load.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 2 since install, low power mode off, thermal nominal
 Error: Cannot retrieve vector from IRValue format int32

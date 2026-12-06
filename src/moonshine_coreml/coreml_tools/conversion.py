@@ -75,7 +75,7 @@ def asinh(context, node):
 @register_torch_op(override=True)
 def silu(context, node):
     """Core ML's built-in silu op is inaccurate near 0 in float16 (silu(0) up to 1.7e-3 instead of 0 on the Neural
-    Engine), which dropped the encoder's float16 frames to cosine 0.75 against PyTorch on silence.
+    Engine), which dropped the encoder's float16 frames as low as cosine 0.42 against PyTorch (WRITEUP.md, section 8).
 
     silu(x) = x * sigmoid(x) = (x/2) * (1 + tanh(x/2)), built from ops that stay accurate. With no sigmoid op in
     the graph, coremltools can't fold it back into the built-in silu.

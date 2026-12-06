@@ -17,10 +17,10 @@ import torch
 from moonshine_coreml.evaluation.comparison import cosine_per_row
 from moonshine_coreml.versions.v1.coreml import (
     DECODER_PACKAGE_NAME,
-    ENCODER4_CACHED_PACKAGE_NAME,
-    ENCODER4_PACKAGE_NAME,
-    CoreMLEncoder4,
-    CoreMLEncoder4Cached,
+    CACHED_CHUNK_ENCODER_PACKAGE_NAME,
+    OVERLAPPING_CHUNK_ENCODER_PACKAGE_NAME,
+    CoreMLOverlappingChunkEncoder,
+    CoreMLCachedChunkEncoder,
     load_v1_package,
     predict_logits,
 )
@@ -38,7 +38,7 @@ from moonshine_coreml.versions.v1.pytorch import (
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 
-# test_v1_correctness.py's bars.
+# The bars of tests/coreml/v1/test_correctness.py.
 FLOAT32_MAX_ALLOWED_DIFFERENCE = 1e-3
 FLOAT16_MIN_ALLOWED_COSINE = 0.999
 
@@ -52,16 +52,19 @@ class ChunkedEncoder:
 
 
 ENCODERS = {
-    "encoder4": ChunkedEncoder(ENCODER4_PACKAGE_NAME, OverlappingChunkEncoder, CoreMLEncoder4, encode_with_overlap),
-    "encoder4_cached": ChunkedEncoder(
-        ENCODER4_CACHED_PACKAGE_NAME, CachedChunkEncoder, CoreMLEncoder4Cached, encode_with_cache
+    "overlapping_chunks": ChunkedEncoder(
+        OVERLAPPING_CHUNK_ENCODER_PACKAGE_NAME, OverlappingChunkEncoder, CoreMLOverlappingChunkEncoder, encode_with_overlap
+    ),
+    "cached_chunks": ChunkedEncoder(
+        CACHED_CHUNK_ENCODER_PACKAGE_NAME, CachedChunkEncoder, CoreMLCachedChunkEncoder, encode_with_cache
     ),
 }
 
 
-# Every precision is loaded up front, so pytest never reloads a package between signals (see tests/coreml/conftest.py).
+# Every precision is loaded up front, so pytest never reloads a package between signals: see
+# tests/coreml/baseline/conftest.py.
 @pytest.fixture(scope="session")
-def coreml_encoders() -> dict[tuple[str, str], CoreMLEncoder4 | CoreMLEncoder4Cached]:
+def coreml_encoders() -> dict[tuple[str, str], CoreMLOverlappingChunkEncoder | CoreMLCachedChunkEncoder]:
     return {
         (encoder_name, precision_name): encoder.coreml_class.load(precision_name)
         for encoder_name, encoder in ENCODERS.items()

@@ -31,8 +31,8 @@ from moonshine_coreml.versions.v1.pytorch_support import (
     SELF_ATTENTION_STATE_SHAPE,
     ChannelLayerNorm,
     DecoderStep,
-    EncoderFront4,
-    EncoderLayer4,
+    ChunkEncoderFront,
+    ChunkEncoderLayer,
     EncoderState,
     PreparedDecoderInputs,
     WindowMasks,
@@ -57,7 +57,7 @@ from moonshine_coreml.versions.v1.pytorch_support import (
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-class Base:
+class WholeRecording:
 
     def __init__(self, model: MoonshineStreamingForConditionalGeneration):
         self.embedder = Embedder(model).eval()
@@ -362,8 +362,8 @@ class Encoder(nn.Module):
     """Normalized 5 ms frames in, encoder frames out: the linear layer, both convolutions, the 6 attention layers and
     the final norm.
 
-    Sets window B on the model it wraps, and takes the frame mask from the caller and runs the convolutions without one,
-    all as BaselineEncoder does and for the reasons given there.
+    Sets the paper's encoder window on the model it wraps, takes the frame mask from the caller, and runs the
+    convolutions without one, all as BaselineEncoder does and for the reasons given there.
     """
 
     def __init__(self, model: MoonshineStreamingForConditionalGeneration):
@@ -416,8 +416,8 @@ class OverlappingChunkEncoder(nn.Module):
         set_encoder_window(model, REFERENCE_ENCODER_WINDOW, lookahead_layer_indices(model))
         hugging_face_encoder = model.model.encoder
         check_chunk_constants(hugging_face_encoder.config.sliding_windows)
-        self.front = EncoderFront4(hugging_face_encoder.embedder)
-        self.layers = nn.ModuleList(EncoderLayer4(layer) for layer in hugging_face_encoder.layers)
+        self.front = ChunkEncoderFront(hugging_face_encoder.embedder)
+        self.layers = nn.ModuleList(ChunkEncoderLayer(layer) for layer in hugging_face_encoder.layers)
         self.final_norm = ChannelLayerNorm(hugging_face_encoder.final_norm)
         self.window_masks = WindowMasks(hugging_face_encoder.config.sliding_windows, past_key_frame_count=0)
 
@@ -466,8 +466,8 @@ class CachedChunkEncoder(nn.Module):
         hugging_face_encoder = model.model.encoder
         sliding_windows = hugging_face_encoder.config.sliding_windows
         check_chunk_constants(sliding_windows)
-        self.front = EncoderFront4(hugging_face_encoder.embedder)
-        self.layers = nn.ModuleList(EncoderLayer4(layer) for layer in hugging_face_encoder.layers)
+        self.front = ChunkEncoderFront(hugging_face_encoder.embedder)
+        self.layers = nn.ModuleList(ChunkEncoderLayer(layer) for layer in hugging_face_encoder.layers)
         self.final_norm = ChannelLayerNorm(hugging_face_encoder.final_norm)
         self.window_masks = WindowMasks(sliding_windows, past_key_frame_count=PAST_FRAMES_PER_LAYER)
 

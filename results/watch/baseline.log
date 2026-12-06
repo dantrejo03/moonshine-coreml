@@ -1,6 +1,6 @@
 # The baseline (float16, CPU + Neural Engine) on the watch, Release build, log received 2026-11-24.
 # The app in swift/MoonshineBenchmark.xcodeproj, run from Xcode: its first run on the watch, to compare with
-# results/watch_baseline.log (WristWhisperBenchmark, the same packages).
+# baseline_for_experiments.log (WristWhisperBenchmark, the same packages).
 # The Xcode console filtered to "benchmark |", plus two Core ML messages that appeared during the model load.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 1 since install, low power mode off, thermal nominal
 Error: Cannot retrieve vector from IRValue format int32

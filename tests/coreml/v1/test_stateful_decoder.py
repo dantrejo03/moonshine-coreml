@@ -16,7 +16,7 @@ from moonshine_coreml.evaluation.comparison import cosine_per_row
 from moonshine_coreml.versions.v1.coreml import (
     EMBEDDER_PACKAGE_NAME,
     CoreMLDecoder,
-    CoreMLEncoder4Cached,
+    CoreMLCachedChunkEncoder,
     TranscriberV1Stateful,
     load_v1_package,
 )
@@ -31,7 +31,7 @@ from moonshine_coreml.versions.v1.pytorch_support import (
     run_decoder_steps,
 )
 
-# test_v1_correctness.py's bars.
+# The bars of tests/coreml/v1/test_correctness.py.
 FLOAT32_MAX_ALLOWED_DIFFERENCE = 1e-3
 FLOAT16_MIN_ALLOWED_COSINE = 0.999
 
@@ -45,7 +45,8 @@ def model(reference_model_and_tokenizer):
     return reference_model_and_tokenizer[0]
 
 
-# Every precision is loaded up front, so pytest never reloads a package between signals (see tests/coreml/conftest.py).
+# Every precision is loaded up front, so pytest never reloads a package between signals: see
+# tests/coreml/baseline/conftest.py.
 @pytest.fixture(scope="module")
 def coreml_decoders(model) -> dict[tuple[str, bool], CoreMLDecoder]:
     return {
@@ -60,7 +61,9 @@ def coreml_decoders(model) -> dict[tuple[str, bool], CoreMLDecoder]:
 @pytest.fixture(scope="module")
 def audio_side_packages() -> dict:
     return {
-        precision_name: (load_v1_package(EMBEDDER_PACKAGE_NAME, precision_name), CoreMLEncoder4Cached.load(precision_name))
+        precision_name: (
+            load_v1_package(EMBEDDER_PACKAGE_NAME, precision_name), CoreMLCachedChunkEncoder.load(precision_name)
+        )
         for precision_name in PRECISION_NAMES
     }
 

@@ -2,8 +2,7 @@ import SwiftUI
 
 /// Measures one model version on the watch: model load, then release-to-text time, its parts, memory and accuracy against
 /// HF on fixed clips. Or logs which processor Core ML plans each operation for. One of the two per launch.
-/// Each scheme builds this as its own app, with one version's packages. The V1DecoderLab scheme's app bundles the decoder
-/// lab package instead and only times its decoder variants (DecoderLabRunner).
+/// Each scheme builds this as its own app, with one version's packages.
 ///
 /// Launch arguments, for running it without taps:
 ///     -runAtLaunch             loads the model and runs every clip
@@ -12,11 +11,7 @@ import SwiftUI
 struct MoonshineBenchmarkApp: App {
     var body: some Scene {
         WindowGroup {
-            if DecoderLabRunner.isInAppBundle {
-                DecoderLabView()
-            } else {
-                BenchmarkView()
-            }
+            BenchmarkView()
         }
     }
 }

@@ -1,19 +1,21 @@
+# The optimized pipeline with the cross-attention cache on (v1_stateful_cross_cache in the code): float16, CPU + Neural
+# Engine, on a Mac. "window B" below is the paper's encoder window (WRITEUP.md, Appendix A).
 Leaving out 238 of 2620 utterances, longer than 15 s
-Evaluating Core ML v1_stateful float16 on 2382 utterances
-  Core ML v1_stateful float16: 250/2382, WER so far 2.94%
-  Core ML v1_stateful float16: 500/2382, WER so far 3.57%
-  Core ML v1_stateful float16: 750/2382, WER so far 3.47%
-  Core ML v1_stateful float16: 1000/2382, WER so far 3.48%
-  Core ML v1_stateful float16: 1250/2382, WER so far 3.58%
-  Core ML v1_stateful float16: 1500/2382, WER so far 3.84%
-  Core ML v1_stateful float16: 1750/2382, WER so far 4.14%
-  Core ML v1_stateful float16: 2000/2382, WER so far 4.12%
-  Core ML v1_stateful float16: 2250/2382, WER so far 4.09%
+Evaluating Core ML v1_stateful_cross_cache float16 on 2382 utterances
+  Core ML v1_stateful_cross_cache float16: 250/2382, WER so far 2.94%
+  Core ML v1_stateful_cross_cache float16: 500/2382, WER so far 3.57%
+  Core ML v1_stateful_cross_cache float16: 750/2382, WER so far 3.47%
+  Core ML v1_stateful_cross_cache float16: 1000/2382, WER so far 3.48%
+  Core ML v1_stateful_cross_cache float16: 1250/2382, WER so far 3.55%
+  Core ML v1_stateful_cross_cache float16: 1500/2382, WER so far 3.81%
+  Core ML v1_stateful_cross_cache float16: 1750/2382, WER so far 4.11%
+  Core ML v1_stateful_cross_cache float16: 2000/2382, WER so far 4.09%
+  Core ML v1_stateful_cross_cache float16: 2250/2382, WER so far 4.07%
 
 2382 utterances, 41087 words
-  HF generate(), window B      WER 4.31%  (1772 errors)
-  Core ML v1_stateful float16  WER 4.32%  (1773 errors, 157 s)
-  Transcripts differ on 27 of 2382 utterances
+  HF generate(), window B                  WER 4.31%  (1772 errors)
+  Core ML v1_stateful_cross_cache float16  WER 4.29%  (1764 errors, 368 s)
+  Transcripts differ on 26 of 2382 utterances
 
   1188-133604-0032: word errors HF 1, Core ML 2
     LibriSpeech: IT IS ONLY A PENCIL OUTLINE BY EDWARD BURNE JONES IN ILLUSTRATION OF THE STORY OF PSYCHE IT IS THE INTRODUCTION OF PSYCHE AFTER ALL HER TROUBLES INTO HEAVEN
@@ -34,11 +36,6 @@ Evaluating Core ML v1_stateful float16 on 2382 utterances
     LibriSpeech: IF HOWEVER THEY TAKE YOUR SCALP AS I TRUST AND BELIEVE THEY WILL NOT DEPEND ON IT UNCAS AND I WILL NOT FORGET THE DEED BUT REVENGE IT AS BECOMES TRUE WARRIORS AND TRUSTY FRIENDS
     HF:          If however, they take your scalp, as I trust and believe they will not depend on it, Unkas and I will not forget the deed, but revenge it has become true warriors and trusty friends.
     Core ML:     If however, they take your scalp, as I trust and believe they will not depend on it, Unkis and I will not forget the deed, but revenge it has become true warriors and trusty friends.
-
-  1580-141083-0039: word errors HF 0, Core ML 0
-    LibriSpeech: AND THEY ARE ALL IN FOR THIS EXAMINATION YES
-    HF:          And they are all in for this examination? Yes?
-    Core ML:     And they are all in for this examination? Yes.
 
   1995-1826-0018: word errors HF 1, Core ML 0
     LibriSpeech: HER REGARD SHIFTED TO THE GREEN STALKS AND LEAVES AGAIN AND SHE STARTED TO MOVE AWAY
@@ -65,15 +62,10 @@ Evaluating Core ML v1_stateful float16 on 2382 utterances
     HF:          He weighed and rewaved the meter plates and pursued every line of investigation imaginable but all in vain.
     Core ML:     He weighed and rewaived the meter plates and pursued every line of investigation imaginable but all in vain.
 
-  4077-13754-0011: word errors HF 2, Core ML 0
-    LibriSpeech: FEDERAL JUDGES AND UNITED STATES ATTORNEYS IN UTAH WHO WERE NOT MORMONS NOR LOVERS OF MORMONISM REFUSED TO ENTERTAIN COMPLAINTS OR PROSECUTE CASES UNDER THE LAW BECAUSE OF ITS MANIFEST INJUSTICE AND INADEQUACY
-    HF:          Federal judges and United States attorneys in Utah, who are not Mormons nor lovers of Mormonism, refuse to entertain complaints or prosecute cases under the law because of its manifest injustice and inadequacy.
-    Core ML:     Federal judges and United States attorneys in Utah, who were not Mormons nor lovers of Mormonism, refused to entertain complaints or prosecute cases under the law because of its manifest injustice and inadequacy.
-
-  4446-2271-0004: word errors HF 2, Core ML 8
-    LibriSpeech: DO YOU KNOW ALEXANDER MAINHALL LOOKED WITH PERPLEXITY UP INTO THE TOP OF THE HANSOM AND RUBBED HIS PINK CHEEK WITH HIS GLOVED FINGER DO YOU KNOW I SOMETIMES THINK OF TAKING TO CRITICISM SERIOUSLY MYSELF
-    HF:          Do you know, Alexander, main hall looked with perplexity up into the top of the hansom, and rubbed his pink cheek with his gloved finger? Do you know I sometimes think of taking to criticism seriously myself?
-    Core ML:     Dino, Alexander, main hall looked with perplexity up into the top of the hansom, and rubbed his pink cheek with his gloved finger. Dino, I sometimes think of taking to criticism seriously myself.
+  4077-13751-0014: word errors HF 5, Core ML 3
+    LibriSpeech: MAKING THEIR WAY ACROSS THE RIVER MOST OF THE REFUGEES FOUND SHELTER AMONG THE MORE HOSPITABLE PEOPLE OF CLAY COUNTY AND AFTERWARD ESTABLISHED THEMSELVES IN CALDWELL COUNTY THEREIN FOUNDING THE CITY OF FAR WEST
+    HF:          Making their way across the river, most of the refugees found shelter among the more hospitable people of Clay County, and afterward established themselves in Caldwell County, they were in founding the city of Farwest.
+    Core ML:     Making their way across the river, most of the refugees found shelter among the more hospitable people of Clay County, and afterward established themselves in Caldwell County, they were in founding the city of Far West.
 
   4507-16021-0048: word errors HF 1, Core ML 1
     LibriSpeech: THIS WITHOUT RECKONING IN THE PAINS OF THE HEART AND SO IT GOES ON
@@ -90,15 +82,20 @@ Evaluating Core ML v1_stateful float16 on 2382 utterances
     HF:          Here they said, as a rascal who has been harrying our coasts,
     Core ML:     Here they said as a rascal who has been harrying our coasts.
 
-  5639-40744-0038: word errors HF 2, Core ML 2
-    LibriSpeech: JUST AT THE MOMENT WHEN THE TEARS OF THE PITYING BEHOLDERS FLOWED FASTEST AND THEIR EJACULATIONS WERE MOST EXPRESSIVE OF DESPAIR LEOCADIA GAVE SIGNS OF RECOVERY AND BROUGHT BACK GLADNESS TO THE HEARTS OF ALL
-    HF:          Just at a moment when the tears of the pitying beholders flowed fastest, and their ejaculations were most expressive of despair, Llyokedia gave signs of recovery and brought back gladness to the hearts of all.
-    Core ML:     Just at a moment when the tears of the pitying beholders flowed fastest, and their ejaculations were most expressive of despair, Lierkedia gave signs of recovery and brought back gladness to the hearts of all.
-
   5639-40744-0040: word errors HF 0, Core ML 1
     LibriSpeech: THIS WAS DONE FOR THE EVENT TOOK PLACE AT A TIME WHEN THE CONSENT OF THE PARTIES WAS SUFFICIENT FOR THE CELEBRATION OF A MARRIAGE WITHOUT ANY OF THE PRELIMINARY FORMALITIES WHICH ARE NOW SO PROPERLY REQUIRED
     HF:          This was done, for the event took place at a time when the consent of the parties was sufficient for the celebration of a marriage without any of the preliminary formalities which are now so properly required.
     Core ML:     This was done, for the event took place at a time when the consent of the parties was sufficient for the celebration of the marriage, without any of the preliminary formalities which are now so properly required.
+
+  5683-32866-0009: word errors HF 4, Core ML 3
+    LibriSpeech: I DON'T KNOW AND CAN'T SAY HOW YOU FINE GENTLEMEN DEFINE WICKEDNESS ONLY AS AN OBSCURE FEMALE I SPEAK ACCORDING TO MY LIGHTS AND HE IS GENERALLY THOUGHT THE WICKEDEST MAN IN THIS COUNTY
+    HF:          I don't know, I can't say how you find gentlemen to find wickedness only as an obscure female. I speak according to my lights, and he is generally thought the wickedest man in this county.
+    Core ML:     I don't know, and can't say how you find gentlemen to find wickedness only as an obscure female. I speak according to my lights, and he is generally thought the wickedest man in this county.
+
+  61-70970-0024: word errors HF 6, Core ML 4
+    LibriSpeech: THEY MOVED THEREAFTER CAUTIOUSLY ABOUT THE HUT GROPING BEFORE AND ABOUT THEM TO FIND SOMETHING TO SHOW THAT WARRENTON HAD FULFILLED HIS MISSION
+    HF:          They moved there after cautiously about the hut, groping before and about them to find something to show that the warrant in head fulfilled his mission.
+    Core ML:     They moved there after cautiously about the hut, groping before and about them to find something to show that the warranton had fulfilled his mission.
 
   672-122797-0016: word errors HF 1, Core ML 1
     LibriSpeech: YES THEN SOMETHING BETTER SOMETHING STILL GRANDER WILL SURELY FOLLOW OR WHEREFORE SHOULD THEY THUS ORNAMENT ME

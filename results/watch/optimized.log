@@ -1,6 +1,6 @@
-# Stateful V1, cross-attention cache off (float16: Accelerate embedder, v1_encoder4_cached on CPU + Neural Engine,
-# v1_stateful_decoder with its self-attention cache in Core ML state) on the watch, Release build, log received
-# 2026-11-27. The app's V1StatefulBenchmark scheme, run from Xcode, launch 1 after install. Skips the 35 s clip.
+# The optimized pipeline, cross-attention cache off ("V1 stateful" below), float16: the embedder in Swift with
+# Accelerate, the cached chunk encoder on CPU + Neural Engine, then v1_stateful_decoder with its KV cache in Core ML
+# state. On the watch, Release build, log received 2026-11-27. The app's V1StatefulBenchmark scheme, run from Xcode, launch 1 after install. Skips the 35 s clip.
 # The Xcode console filtered to "benchmark |"; the first line's leading "b" was lost in the copy and is restored here.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 1 since install, low power mode off, thermal nominal
 benchmark | model load, V1 stateful, launch 1: encoder 8461.3 ms, decoder 6583.3 ms

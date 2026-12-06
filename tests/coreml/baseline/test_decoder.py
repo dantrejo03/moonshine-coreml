@@ -2,7 +2,8 @@
 
 Both get identical inputs: HF's encoder output (padded to the fixed frame count, with its mask), not the encoder
 package's, so a failure here can only be the decoder's. Each step they get the tokens HF's generate() chose so far.
-Stage 2 proved BaselineDecoder matches HF, so any difference here comes from conversion or precision.
+tests/pytorch/baseline/test_correctness.py proved BaselineDecoder matches HF, so any difference here comes from
+conversion or precision.
 
     .venv/bin/python -m pytest tests/coreml/baseline/test_decoder.py -s   # -s prints each signal's numbers
 """
@@ -20,8 +21,8 @@ from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, MAX_
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 
-# float32 checks the conversion, so it gets stage 2's bar: float32 rounding gives differences around 5e-5, while the
-# logits themselves range over tens.
+# float32 checks the conversion, so it gets the PyTorch tests' bar: float32 rounding gives differences around 5e-5,
+# while the logits themselves range over tens.
 FLOAT32_MAX_ALLOWED_LOGIT_DIFFERENCE = 1e-3
 # float16 measures precision loss. A starting bar, from ~/moonshine-coreml-conversion, applied to every single step.
 FLOAT16_MIN_ALLOWED_STEP_COSINE = 0.999
@@ -104,7 +105,7 @@ def test_matches_baseline_decoder_at_the_longest_token_input(
     baseline_decoder, coreml_decoders_by_precision, precision_name
 ):
     # The decoder was traced with 4 tokens and converted to take 1 to MAX_DECODER_TOKEN_COUNT. Real clips stop well
-    # short of the cap, so random tokens and frames check the top of that range, as stage 2 did.
+    # short of the cap, so random tokens and frames check the top of that range, as the PyTorch tests do.
     generator = torch.Generator().manual_seed(0)
     hidden_size = baseline_decoder.decoder.config.encoder_config.hidden_size
     vocabulary_size = baseline_decoder.proj_out.out_features

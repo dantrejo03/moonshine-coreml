@@ -19,8 +19,8 @@ from moonshine_coreml.evaluation.comparison import cosine_per_row
 from moonshine_coreml.versions.v1.coreml import (
     DECODER_PACKAGE_NAME,
     EMBEDDER_PACKAGE_NAME,
-    ENCODER_PACKAGE_NAME,
-    TranscriberV1,
+    WHOLE_RECORDING_ENCODER_PACKAGE_NAME,
+    TranscriberV1WholeRecording,
     load_v1_package,
     predict_encoder_frames,
     predict_logits,
@@ -35,15 +35,16 @@ from moonshine_coreml.versions.v1.pytorch_support import (
 from moonshine_coreml.versions.v1.pytorch import Decoder, Embedder, Encoder
 
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
-PACKAGE_NAMES = [EMBEDDER_PACKAGE_NAME, ENCODER_PACKAGE_NAME, DECODER_PACKAGE_NAME]
+PACKAGE_NAMES = [EMBEDDER_PACKAGE_NAME, WHOLE_RECORDING_ENCODER_PACKAGE_NAME, DECODER_PACKAGE_NAME]
 
-# The bars of tests/coreml/test_encoder.py and test_decoder.py. float32 checks the conversion. float16 measures
-# precision loss, on every single frame and step: a whole-clip cosine can hide a few bad quiet frames.
+# The bars of tests/coreml/baseline/test_encoder.py and test_decoder.py. float32 checks the conversion. float16
+# measures precision loss, on every single frame and step: a whole-clip cosine can hide a few bad quiet frames.
 FLOAT32_MAX_ALLOWED_DIFFERENCE = 1e-3
 FLOAT16_MIN_ALLOWED_COSINE = 0.999
 
 
-# Every precision is loaded up front, so pytest never reloads a package between signals (see tests/coreml/conftest.py).
+# Every precision is loaded up front, so pytest never reloads a package between signals: see
+# tests/coreml/baseline/conftest.py.
 @pytest.fixture(scope="session")
 def v1_packages() -> dict[tuple[str, str], coremltools.models.MLModel]:
     return {
@@ -72,11 +73,11 @@ class EncoderSideReference:
 @pytest.fixture(scope="module")
 def encoder_side_reference(reference_model_and_tokenizer, test_audio_samples) -> EncoderSideReference:
     model, _ = reference_model_and_tokenizer
-    embedder_v1, encoder3_v1 = Embedder(model).eval(), Encoder(model).eval()
+    embedder_v1, whole_recording_encoder = Embedder(model).eval(), Encoder(model).eval()
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
         normalized_audio_frames = embedder_v1(audio_input)
-        encoder_frames = encoder3_v1(normalized_audio_frames, encoder_frame_mask)
+        encoder_frames = whole_recording_encoder(normalized_audio_frames, encoder_frame_mask)
     return EncoderSideReference(
         audio_input.numpy(), encoder_frame_mask.numpy(), normalized_audio_frames.numpy(), encoder_frames.numpy()
     )
@@ -121,9 +122,9 @@ def test_embedder_frames_match_embedder_v1(v1_packages, encoder_side_reference, 
 
 
 @pytest.mark.parametrize("precision_name", PRECISION_NAMES)
-def test_encoder_frames_match_encoder3_v1(v1_packages, encoder_side_reference, precision_name, request):
+def test_encoder_frames_match_whole_recording_encoder(v1_packages, encoder_side_reference, precision_name, request):
     coreml_frames = predict_encoder_frames(
-        v1_packages[ENCODER_PACKAGE_NAME, precision_name],
+        v1_packages[WHOLE_RECORDING_ENCODER_PACKAGE_NAME, precision_name],
         encoder_side_reference.normalized_audio_frames,
         encoder_side_reference.encoder_frame_mask,
     )[0]
@@ -214,7 +215,7 @@ def test_transcriber_token_ids_match_generate(
     v1_packages, reference_model_and_tokenizer, generate_reference, test_audio_samples, precision_name
 ):
     _, tokenizer = reference_model_and_tokenizer
-    transcriber = TranscriberV1(
+    transcriber = TranscriberV1WholeRecording(
         *(v1_packages[package_name, precision_name] for package_name in PACKAGE_NAMES), tokenizer
     )
     coreml_token_ids = transcriber.transcribe_token_ids(test_audio_samples)

@@ -1,4 +1,4 @@
-"""Converting Moonshine Streaming Tiny to Core ML for Apple Watch. See README.md for the order of work."""
+"""Converting Moonshine Streaming Tiny to Core ML for Apple Watch. See WRITEUP.md for how and why."""
 
 from pathlib import Path
 

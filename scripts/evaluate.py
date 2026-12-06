@@ -2,20 +2,21 @@
 test-clean, against HF's full model.
 
 Run from the top of the repo, after scripts/convert.py:
-    .venv/bin/python scripts/evaluate.py --version v1 | tee results/v1/coreml_v1.log
-    .venv/bin/python scripts/evaluate.py --version v1 --utterance-limit 50   # quick
+    .venv/bin/python scripts/evaluate.py --version v1_stateful | tee results/accuracy/optimized.log
+    .venv/bin/python scripts/evaluate.py --version v1_stateful --utterance-limit 50   # quick
 
-HF's transcripts come from the window B run of research/compare_window_variants.py. Prints both word error rates, then
-every utterance whose transcript differs from HF's. There is no pass bar: the run is for reading the differences.
-Per-utterance transcripts are written to results/<folder>/coreml_<version>/float16.jsonl, the folder baseline or v1; a
-quick run writes its own file, so it doesn't replace the full run's. Utterances longer than a version takes are left
-out, of HF's error rate too.
+HF's transcripts come from research/compare_window_variants.py, with the paper's window. Prints both word error
+rates, then every utterance whose transcript differs from HF's. There is no pass bar: the run is for reading the
+differences. Per-utterance transcripts are written to results/accuracy/<version>/float16.jsonl; a quick run writes its
+own file, so it doesn't replace the full run's. Utterances longer than a version takes are left out, of HF's error
+rate too.
 """
 
 import argparse
 
 from moonshine_coreml.versions.registry import MODEL_VERSIONS
 from moonshine_coreml.evaluation.evaluation import (
+    ACCURACY_RESULTS_DIRECTORY,
     evaluate_against_hugging_face,
     raise_if_hugging_face_results_are_missing,
 )
@@ -44,7 +45,7 @@ def main() -> None:
     evaluate_against_hugging_face(
         transcriber.transcribe,
         utterances,
-        model_version.results_directory / f"coreml_{arguments.version}" / f"{PRECISION_NAME}{quick_run_suffix}.jsonl",
+        ACCURACY_RESULTS_DIRECTORY / arguments.version / f"{PRECISION_NAME}{quick_run_suffix}.jsonl",
         label=f"Core ML {arguments.version} {PRECISION_NAME}",
     )
 

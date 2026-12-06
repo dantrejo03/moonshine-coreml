@@ -1,7 +1,7 @@
-# Stage 6: the baseline (float16, CPU + Neural Engine) on the watch, Release build, 2026-11-20.
-# WristWhisperBenchmark target (wrist-whisper repo, branch watch-benchmark), run from Xcode, with everything else split into parts.
+# The baseline (float16, CPU + Neural Engine) on the watch, Release build, 2026-11-20.
+# WristWhisperBenchmark, an earlier benchmark app that isn't published, run from Xcode, with everything else split into parts.
 # The Xcode console filtered to "benchmark |", plus two Core ML messages that appeared during the model load.
-# The first version of this log (commit 92e064f) came from a Debug build by mistake: watch_baseline_debug_build.log.
+# The first version of this log came from a Debug build by mistake: baseline_debug_build.log.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 5 since install, low power mode off, thermal nominal
 Error: Cannot retrieve vector from IRValue format int32
 Error: Cannot retrieve vector from IRValue format int32

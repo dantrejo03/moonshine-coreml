@@ -1,8 +1,8 @@
-# Stage 6: the baseline benchmark in a Debug build (-Onone) by mistake, 2026-11-20, with everything else split into parts.
+# The baseline benchmark in a Debug build (-Onone) by mistake, 2026-11-20, with everything else split into parts.
 # Xcode ran the WristWhisperBenchmark scheme in Debug although its scheme file said Release, until Run was set to Release in
-# Edit Scheme. The first baseline (commit 92e064f) was a Debug build the same way; this log matches it within 4% on release to text.
+# Edit Scheme. The first baseline log was a Debug build the same way; this log matches it within 4% on release to text.
 # Finding: everything else was almost all our scan for the highest of 32,768 scores, about 12 ms per step unoptimized
-# (about 0.1 ms in Release: watch_baseline.log). Core ML's parts around the prediction took 0.02 ms per step or less.
+# (about 0.1 ms in Release: baseline_for_experiments.log). Core ML's parts around the prediction took 0.02 ms per step or less.
 # The Xcode console filtered to "benchmark |", plus two Core ML messages that appeared during the model load.
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Debug build, launch 3 since install, low power mode off, thermal nominal
 Error: Cannot retrieve vector from IRValue format int32

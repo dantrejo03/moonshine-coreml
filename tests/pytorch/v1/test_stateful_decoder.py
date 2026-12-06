@@ -26,7 +26,7 @@ from moonshine_coreml.versions.v1.pytorch_support import (
 )
 from moonshine_coreml.versions.v1.pytorch import ExplicitCacheDecoder, StatefulDecoder
 
-# Stage 2's bars, on logits that range over tens, and stage 9's on the cache.
+# The bars of tests/pytorch/baseline/test_correctness.py, on logits that range over tens, and the same on the cache.
 MAX_ALLOWED_LOGIT_DIFFERENCE = 1e-3
 MAX_ALLOWED_KEY_VALUE_DIFFERENCE = 1e-3
 CACHE_SETTINGS = pytest.mark.parametrize("uses_cross_attention_cache", [False, True], ids=["cache off", "cache on"])

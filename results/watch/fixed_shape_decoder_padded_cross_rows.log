@@ -1,3 +1,9 @@
+# Padded cross-attention rows experiment on the fixed-shape decoder, Release build, 2026-11-23: the cross-attention cache's rows of 40
+# numbers padded with zeros to 64, the Neural Engine's own layout, and cut back to 40 inside the decoder. Launch 21 is
+# the padded pipeline, launch 22 the same with both caches in IOSurface memory. Compare with fixed_shape_decoder.log
+# (launch 19) and fixed_shape_decoder_iosurface.log (launch 20).
+# WristWhisperBenchmark, an earlier benchmark app that isn't published, one pipeline per launch. The packages' code is in this repo's stages-final tag.
+# The Xcode console filtered to "benchmark |".
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 21 since install, low power mode off, thermal nominal
 benchmark | model load, padded cross-attention pipeline, launch 21: encoder 14679.4 ms, cache builder 712.1 ms, decoder 7272.7 ms
 benchmark | memory after load: footprint 156 MB, peak since launch 158 MB, available before the limit 158 MB

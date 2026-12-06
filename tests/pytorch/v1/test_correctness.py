@@ -38,7 +38,7 @@ def embedder_v1(reference_model_and_tokenizer) -> Embedder:
 
 
 @pytest.fixture(scope="module")
-def encoder3_v1(reference_model_and_tokenizer) -> Encoder:
+def whole_recording_encoder(reference_model_and_tokenizer) -> Encoder:
     model, _ = reference_model_and_tokenizer
     return Encoder(model).eval()
 
@@ -84,22 +84,22 @@ def test_embedder_frames_match_hugging_face(embedder_v1, hugging_face_encoder_re
     assert torch.all(normalized_audio_frames[:, clip_frame_count:] == 0)
 
 
-def test_encoder_frames_match_hugging_face(encoder3_v1, hugging_face_encoder_reference, test_audio_samples):
+def test_encoder_frames_match_hugging_face(whole_recording_encoder, hugging_face_encoder_reference, test_audio_samples):
     _, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     hugging_face_audio_frames = hugging_face_encoder_reference.normalized_audio_frames
     normalized_audio_frames = torch.zeros(1, AUDIO_FRAME_COUNT, SAMPLES_PER_FRAME)
     normalized_audio_frames[:, : hugging_face_audio_frames.shape[1]] = hugging_face_audio_frames
     with torch.no_grad():
-        encoder_frames = encoder3_v1(normalized_audio_frames, encoder_frame_mask)
+        encoder_frames = whole_recording_encoder(normalized_audio_frames, encoder_frame_mask)
     assert_encoder_frames_match(encoder_frames, hugging_face_encoder_reference.encoder_frames)
 
 
 def test_embedder_and_encoder_joined_match_hugging_face(
-    embedder_v1, encoder3_v1, hugging_face_encoder_reference, test_audio_samples
+    embedder_v1, whole_recording_encoder, hugging_face_encoder_reference, test_audio_samples
 ):
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
-        encoder_frames = encoder3_v1(embedder_v1(audio_input), encoder_frame_mask)
+        encoder_frames = whole_recording_encoder(embedder_v1(audio_input), encoder_frame_mask)
     assert_encoder_frames_match(encoder_frames, hugging_face_encoder_reference.encoder_frames)
 
 

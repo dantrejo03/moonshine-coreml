@@ -1,6 +1,6 @@
-# Stateful V1, cross-attention cache on (float16: as results/v1/watch_stateful.log, with v1_stateful_decoder_cross_cache
-# and the cross-attention keys and values made once per clip with Accelerate) on the watch, Release build, log received
-# 2026-11-27. The app's V1StatefulCrossCacheBenchmark scheme, run from Xcode, launch 1 after install. Skips the 35 s
+# The optimized pipeline with the cross-attention cache on ("V1 stateful, cross cache" below), float16: as
+# optimized.log, with v1_stateful_decoder_cross_cache and the cross-attention keys and values made once per clip with
+# Accelerate. On the watch, Release build, log received 2026-11-27. The app's V1StatefulCrossCacheBenchmark scheme, run from Xcode, launch 1 after install. Skips the 35 s
 # clip.
 # The Xcode console filtered to "benchmark |".
 benchmark | device Watch7,4, Version 26.3 (Build 23S620), Release build, launch 1 since install, low power mode off, thermal nominal

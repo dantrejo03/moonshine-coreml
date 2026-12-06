@@ -1,3 +1,5 @@
+# The baseline: float16, CPU + Neural Engine, on a Mac. "window B" below is the paper's encoder window (WRITEUP.md,
+# Appendix A).
 Evaluating Core ML float16 on 2620 utterances
   Core ML float16: 250/2620, WER so far 3.36%
   Core ML float16: 500/2620, WER so far 3.28%

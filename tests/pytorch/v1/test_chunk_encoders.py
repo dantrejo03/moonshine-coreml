@@ -1,5 +1,6 @@
 """V1's chunked encoders. OverlappingChunkEncoder, which overlaps its chunks, against Encoder, which takes the whole clip
-at once and which test_v1_correctness.py checks against HF. Then CachedChunkEncoder against OverlappingChunkEncoder.
+at once and which test_correctness.py, in this folder, checks against HF. Then CachedChunkEncoder against
+OverlappingChunkEncoder.
 
 Every real frame is compared, so a frame kept from the wrong chunk, or one that couldn't see all its neighbours, shows.
 The clips whose lengths are around where a chunk ends or begins are noise: only their number of frames matters.
@@ -56,26 +57,26 @@ def embedder_v1(reference_model_and_tokenizer) -> Embedder:
 
 
 @pytest.fixture(scope="module")
-def encoder3_v1(reference_model_and_tokenizer) -> Encoder:
+def whole_recording_encoder(reference_model_and_tokenizer) -> Encoder:
     return Encoder(reference_model_and_tokenizer[0]).eval()
 
 
 @pytest.fixture(scope="module")
-def encoder4_v1(reference_model_and_tokenizer) -> OverlappingChunkEncoder:
+def overlapping_chunk_encoder(reference_model_and_tokenizer) -> OverlappingChunkEncoder:
     return OverlappingChunkEncoder(reference_model_and_tokenizer[0]).eval()
 
 
 @pytest.fixture(scope="module")
-def encoder4_cached_v1(reference_model_and_tokenizer) -> CachedChunkEncoder:
+def cached_chunk_encoder(reference_model_and_tokenizer) -> CachedChunkEncoder:
     return CachedChunkEncoder(reference_model_and_tokenizer[0]).eval()
 
 
 def make_encoder_input(
-    encoder3: Encoder, normalized_audio_frames: torch.Tensor, encoder_frame_mask: torch.Tensor
+    whole_recording_encoder: Encoder, normalized_audio_frames: torch.Tensor, encoder_frame_mask: torch.Tensor
 ) -> EncoderInput:
     real_frame_count = int(encoder_frame_mask.sum())
     with torch.no_grad():
-        whole_clip_frames = encoder3(normalized_audio_frames, encoder_frame_mask)[:, :real_frame_count]
+        whole_clip_frames = whole_recording_encoder(normalized_audio_frames, encoder_frame_mask)[:, :real_frame_count]
     return EncoderInput(
         normalized_audio_frames.transpose(1, 2).unsqueeze(2),
         real_frame_count,
@@ -84,15 +85,15 @@ def make_encoder_input(
 
 
 @pytest.fixture(scope="module")
-def signal_input(embedder_v1, encoder3_v1, test_audio_samples) -> EncoderInput:
+def signal_input(embedder_v1, whole_recording_encoder, test_audio_samples) -> EncoderInput:
     audio_input, encoder_frame_mask = prepare_encoder_inputs(test_audio_samples)
     with torch.no_grad():
         normalized_audio_frames = embedder_v1(audio_input)
-    return make_encoder_input(encoder3_v1, normalized_audio_frames, encoder_frame_mask)
+    return make_encoder_input(whole_recording_encoder, normalized_audio_frames, encoder_frame_mask)
 
 
 @pytest.fixture(scope="module", params=BOUNDARY_FRAME_COUNTS)
-def boundary_input(encoder3_v1, request) -> EncoderInput:
+def boundary_input(whole_recording_encoder, request) -> EncoderInput:
     """Noise of exactly this many encoder frames."""
     real_frame_count = request.param
     audio_frames = torch.zeros(1, AUDIO_FRAME_COUNT, 80)
@@ -100,7 +101,7 @@ def boundary_input(encoder3_v1, request) -> EncoderInput:
     generator = torch.Generator().manual_seed(0)
     audio_frames[:, :real_audio_frame_count] = torch.randn(1, real_audio_frame_count, 80, generator=generator)
     encoder_frame_mask = (torch.arange(ENCODER_FRAME_COUNT)[None, :] < real_frame_count).to(torch.int32)
-    return make_encoder_input(encoder3_v1, audio_frames, encoder_frame_mask)
+    return make_encoder_input(whole_recording_encoder, audio_frames, encoder_frame_mask)
 
 
 def check_frames_match(label: str, frames: torch.Tensor, expected_frames: torch.Tensor) -> None:
@@ -111,54 +112,61 @@ def check_frames_match(label: str, frames: torch.Tensor, expected_frames: torch.
     assert largest_difference <= MAX_ALLOWED_DIFFERENCE
 
 
-def test_overlap_matches_the_whole_clip_encoder(encoder4_v1, signal_input, request):
+def test_overlap_matches_the_whole_clip_encoder(overlapping_chunk_encoder, signal_input, request):
     with torch.no_grad():
         frames = encode_with_overlap(
-            encoder4_v1, signal_input.channels_first_audio_frames, signal_input.real_frame_count
+            overlapping_chunk_encoder, signal_input.channels_first_audio_frames, signal_input.real_frame_count
         )
     check_frames_match(request.node.callspec.id, frames, signal_input.whole_clip_frames)
 
 
-def test_overlap_matches_the_whole_clip_encoder_at_chunk_boundaries(encoder4_v1, boundary_input, request):
+def test_overlap_matches_the_whole_clip_encoder_at_chunk_boundaries(overlapping_chunk_encoder, boundary_input, request):
     with torch.no_grad():
         frames = encode_with_overlap(
-            encoder4_v1, boundary_input.channels_first_audio_frames, boundary_input.real_frame_count
+            overlapping_chunk_encoder, boundary_input.channels_first_audio_frames, boundary_input.real_frame_count
         )
     check_frames_match(request.node.callspec.id, frames, boundary_input.whole_clip_frames)
 
 
 def check_cache_matches_overlap(
-    label: str, encoder4_cached: CachedChunkEncoder, encoder4: OverlappingChunkEncoder, encoder_input: EncoderInput
+    label: str,
+    cached_chunk_encoder: CachedChunkEncoder,
+    overlapping_chunk_encoder: OverlappingChunkEncoder,
+    encoder_input: EncoderInput,
 ) -> None:
     arguments = (encoder_input.channels_first_audio_frames, encoder_input.real_frame_count)
     with torch.no_grad():
-        cached_frames = encode_with_cache(encoder4_cached, *arguments)
-        overlap_frames = encode_with_overlap(encoder4, *arguments)
+        cached_frames = encode_with_cache(cached_chunk_encoder, *arguments)
+        overlap_frames = encode_with_overlap(overlapping_chunk_encoder, *arguments)
     check_frames_match(label, cached_frames, overlap_frames)
 
 
-def test_cache_matches_overlap(encoder4_cached_v1, encoder4_v1, signal_input, request):
-    check_cache_matches_overlap(request.node.callspec.id, encoder4_cached_v1, encoder4_v1, signal_input)
+def test_cache_matches_overlap(cached_chunk_encoder, overlapping_chunk_encoder, signal_input, request):
+    check_cache_matches_overlap(request.node.callspec.id, cached_chunk_encoder, overlapping_chunk_encoder, signal_input)
 
 
-def test_cache_matches_overlap_at_chunk_boundaries(encoder4_cached_v1, encoder4_v1, boundary_input, request):
-    check_cache_matches_overlap(request.node.callspec.id, encoder4_cached_v1, encoder4_v1, boundary_input)
+def test_cache_matches_overlap_at_chunk_boundaries(
+    cached_chunk_encoder, overlapping_chunk_encoder, boundary_input, request
+):
+    check_cache_matches_overlap(
+        request.node.callspec.id, cached_chunk_encoder, overlapping_chunk_encoder, boundary_input
+    )
 
 
-def test_state_keeps_its_size_and_is_replaced(encoder4_cached_v1):
+def test_state_keeps_its_size_and_is_replaced(cached_chunk_encoder):
     generator = torch.Generator().manual_seed(0)
     state = make_first_state()
     key_mask = torch.zeros(1, 272, 1, 1)
     for _ in range(3):
         with torch.no_grad():
-            _, *new_state = encoder4_cached_v1(torch.randn(1, 80, 1, 1024, generator=generator), key_mask, *state)
+            _, *new_state = cached_chunk_encoder(torch.randn(1, 80, 1, 1024, generator=generator), key_mask, *state)
         expected_shapes = [(1, 320, 1, 4), (1, 640, 1, 4), (6, 320, 1, 16), (6, 320, 1, 16)]
         assert [tuple(part.shape) for part in new_state] == expected_shapes
         assert not any(torch.equal(new_part, part) for new_part, part in zip(new_state, state, strict=True))
         state = new_state
 
 
-def test_the_empty_cache_is_hidden_from_the_first_chunk(encoder4_cached_v1):
+def test_the_empty_cache_is_hidden_from_the_first_chunk(cached_chunk_encoder):
     # Whatever is in the keys and values when a clip starts, the first chunk's frames don't change.
     generator = torch.Generator().manual_seed(0)
     audio_frames = torch.randn(1, 80, 1, 1024, generator=generator)
@@ -168,8 +176,8 @@ def test_the_empty_cache_is_hidden_from_the_first_chunk(encoder4_cached_v1):
         keys=torch.randn(6, 320, 1, 16, generator=generator), values=torch.randn(6, 320, 1, 16, generator=generator)
     )
     with torch.no_grad():
-        frames, *_ = encoder4_cached_v1(audio_frames, key_mask, *first_state)
-        frames_after_garbage, *_ = encoder4_cached_v1(audio_frames, key_mask, *garbage_state)
+        frames, *_ = cached_chunk_encoder(audio_frames, key_mask, *first_state)
+        frames_after_garbage, *_ = cached_chunk_encoder(audio_frames, key_mask, *garbage_state)
     assert torch.equal(frames, frames_after_garbage)
 
 
