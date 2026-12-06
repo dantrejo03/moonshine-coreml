@@ -1,57 +1,85 @@
 # moonshine-coreml
 
-Speech-to-text on an Apple Watch's Neural Engine. Useful Sensors'
-[Moonshine Streaming Tiny](https://huggingface.co/UsefulSensors/moonshine-streaming-tiny) converted from PyTorch to
-Core ML, measured on an Apple Watch Series 9, and rebuilt around what the measurements showed. The rebuilt pipeline,
-**V1**, turns a recording into text **4.4 to 11 times faster** than a naive conversion (the **baseline**), in **a fifth
-of the memory**, with the same accuracy.
+A 9.6-second dictation becomes text in 0.35 s instead of 1.55 s, entirely on an Apple Watch.
 
-The converted models are on Hugging Face as [dantrejo03/moonshine-coreml](https://huggingface.co/dantrejo03/moonshine-coreml),
-and the Swift package [swift-moonshine-coreml](https://github.com/dantrejo03/swift-moonshine-coreml) runs them in an app.
+![Latency by recording length on Apple Watch Series 9: the baseline takes 805 to 1,554 ms for recordings of 1.3 to 9.6 s; the optimized pipeline takes 72 to 354 ms, and 919 ms for 15 s](results/latency_by_recording_length.png)
 
-![Release to text by clip length on Apple Watch Series 9: the baseline takes 805 to 1,554 ms for clips of 1.3 to 9.6 s; V1 takes 72 to 354 ms, and 919 ms for 15 s](results/release_to_text_by_clip_length.png)
+This repo converts Useful Sensors' [Moonshine Streaming Tiny](https://huggingface.co/UsefulSensors/moonshine-streaming-tiny)
+speech recognizer to Core ML and rebuilds it for an Apple Watch Series 9, measuring every change on the watch. It's
+built for push-to-talk dictation in WristWhisper, a watch-only app: transcribing on the wrist works with the phone left
+at home and no network, and the recording never leaves the watch. The rebuilt pipeline, called V1 in the code, is 4.4
+to 11 times faster than a straight conversion of the model, the baseline.
 
-|                                     | Baseline                   | V1                         |
-| ----------------------------------- | -------------------------- | -------------------------- |
-| Release to text, 1.3 s / 9.6 s clip | 805 / 1,554 ms             | 72 / 354 ms                |
-| Decoder step                        | 23 to 121 ms, growing      | 12.3 ms, flat              |
-| Memory while transcribing (peak)    | 129 MB (150)               | 24 MB (29)                 |
-| Accuracy (WER, LibriSpeech)         | 4.36% (Hugging Face 4.34%) | 4.32% (Hugging Face 4.31%) |
+|                                     | Baseline                    | Optimized (V1)        |
+| ----------------------------------- | --------------------------- | --------------------- |
+| Latency, 1.3 s / 9.6 s recording    | 805 / 1,554 ms              | 72 / 354 ms           |
+| Time per decoder step               | 23 ms at first, then grows  | 12.3 ms, flat         |
+| Memory while transcribing / at peak | 129 / 152 MB                | 24 / 29 MB            |
+| Word error rate (Hugging Face's)    | 4.36% (4.34%)               | 4.32% (4.31%)         |
 
-Release to text: from the end of the recording to the final tokens, median of 5 runs on the watch. WER on LibriSpeech
-test-clean, next to Hugging Face's own model on the same clips: all 2,620 clips for the baseline, the 2,382 up to 15 s
-for V1.
+Latency runs from the end of the recording to the transcript, median of 5 runs on the watch. Word error rate is
+measured on LibriSpeech test-clean. In brackets is Hugging Face's own model on the same clips, with the encoder window
+the Moonshine paper describes ([below](#how-it-was-checked)). The baseline was measured on all 2,620 clips and the
+optimized pipeline on the 2,382 up to 15 s, so compare each number with its brackets rather than across.
+[All the results](WRITEUP.md#11-results)
 
-## Where to look
+## What made it fast
 
-| Code | What it is |
-| --- | --- |
-| [versions/v1/pytorch.py](src/moonshine_coreml/versions/v1/pytorch.py) | the model rebuilt for the Neural Engine: chunked encoder with a cache, one-token decoder with its cache in Core ML state |
-| [versions/baseline/pytorch.py](src/moonshine_coreml/versions/baseline/pytorch.py) | the naive conversion V1 is measured against |
-| [coreml_tools/conversion.py](src/moonshine_coreml/coreml_tools/conversion.py) | fixes for coremltools' float16 ops: `asinh`, SiLU, `\|` on bools |
-| [swift/Transcription/V1/](swift/Transcription/V1/) | the pipeline on the watch: embedder with Accelerate, chunked encoder, decoder loop |
-| [swift/MoonshineBenchmark.xcodeproj](swift/MoonshineBenchmark.xcodeproj) | the watch benchmark app, one scheme per model version |
-| [tests/](tests/) | every link checked against the one before: PyTorch against Hugging Face, Core ML against PyTorch, the Swift pipeline against Hugging Face's tokens |
-| [research/](research/) | the encoder window choice and the `asinh` formula, measured |
-| [results/](results/) | the logs behind every number |
-
-## Running it
-
-Needs macOS and Python 3.11.
-
-```sh
-./setup.sh                                                   # virtualenv, pinned packages, model weights
-.venv/bin/python scripts/download_librispeech.py             # LibriSpeech test-clean into data/, about 350 MB
-.venv/bin/python -m pytest tests/pytorch                     # PyTorch against Hugging Face
-.venv/bin/python scripts/convert.py --version v1             # V1's encoder into packages/v1/
-.venv/bin/python scripts/convert.py --version v1_stateful    # V1's decoder into packages/v1/
-.venv/bin/python scripts/export_decoder_tables.py            # the tables the Swift decoder needs
-.venv/bin/python scripts/export_watch_benchmark_clips.py     # the benchmark's clips into data/watch_benchmark/
-.venv/bin/python -m pytest tests/coreml                      # Core ML against PyTorch and Hugging Face
-.venv/bin/python -m pytest tests/swift                       # the watch app's Swift, on this Mac
-.venv/bin/python scripts/evaluate.py --version v1_stateful   # WER on test-clean
+```mermaid
+flowchart LR
+    recording(["Recording"]) --> embedder
+    subgraph cpu ["CPU: Swift and Accelerate"]
+        embedder["Embedder"]
+        choose["Pick the next token"]
+    end
+    subgraph coreml ["Core ML: Neural Engine and CPU"]
+        encoder["Encoder<br/>one call per 5 s chunk"]
+        decoder["Decoder<br/>one call per token,<br/>KV cache in Core ML state"]
+    end
+    embedder --> encoder --> decoder --> choose
+    choose -->|until the end token| decoder
+    choose --> transcript(["Transcript"])
 ```
 
-`--version baseline` converts and evaluates the baseline the same way. The watch benchmark is
-`swift/MoonshineBenchmark.xcodeproj`: run a version's scheme (Release) on a watch, load the model, then "Run all
-clips"; the measurements are the `benchmark |` lines in the Xcode console.
+1. **The encoder runs in chunks, with a cache.** The baseline ran it once over a zero-padded 35 s window, so a 1-second
+   recording cost as much as a 35-second one, and most of the memory went to that window's attention masks. In chunks,
+   a recording of up to 9.6 s becomes encoder frames in 20 to 38 ms instead of 660.
+   [More](WRITEUP.md#3-fix-1-the-encoder-runs-in-chunks-with-a-cache)
+2. **Fixed shapes put the decoder on the Neural Engine, and at first made it slower.** The baseline's decoder accepted
+   any number of tokens, and Core ML ran every step after the first on the CPU, each slower than the last. With every
+   shape fixed, every step ran on the Neural Engine at a flat 48 ms. That only beats the baseline's growing steps on
+   long transcripts, so short dictations got up to 24% slower until the next change.
+   [More](WRITEUP.md#4-fix-2-a-decoder-with-fixed-shapes-one-token-per-call)
+3. **The KV cache lives in Core ML state.** Of each 48 ms step, the Neural Engine's math took 12 ms. Most of the rest
+   was likely spent copying the KV cache, the decoder's memory of earlier tokens, in and out of every call. Core ML
+   state keeps it inside the model between calls, and a step now takes 12.3 ms.
+   [More](WRITEUP.md#5-fix-3-the-kv-cache-lives-in-core-ml-state)
+
+It also took rewriting three operations that coremltools converts badly at float16, the only precision the Neural
+Engine computes in. Core ML's built-in SiLU alone pushed 96% of the encoder's frames below the accuracy bar.
+[More](WRITEUP.md#8-making-float16-correct)
+
+## How it was checked
+
+Each step of the conversion is tested against the one before it, back to Hugging Face's model, and every timed run of
+the optimized pipeline on the watch gave Hugging Face's exact tokens
+([correctness](WRITEUP.md#9-how-correctness-was-checked), [speed](WRITEUP.md#10-how-speed-was-measured)). Along the
+way, the checks found what looks like an off-by-one in the
+[attention mask in transformers](https://github.com/huggingface/transformers/blob/v5.22.2/src/transformers/models/moonshine_streaming/modeling_moonshine_streaming.py#L357-L358),
+against the [Moonshine paper](https://download.moonshine.ai/docs/moonshine_streaming_paper.pdf): with the paper's
+window, Hugging Face's model scores 4.34% instead of 4.52%, so every comparison here uses the paper's window
+([details](WRITEUP.md#appendix-a-hugging-faces-encoder-window-doesnt-match-the-paper)). Limits: one watch,
+English only, recordings up to 15 s, and accuracy measured on read audiobooks
+([all of them](WRITEUP.md#12-limitations-and-open-questions)).
+
+## Links
+
+- [The writeup](WRITEUP.md): the whole story, with the evidence for every number.
+- The models on Hugging Face:
+  [dantrejo03/moonshine-streaming-tiny-coreml](https://huggingface.co/dantrejo03/moonshine-streaming-tiny-coreml).
+- The Swift package that runs them in an app: [swift-moonshine-coreml](https://github.com/dantrejo03/swift-moonshine-coreml).
+- The code: the optimized pipeline in [versions/v1/pytorch.py](src/moonshine_coreml/versions/v1/pytorch.py) and
+  [swift/Transcription/V1/](swift/Transcription/V1/), the float16 fixes in
+  [coreml_tools/conversion.py](src/moonshine_coreml/coreml_tools/conversion.py), the checks in [tests/](tests/), and
+  the logs behind every number in [results/](results/).
+- [Reproducing](WRITEUP.md#appendix-b-reproducing) everything, from setup to the watch benchmark.

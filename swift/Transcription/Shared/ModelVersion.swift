@@ -24,7 +24,7 @@ enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
     var encoderPackageName: String {
         switch self {
         case .baseline: "encoder_float16"
-        case .v1Cached, .v1Stateful, .v1StatefulCrossCache: "v1_encoder4_cached_float16"
+        case .v1Cached, .v1Stateful, .v1StatefulCrossCache: "v1_cached_chunk_encoder_float16"
         }
     }
 
@@ -63,7 +63,7 @@ enum ModelVersion: String, CaseIterable, Sendable, CustomStringConvertible {
         let url = directory.appending(path: "\(name).mlmodelc")
         guard FileManager.default.fileExists(atPath: url.path) else {
             throw BenchmarkFailure("\(name).mlmodelc is missing; run scripts/convert.py --version baseline, "
-                + "--model v1 and --model v1_stateful, then rebuild")
+                + "--version v1 and --version v1_stateful, then rebuild")
         }
         return url
     }

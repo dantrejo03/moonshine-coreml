@@ -148,7 +148,7 @@ ENCODER_CHUNK_FRAME_COUNT = 256
 AUDIO_FRAMES_PER_ENCODER_FRAME = 4  # the two stride-2 convolutions
 # A chunk's last frames can't see all 4 frames ahead that each of the 4 lookahead layers looks, so they are wrong.
 LOOKAHEAD_FRAME_COUNT = 16
-# Frames of the past a layer looks at (window B's 16).
+# Frames of the past a layer looks at (16 in the paper's window).
 PAST_FRAMES_PER_LAYER = 16
 # A later chunk's first frames are wrong too. The convolutions see zeros instead of the past, which spoils 3 frames, and
 # then every layer spoils the 16 after the frames that were already wrong.
@@ -236,7 +236,7 @@ def check_chunk_constants(sliding_windows: list[list[int]]) -> None:
         raise ValueError(f"the chunk constants don't fit windows {sliding_windows}")
 
 
-class EncoderFront4(nn.Module):
+class ChunkEncoderFront(nn.Module):
     """Encoder's linear layer and two convolutions: 5 ms frames in, the first attention layer's input out."""
 
     def __init__(self, hugging_face_embedder: nn.Module):
@@ -295,7 +295,7 @@ class WindowMasks(nn.Module):
         return [masks[window_index] for window_index in self.window_index_by_layer]
 
 
-class EncoderLayer4(nn.Module):
+class ChunkEncoderLayer(nn.Module):
     """One attention layer of HF's encoder: attention then feed-forward, each after a norm and added to its input."""
 
     def __init__(self, hugging_face_layer: nn.Module):

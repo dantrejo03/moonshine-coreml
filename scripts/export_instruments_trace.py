@@ -5,7 +5,7 @@ Turns an Xcode Instruments Allocations/Leaks .trace into files an LLM can read.
 Instruments' own tables (Allocations > Statistics, Allocations List, VM Tracker > Regions Map) are exported with
 `xctrace export`. Run from the top of the repo, on a Mac with Xcode 13 or later:
 
-    python3 scripts/export_instruments_trace.py internal/traces/stage8_memory_cache_pipeline.trace
+    python3 scripts/export_instruments_trace.py MyApp.trace
     python3 scripts/export_instruments_trace.py MyApp.trace -o MyApp_llm --top 50 --calltree calltree.txt
 
 What you get (in MyApp_llm/, next to the trace, unless you pass -o):

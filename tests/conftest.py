@@ -1,6 +1,7 @@
 """Shared test fixtures.
 
-The HF model loads once per test run, with window B set. HF's reference and our modules share its weights.
+The HF model loads once per test run, with the paper's encoder window set. HF's reference and our modules share its
+weights.
 
 Test signals, one set for every test:
   - 5 clips spread by length, from the shortest (1.3 s) to the longest (35 s) in test-clean. The shortest is where
@@ -28,7 +29,7 @@ from moonshine_coreml.reference.hugging_face_model import (
     max_token_count_for_audio,
     prepare_hugging_face_inputs,
 )
-from moonshine_coreml.data.librispeech import (
+from moonshine_coreml.evaluation.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,
@@ -80,7 +81,7 @@ SIGNAL_NAMES_UP_TO_15_SECONDS = [
 
 @pytest.fixture(scope="session")
 def reference_model_and_tokenizer() -> tuple[MoonshineStreamingForConditionalGeneration, AutoTokenizer]:
-    """HF's model with window B: what every test is compared against."""
+    """HF's model with the paper's encoder window: what every test is compared against."""
     model, tokenizer = load_model_and_tokenizer()
     set_encoder_window(model, REFERENCE_ENCODER_WINDOW, lookahead_layer_indices(model))
     return model, tokenizer

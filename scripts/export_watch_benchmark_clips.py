@@ -7,7 +7,7 @@ exactly 15.0 s, the most V1's own decoder takes. Writes
 data/watch_benchmark/ (gitignored), which swift/MoonshineBenchmark.xcodeproj bundles:
   clips.json   for each clip: its id, sample count, real encoder frame count, and HF generate()'s token ids and text
   <id>.f32     the clip's samples as raw little-endian float32: exactly what the Python pipeline feeds the encoder
-HF's model runs with window B, the reference every test uses. Rerun this after changing the reference.
+HF's model runs with the paper's encoder window, the reference every test uses. Rerun this after changing the reference.
 """
 
 import json
@@ -19,8 +19,8 @@ from moonshine_coreml.reference.encoder_window import (
     set_encoder_window,
 )
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, generate_token_ids, load_model_and_tokenizer
-from moonshine_coreml.data.librispeech import (
-    REPOSITORY_ROOT,
+from moonshine_coreml import REPOSITORY_ROOT
+from moonshine_coreml.evaluation.librispeech import (
     load_audio_samples,
     load_librispeech_test_clean_utterances,
     select_utterances_spread_by_length,

@@ -69,7 +69,7 @@ struct V1CachedEncoder: AudioToEncoderFrames {
     func encode(
         _ audioSamples: [Float], realEncoderFrameCount: Int, encoderFrameMask: MLFeatureValue
     ) throws -> (encoderFrames: MLFeatureValue, parts: [EncodingPartDuration]) {
-        // Zero after the clip's last real frame, as TranscriberV1Encoder4 gives the decoder.
+        // Zero after the clip's last real frame, as TranscriberV1OverlappingChunks gives the decoder.
         let encoderFrames = try MLMultiArray(
             shape: [1, NSNumber(value: MoonshineModel.encoderFrameCount), NSNumber(value: MoonshineModel.encoderChannelCount)],
             dataType: .float32

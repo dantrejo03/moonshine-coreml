@@ -1,13 +1,14 @@
 """Version 1 in Core ML: its packages, what goes in and out of each, and how they join into transcribers.
 
 The first section's packages, converted by convert_packages:
-    embedder_coreml: audio_samples                                 -> normalized_audio_frames   once per clip
-    encoder3:        normalized_audio_frames, encoder_frame_mask   -> encoder_frames            once per clip
-    decoder:         token_ids, encoder_frames, encoder_frame_mask -> logits                    once per token
+    embedder_coreml:          audio_samples                                 -> normalized_audio_frames   once per clip
+    whole_recording_encoder:  normalized_audio_frames, encoder_frame_mask   -> encoder_frames            once per clip
+    decoder:                  token_ids, encoder_frames, encoder_frame_mask -> logits                    once per token
 
-    encoder4 and encoder4_cached do encoder3's work in chunks of 256 encoder frames, on four-dimensional tensors:
-    encoder4:        channels_first_audio_frames, key_mask         -> encoder_frames            once per chunk
-    encoder4_cached: the same and an EncoderState                  -> encoder_frames and the next EncoderState
+    The chunk encoders do the whole-recording encoder's work in chunks of 256 encoder frames, on four-dimensional
+    tensors:
+    overlapping_chunk_encoder: channels_first_audio_frames, key_mask        -> encoder_frames            once per chunk
+    cached_chunk_encoder:      the same and an EncoderState                 -> encoder_frames and the next EncoderState
     Their inputs and outputs are in the package's own precision, as AudioFrameReformatter.swift makes float16.
 
 The second section's packages, converted by convert_stateful_packages: V1's own decoder, one token per step.
@@ -20,16 +21,18 @@ The second section's packages, converted by convert_stateful_packages: V1's own 
     tested, the earlier project found that the rows it writes are wrong.
 
 The transcribers, audio in and text out:
-    TranscriberV1              embedder, encoder3, decoder
-    TranscriberV1Encoder4      embedder, encoder4 per chunk, decoder: a difference from TranscriberV1 is the encoder's
-    TranscriberV1Stateful      embedder, encoder4_cached per chunk, a stateful decoder, cross-attention cache off or on
+    TranscriberV1WholeRecording     embedder, whole-recording encoder, decoder
+    TranscriberV1OverlappingChunks  embedder, overlapping-chunk encoder, decoder: a difference from
+                                    TranscriberV1WholeRecording is the chunking's
+    TranscriberV1Stateful           embedder, cached-chunk encoder, a stateful decoder, cross-attention cache off or on:
+                                    the optimized pipeline
 
-    from moonshine_coreml.versions.v1.coreml import TranscriberV1
-    TranscriberV1.load("float16").transcribe(audio_samples)
+    from moonshine_coreml.versions.v1.coreml import TranscriberV1Stateful
+    TranscriberV1Stateful.load("float16", uses_cross_attention_cache=False).transcribe(audio_samples)
 
 EmbedderAccelerate.swift does embedder_coreml's work with Accelerate. embedder_coreml at float32 is its reference. The
-app's V1CachedEncoder.swift uses encoder4_cached. The Swift files are in swift/Transcription/. The PyTorch modules are
-in pytorch.py next to this file.
+app's V1CachedEncoder.swift uses cached_chunk_encoder. The Swift files are in swift/Transcription/. The PyTorch
+modules are in pytorch.py next to this file.
 """
 
 import functools
@@ -82,21 +85,21 @@ from moonshine_coreml.versions.v1.pytorch_support import (
 )
 
 # ---------------------------------------------------------------------------------------------------------------------
-# Embedder, encoders and the baseline's decoder: TranscriberV1 and TranscriberV1Encoder4
+# Embedder, encoders and the baseline's decoder: TranscriberV1WholeRecording and TranscriberV1OverlappingChunks
 # ---------------------------------------------------------------------------------------------------------------------
 
 PACKAGES_DIRECTORY = PACKAGES_ROOT_DIRECTORY / "v1"
 # Package names start with the version because the watch app bundles packages from several directories side by side.
 EMBEDDER_PACKAGE_NAME = "v1_embedder_coreml"
-ENCODER_PACKAGE_NAME = "v1_encoder3"
-ENCODER4_PACKAGE_NAME = "v1_encoder4"
-ENCODER4_CACHED_PACKAGE_NAME = "v1_encoder4_cached"
+WHOLE_RECORDING_ENCODER_PACKAGE_NAME = "v1_whole_recording_encoder"
+OVERLAPPING_CHUNK_ENCODER_PACKAGE_NAME = "v1_overlapping_chunk_encoder"
+CACHED_CHUNK_ENCODER_PACKAGE_NAME = "v1_cached_chunk_encoder"
 DECODER_PACKAGE_NAME = "v1_decoder"
 
-# Encoder4's and Encoder4Cached's numbers, in and out.
-ENCODER4_DTYPE_BY_PRECISION_NAME = {"float16": numpy.float16, "float32": numpy.float32}
-ENCODER4_STATE_INPUT_NAMES = ["first_convolution_inputs", "second_convolution_inputs", "past_keys", "past_values"]
-ENCODER4_STATE_OUTPUT_NAMES = [f"new_{input_name}" for input_name in ENCODER4_STATE_INPUT_NAMES]
+# The chunk encoders' numbers, in and out.
+CHUNK_ENCODER_DTYPE_BY_PRECISION_NAME = {"float16": numpy.float16, "float32": numpy.float32}
+CHUNK_ENCODER_STATE_INPUT_NAMES = ["first_convolution_inputs", "second_convolution_inputs", "past_keys", "past_values"]
+CHUNK_ENCODER_STATE_OUTPUT_NAMES = [f"new_{input_name}" for input_name in CHUNK_ENCODER_STATE_INPUT_NAMES]
 # Traced with several tokens so the causal mask between them is part of what gets recorded.
 DECODER_TRACE_TOKEN_COUNT = 4
 
@@ -107,9 +110,11 @@ def convert_packages(
     """Every V1 package, by its name."""
     return {
         EMBEDDER_PACKAGE_NAME: convert_embedder(Embedder(model), precision),
-        ENCODER_PACKAGE_NAME: convert_encoder(Encoder(model), precision),
-        ENCODER4_PACKAGE_NAME: convert_encoder4(OverlappingChunkEncoder(model), precision),
-        ENCODER4_CACHED_PACKAGE_NAME: convert_encoder4_cached(CachedChunkEncoder(model), precision),
+        WHOLE_RECORDING_ENCODER_PACKAGE_NAME: convert_encoder(Encoder(model), precision),
+        OVERLAPPING_CHUNK_ENCODER_PACKAGE_NAME: convert_overlapping_chunk_encoder(
+            OverlappingChunkEncoder(model), precision
+        ),
+        CACHED_CHUNK_ENCODER_PACKAGE_NAME: convert_cached_chunk_encoder(CachedChunkEncoder(model), precision),
         DECODER_PACKAGE_NAME: convert_decoder(Decoder(model), precision),
     }
 
@@ -172,27 +177,29 @@ def convert_decoder(decoder: Decoder, precision: coremltools.precision) -> corem
     )
 
 
-def convert_encoder4(encoder: OverlappingChunkEncoder, precision: coremltools.precision) -> coremltools.models.MLModel:
-    example_inputs = make_encoder4_example_inputs(key_count=ENCODER_CHUNK_FRAME_COUNT)
+def convert_overlapping_chunk_encoder(
+    encoder: OverlappingChunkEncoder, precision: coremltools.precision
+) -> coremltools.models.MLModel:
+    example_inputs = make_chunk_encoder_example_inputs(key_count=ENCODER_CHUNK_FRAME_COUNT)
     return convert_in_its_own_precision(
         encoder, example_inputs, ["channels_first_audio_frames", "key_mask"], ["encoder_frames"], precision
     )
 
 
-def convert_encoder4_cached(
+def convert_cached_chunk_encoder(
     encoder: CachedChunkEncoder, precision: coremltools.precision
 ) -> coremltools.models.MLModel:
-    example_inputs = make_encoder4_example_inputs(key_count=PAST_FRAMES_PER_LAYER + ENCODER_CHUNK_FRAME_COUNT)
+    example_inputs = make_chunk_encoder_example_inputs(key_count=PAST_FRAMES_PER_LAYER + ENCODER_CHUNK_FRAME_COUNT)
     return convert_in_its_own_precision(
         encoder,
         (*example_inputs, *make_first_state()),
-        ["channels_first_audio_frames", "key_mask", *ENCODER4_STATE_INPUT_NAMES],
-        ["encoder_frames", *ENCODER4_STATE_OUTPUT_NAMES],
+        ["channels_first_audio_frames", "key_mask", *CHUNK_ENCODER_STATE_INPUT_NAMES],
+        ["encoder_frames", *CHUNK_ENCODER_STATE_OUTPUT_NAMES],
         precision,
     )
 
 
-def make_encoder4_example_inputs(key_count: int) -> tuple[torch.Tensor, torch.Tensor]:
+def make_chunk_encoder_example_inputs(key_count: int) -> tuple[torch.Tensor, torch.Tensor]:
     audio_frame_count = ENCODER_CHUNK_FRAME_COUNT * AUDIO_FRAMES_PER_ENCODER_FRAME
     return torch.randn(1, SAMPLES_PER_FRAME, 1, audio_frame_count), torch.zeros(1, key_count, 1, 1)
 
@@ -206,7 +213,7 @@ def convert_in_its_own_precision(
 ) -> coremltools.models.MLModel:
     """Inputs and outputs in the package's precision, so that float16 has no conversion at either end."""
     precision_name = next(name for name, value in PRECISIONS.items() if value == precision)
-    dtype = ENCODER4_DTYPE_BY_PRECISION_NAME[precision_name]
+    dtype = CHUNK_ENCODER_DTYPE_BY_PRECISION_NAME[precision_name]
     return convert_module(
         module,
         example_inputs=example_inputs,
@@ -257,17 +264,18 @@ def predict_logits(
 
 
 @dataclass(frozen=True)
-class CoreMLEncoder4:
-    """Encoder4's package, called as OverlappingChunkEncoder is, so encode_with_overlap takes either. float32 torch
-    tensors in and out."""
+class CoreMLOverlappingChunkEncoder:
+    """The overlapping-chunk encoder's package, called as OverlappingChunkEncoder is, so encode_with_overlap takes
+    either. float32 torch tensors in and out."""
 
     encoder_model: coremltools.models.MLModel
     dtype: type[numpy.floating]
 
     @classmethod
-    def load(cls, precision_name: str) -> "CoreMLEncoder4":
+    def load(cls, precision_name: str) -> "CoreMLOverlappingChunkEncoder":
         return cls(
-            load_v1_package(ENCODER4_PACKAGE_NAME, precision_name), ENCODER4_DTYPE_BY_PRECISION_NAME[precision_name]
+            load_v1_package(OVERLAPPING_CHUNK_ENCODER_PACKAGE_NAME, precision_name),
+            CHUNK_ENCODER_DTYPE_BY_PRECISION_NAME[precision_name],
         )
 
     def __call__(self, channels_first_audio_frames: torch.Tensor, key_mask: torch.Tensor) -> torch.Tensor:
@@ -277,18 +285,18 @@ class CoreMLEncoder4:
 
 
 @dataclass(frozen=True)
-class CoreMLEncoder4Cached:
-    """Encoder4Cached's package, called as CachedChunkEncoder is, so encode_with_cache takes either. float32 torch
-    tensors in and out."""
+class CoreMLCachedChunkEncoder:
+    """The cached-chunk encoder's package, called as CachedChunkEncoder is, so encode_with_cache takes either.
+    float32 torch tensors in and out."""
 
     encoder_model: coremltools.models.MLModel
     dtype: type[numpy.floating]
 
     @classmethod
-    def load(cls, precision_name: str) -> "CoreMLEncoder4Cached":
+    def load(cls, precision_name: str) -> "CoreMLCachedChunkEncoder":
         return cls(
-            load_v1_package(ENCODER4_CACHED_PACKAGE_NAME, precision_name),
-            ENCODER4_DTYPE_BY_PRECISION_NAME[precision_name],
+            load_v1_package(CACHED_CHUNK_ENCODER_PACKAGE_NAME, precision_name),
+            CHUNK_ENCODER_DTYPE_BY_PRECISION_NAME[precision_name],
         )
 
     def __call__(
@@ -297,9 +305,9 @@ class CoreMLEncoder4Cached:
         inputs = {
             "channels_first_audio_frames": channels_first_audio_frames,
             "key_mask": key_mask,
-            **dict(zip(ENCODER4_STATE_INPUT_NAMES, state, strict=True)),
+            **dict(zip(CHUNK_ENCODER_STATE_INPUT_NAMES, state, strict=True)),
         }
-        output_names = ["encoder_frames", *ENCODER4_STATE_OUTPUT_NAMES]
+        output_names = ["encoder_frames", *CHUNK_ENCODER_STATE_OUTPUT_NAMES]
         return predict_in_precision(self.encoder_model, inputs, output_names, self.dtype)
 
 
@@ -314,17 +322,17 @@ def predict_in_precision(
 
 
 @dataclass(frozen=True)
-class TranscriberV1:
+class TranscriberV1WholeRecording:
     embedder_model: coremltools.models.MLModel
     encoder_model: coremltools.models.MLModel
     decoder_model: coremltools.models.MLModel
     tokenizer: AutoTokenizer
 
     @classmethod
-    def load(cls, precision_name: str) -> "TranscriberV1":
+    def load(cls, precision_name: str) -> "TranscriberV1WholeRecording":
         return cls(
             load_v1_package(EMBEDDER_PACKAGE_NAME, precision_name),
-            load_v1_package(ENCODER_PACKAGE_NAME, precision_name),
+            load_v1_package(WHOLE_RECORDING_ENCODER_PACKAGE_NAME, precision_name),
             load_v1_package(DECODER_PACKAGE_NAME, precision_name),
             load_tokenizer(),
         )
@@ -345,17 +353,17 @@ class TranscriberV1:
 
 
 @dataclass(frozen=True)
-class TranscriberV1Encoder4:
+class TranscriberV1OverlappingChunks:
     embedder_model: coremltools.models.MLModel
-    encoder: CoreMLEncoder4
+    encoder: CoreMLOverlappingChunkEncoder
     decoder_model: coremltools.models.MLModel
     tokenizer: AutoTokenizer
 
     @classmethod
-    def load(cls, precision_name: str) -> "TranscriberV1Encoder4":
+    def load(cls, precision_name: str) -> "TranscriberV1OverlappingChunks":
         return cls(
             load_v1_package(EMBEDDER_PACKAGE_NAME, precision_name),
-            CoreMLEncoder4.load(precision_name),
+            CoreMLOverlappingChunkEncoder.load(precision_name),
             load_v1_package(DECODER_PACKAGE_NAME, precision_name),
             load_tokenizer(),
         )
@@ -384,7 +392,7 @@ class TranscriberV1Encoder4:
 # ---------------------------------------------------------------------------------------------------------------------
 
 
-# The longest clip the stateful decoders take; TranscriberV1 and TranscriberV1Encoder4 take 35 s.
+# The longest clip the stateful decoders take; TranscriberV1WholeRecording and TranscriberV1OverlappingChunks take 35 s.
 MAX_AUDIO_SAMPLE_COUNT = MAX_RECORDING_SAMPLE_COUNT
 # Written by scripts/export_decoder_tables.py, for the app's Swift.
 DECODER_TABLES_DIRECTORY = PACKAGES_DIRECTORY / "v1_decoder_tables"
@@ -548,7 +556,7 @@ class CoreMLDecoder:
 class TranscriberV1Stateful:
     model: MoonshineStreamingForConditionalGeneration  # for what Swift does: the positions and the projections
     embedder_package: coremltools.models.MLModel
-    encoder: CoreMLEncoder4Cached
+    encoder: CoreMLCachedChunkEncoder
     decoder: CoreMLDecoder
     tokenizer: AutoTokenizer
 
@@ -558,7 +566,7 @@ class TranscriberV1Stateful:
         return cls(
             model,
             load_v1_package(EMBEDDER_PACKAGE_NAME, precision_name),
-            CoreMLEncoder4Cached.load(precision_name),
+            CoreMLCachedChunkEncoder.load(precision_name),
             CoreMLDecoder.load(model, precision_name, uses_cross_attention_cache),
             tokenizer,
         )

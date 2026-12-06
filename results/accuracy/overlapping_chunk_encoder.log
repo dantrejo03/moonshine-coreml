@@ -1,0 +1,263 @@
+# The overlapping-chunk encoder, with the baseline's decoder (v1_encoder4 below, v1_overlapping_chunks in the code now):
+# float16, CPU + Neural Engine, on a Mac. "window B" below is the paper's encoder window (WRITEUP.md, Appendix A).
+Evaluating Core ML v1_encoder4 float16 on 2620 utterances
+  Core ML v1_encoder4 float16: 250/2620, WER so far 3.35%
+  Core ML v1_encoder4 float16: 500/2620, WER so far 3.31%
+  Core ML v1_encoder4 float16: 750/2620, WER so far 3.53%
+  Core ML v1_encoder4 float16: 1000/2620, WER so far 3.55%
+  Core ML v1_encoder4 float16: 1250/2620, WER so far 3.57%
+  Core ML v1_encoder4 float16: 1500/2620, WER so far 3.97%
+  Core ML v1_encoder4 float16: 1750/2620, WER so far 4.18%
+  Core ML v1_encoder4 float16: 2000/2620, WER so far 4.28%
+  Core ML v1_encoder4 float16: 2250/2620, WER so far 4.30%
+  Core ML v1_encoder4 float16: 2500/2620, WER so far 4.16%
+
+2620 utterances, 53027 words
+  HF generate(), window B      WER 4.34%  (2301 errors)
+  Core ML v1_encoder4 float16  WER 4.36%  (2310 errors, 553 s)
+  Transcripts differ on 49 of 2620 utterances
+
+  1188-133604-0032: word errors HF 1, Core ML 2
+    LibriSpeech: IT IS ONLY A PENCIL OUTLINE BY EDWARD BURNE JONES IN ILLUSTRATION OF THE STORY OF PSYCHE IT IS THE INTRODUCTION OF PSYCHE AFTER ALL HER TROUBLES INTO HEAVEN
+    HF:          It is only a pencil outline by Edward Bern Jones, in illustration of the story of Psyche. It is the introduction of Psyche after all her troubles into heaven.
+    Core ML:     It is only a pencil outline by Edward Bernjones, in illustration of the story of Psyche. It is the introduction of Psyche, after all her troubles into heaven.
+
+  121-127105-0004: word errors HF 0, Core ML 0
+    LibriSpeech: THE STORY'S WRITTEN
+    HF:          The story's written
+    Core ML:     The story's written.
+
+  1221-135766-0000: word errors HF 0, Core ML 0
+    LibriSpeech: HOW STRANGE IT SEEMED TO THE SAD WOMAN AS SHE WATCHED THE GROWTH AND THE BEAUTY THAT BECAME EVERY DAY MORE BRILLIANT AND THE INTELLIGENCE THAT THREW ITS QUIVERING SUNSHINE OVER THE TINY FEATURES OF THIS CHILD
+    HF:          How strange it seemed to the sad woman as she watched the growth and the beauty that became every day more brilliant, and the intelligence that threw its quivering sunshine over the tiny features of this child.
+    Core ML:     How strange it seemed to the sad woman as she watched the growth and the beauty that became every day more brilliant and the intelligence that threw its quivering sunshine over the tiny features of this child.
+
+  1284-1180-0010: word errors HF 1, Core ML 2
+    LibriSpeech: UNC KNOCKED AT THE DOOR OF THE HOUSE AND A CHUBBY PLEASANT FACED WOMAN DRESSED ALL IN BLUE OPENED IT AND GREETED THE VISITORS WITH A SMILE
+    HF:          Unk knocked at the door of the house, and a chubby, pleasant-faced woman dressed all in blue, opened it and greeted the visitors with a smile.
+    Core ML:     Unk knocked at the door of the house, and at Chubby Pleasant faced woman, dressed all in blue, opened it and greeted the visitors with a smile.
+
+  1284-1180-0028: word errors HF 4, Core ML 2
+    LibriSpeech: A BED QUILT MADE OF PATCHES OF DIFFERENT KINDS AND COLORS OF CLOTH ALL NEATLY SEWED TOGETHER
+    HF:          A bed quilt made of patches of different kinds and collars of cloth, only lethal together.
+    Core ML:     A bed quilt made of patches of different kinds and collars of cloth, all neatly so together.
+
+  1284-1181-0006: word errors HF 2, Core ML 2
+    LibriSpeech: WELL THAT MAY BE TRUE AGREED MARGOLOTTE BUT ON THE CONTRARY A SERVANT WITH TOO MUCH BRAINS IS SURE TO BECOME INDEPENDENT AND HIGH AND MIGHTY AND FEEL ABOVE HER WORK
+    HF:          Well, that may be true, agreed Margotot, but on the contrary, a servant with too much brains is sure to become independent and high in mighty and feel above her work.
+    Core ML:     Well, that may be true, agreed Margulot, but on the contrary, a servant with too much brains is sure to become independent and high in mighty and feel above her work.
+
+  1284-134647-0007: word errors HF 4, Core ML 4
+    LibriSpeech: PROSCRIBED BY THE CIVIL AND ECCLESIASTICAL POWERS OF THE EMPIRE THE DONATISTS STILL MAINTAINED IN SOME PROVINCES PARTICULARLY IN NUMIDIA THEIR SUPERIOR NUMBERS AND FOUR HUNDRED BISHOPS ACKNOWLEDGED THE JURISDICTION OF THEIR PRIMATE
+    HF:          Prescribed by the single and ecclesiastical powers of the Empire, the Donatist still maintained in some provinces, particularly in Numidia, their superior numbers, and four hundred bishops acknowledge the jurisdiction of their primate.
+    Core ML:     Prescribed by the single and ecclesiastical powers of the empire, the Donatist still maintained in some provinces, particularly in Numidia, their superior numbers, and four hundred bishops acknowledge the jurisdiction of their primate.
+
+  1320-122617-0033: word errors HF 3, Core ML 3
+    LibriSpeech: IF HOWEVER THEY TAKE YOUR SCALP AS I TRUST AND BELIEVE THEY WILL NOT DEPEND ON IT UNCAS AND I WILL NOT FORGET THE DEED BUT REVENGE IT AS BECOMES TRUE WARRIORS AND TRUSTY FRIENDS
+    HF:          If however, they take your scalp, as I trust and believe they will not depend on it, Unkas and I will not forget the deed, but revenge it has become true warriors and trusty friends.
+    Core ML:     If however, they take your scalp, as I trust and believe they will not depend on it, Unkis and I will not forget the deed, but revenge it has become true warriors and trusty friends.
+
+  2094-142345-0033: word errors HF 0, Core ML 0
+    LibriSpeech: WHEN SHE HAD THAT BAD ILLNESS AND I WAS ONLY ELEVEN YEARS OLD SHE USED TO SAY YOU'LL HAVE A FRIEND ON EARTH IN YOUR AUNT RACHEL IF I'M TAKEN FROM YOU FOR SHE HAS A KIND HEART AND I'M SURE I'VE FOUND IT SO
+    HF:          When she had that bad illness, and I was only eleven years old, she used to say, You'll have a friend on earth in your aunt Rachel, if I'm taken from you, for she has a kind heart, and I'm sure I've found it so.
+    Core ML:     When she had that bad illness and I was only eleven years old, she used to say, You'll have a friend on earth in your aunt Rachel, if I'm taken from you, for she has a kind heart, and I'm sure I've found it so.
+
+  2300-131720-0017: word errors HF 2, Core ML 2
+    LibriSpeech: EDISON HAD INSTALLED HIS HISTORIC FIRST GREAT CENTRAL STATION SYSTEM IN NEW YORK ON THE MULTIPLE ARC SYSTEM COVERED BY HIS FEEDER AND MAIN INVENTION WHICH RESULTED IN A NOTABLE SAVING IN THE COST OF CONDUCTORS AS AGAINST A STRAIGHT TWO WIRE SYSTEM THROUGHOUT OF THE TREE KIND
+    HF:          Edison had installed his historic first great Central Station system in New York on the multiple arc system covered by his feeder and maidenvention, which resulted in a notable saving in the cost of conductors as against a straight two-wire system throughout of the tree kind.
+    Core ML:     Edison had installed his historic first great central station system in New York on the multiple arc system covered by his feeder and maidenvention, which resulted in a notable saving in the cost of conductors as against a straight two-wire system throughout of the tree kind.
+
+  2300-131720-0036: word errors HF 0, Core ML 0
+    LibriSpeech: THE METER CONTINUED IN GENERAL SERVICE DURING EIGHTEEN NINETY NINE AND PROBABLY UP TO THE CLOSE OF THE CENTURY
+    HF:          The meter continued in general service during 1899 and probably up to the close of the century.
+    Core ML:     The meter continued in general service during eighteen ninety nine, and probably up to the close of the century.
+
+  2300-131720-0037: word errors HF 1, Core ML 1
+    LibriSpeech: HE WEIGHED AND REWEIGHED THE METER PLATES AND PURSUED EVERY LINE OF INVESTIGATION IMAGINABLE BUT ALL IN VAIN
+    HF:          He weighed and rewaved the meter plates and pursued every line of investigation imaginable but all in vain.
+    Core ML:     He weighed and rewaived the meter plates and pursued every line of investigation imaginable but all in vain.
+
+  237-126133-0007: word errors HF 1, Core ML 3
+    LibriSpeech: BUT POLLY COULDN'T SPEAK AND IF JASPER HADN'T CAUGHT HER JUST IN TIME SHE WOULD HAVE TUMBLED OVER BACKWARD FROM THE STOOL PHRONSIE AND ALL
+    HF:          But Polly couldn't speak, and if Jasper hadn't caught her just in time, she would have tumbled over backward from the stool, fronzy and all.
+    Core ML:     But Polly couldn't speak, and if Jasper hadn't caught her just in time, she would have tumbled over backward from the stool, froze the end all.
+
+  237-126133-0016: word errors HF 1, Core ML 1
+    LibriSpeech: OH NO JASPER I MUST GO BY MY VERY OWN SELF
+    HF:          Oh, no, Japsor, I must go by my very own self.
+    Core ML:     Oh, no, Jabster, I must go by my very own self.
+
+  237-134493-0003: word errors HF 2, Core ML 2
+    LibriSpeech: FROM THE GRAVEYARD GATE ONE CAN COUNT A DOZEN GAYLY PAINTED FARMHOUSES THE GILDED WEATHER VANES ON THE BIG RED BARNS WINK AT EACH OTHER ACROSS THE GREEN AND BROWN AND YELLOW FIELDS
+    HF:          From the graveyard gate one can count a dozen gaily painted farmhouses, the gilded weather veins on the big red barns wink at each other across the green and brown and yellow fields.
+    Core ML:     From the graveyard gate one can count, a dozen gaily painted farmhouses, the gilded weather veins on the big red barns, wink at each other across the green and brown and yellow fields.
+
+  3570-5694-0005: word errors HF 1, Core ML 1
+    LibriSpeech: UNDER THE TABU CERTAIN VICTUALS AND MORE PARTICULARLY CERTAIN BEVERAGES ARE STRICTLY RESERVED FOR THE USE OF THE SUPERIOR CLASS
+    HF:          Under the taboo, certain victuals, and more particularly, certain beverages are strictly reserved for the use of the superior class.
+    Core ML:     Under the taboo, certain victuals, and more particularly certain beverages are strictly reserved for the use of the superior class.
+
+  3570-5694-0008: word errors HF 2, Core ML 0
+    LibriSpeech: THE CONSUMPTION OF LUXURIES IN THE TRUE SENSE IS A CONSUMPTION DIRECTED TO THE COMFORT OF THE CONSUMER HIMSELF AND IS THEREFORE A MARK OF THE MASTER
+    HF:          The consumption of luxuries in the true sense, his consumption directed to the comfort of the consumer himself, and is therefore a mark of the master.
+    Core ML:     The consumption of luxuries in the true sense is a consumption directed to the comfort of the consumer himself, and is therefore a mark of the master.
+
+  3575-170457-0050: word errors HF 1, Core ML 2
+    LibriSpeech: TABBY HAD TENDED THEM IN THEIR CHILDHOOD THEY AND NONE OTHER SHOULD TEND HER IN HER INFIRMITY AND AGE
+    HF:          Tabby had tended them in their childhood. They and none others should tend her in her infirmity and age.
+    Core ML:     Tabby had tended them in their childhood. They and none others should tend to her in her infirmity and age.
+
+  3729-6852-0005: word errors HF 1, Core ML 2
+    LibriSpeech: SILVIA WAS THE ADORATION OF FRANCE AND HER TALENT WAS THE REAL SUPPORT OF ALL THE COMEDIES WHICH THE GREATEST AUTHORS WROTE FOR HER ESPECIALLY OF THE PLAYS OF MARIVAUX FOR WITHOUT HER HIS COMEDIES WOULD NEVER HAVE GONE TO POSTERITY
+    HF:          Sylvia was the adoration of France, and her talent was the real support of all the comedies which the greatest authors wrote for her, especially of the plays of Marivaux, for without her, his comedies would never have gone to posterity.
+    Core ML:     Sylvia was the adoration of France, and her talent was the real support of all the comedies which the greatest authors wrote for her, especially of the plays of Mariovo, for without her, his comedies would never have gone to posterity.
+
+  4077-13754-0008: word errors HF 1, Core ML 3
+    LibriSpeech: IT HAS BEEN MY PRIVILEGE TO TREAD THE SOIL OF MANY LANDS TO OBSERVE THE CUSTOMS AND STUDY THE HABITS OF MORE NATIONS THAN ONE AND I HAVE YET TO FIND THE PLACE AND MEET THE PEOPLE WHERE AND WITH WHOM THE PURITY OF MAN AND WOMAN IS HELD MORE PRECIOUS THAN AMONG THE MALIGNED MORMONS IN THE MOUNTAIN VALLEYS OF THE WEST
+    HF:          It has been my privilege to tread the soil of many lands, to observe the customs and study the habits of more nations than one. And I have yet to find the place and meet the people, where and with whom the purity of man and woman is held more precious than among the maligned Mormons and the mountain valleys of the West.
+    Core ML:     It has been my privilege to tread the soil of many lands, to observe the customs and study the habits of more nations than one. And I have yet to find the place and meet the people, wherein with whom the purity of man and woman is held more precious than among the maligned Mormons and the mountain valleys of the West.
+
+  4077-13754-0011: word errors HF 2, Core ML 0
+    LibriSpeech: FEDERAL JUDGES AND UNITED STATES ATTORNEYS IN UTAH WHO WERE NOT MORMONS NOR LOVERS OF MORMONISM REFUSED TO ENTERTAIN COMPLAINTS OR PROSECUTE CASES UNDER THE LAW BECAUSE OF ITS MANIFEST INJUSTICE AND INADEQUACY
+    HF:          Federal judges and United States attorneys in Utah, who are not Mormons nor lovers of Mormonism, refuse to entertain complaints or prosecute cases under the law because of its manifest injustice and inadequacy.
+    Core ML:     Federal judges and United States attorneys in Utah, who were not Mormons nor lovers of Mormonism, refused to entertain complaints or prosecute cases under the law because of its manifest injustice and inadequacy.
+
+  4507-16021-0047: word errors HF 57, Core ML 60
+    LibriSpeech: YESTERDAY YOU WERE TREMBLING FOR A HEALTH THAT IS DEAR TO YOU TO DAY YOU FEAR FOR YOUR OWN TO MORROW IT WILL BE ANXIETY ABOUT MONEY THE DAY AFTER TO MORROW THE DIATRIBE OF A SLANDERER THE DAY AFTER THAT THE MISFORTUNE OF SOME FRIEND THEN THE PREVAILING WEATHER THEN SOMETHING THAT HAS BEEN BROKEN OR LOST THEN A PLEASURE WITH WHICH YOUR CONSCIENCE AND YOUR VERTEBRAL COLUMN REPROACH YOU AGAIN THE COURSE OF PUBLIC AFFAIRS
+    HF:          Yesterday you were trembling for a health that is dear to you. Today you fear for your own. Tomorrow it will be anxiety about money. The day after, tomorrow, the day a tribe of a slanderer, the day after that, the misfortune of some friend, then the prevailing weather, then something that has been broken or lost, then a pleasure with which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your veritable column reproach you. Again, the course of public affairs, which your
+    Core ML:     Yesterday you were trembling for a health that is dear to you. Today you fear for your own. Tomorrow it will be anxiety about money. The day after, tomorrow, the day a tribe of a slanderer, the day after that, the misfortune of some friend, then the prevailing weather, then something that has been broken or lost, then a pleasure with which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your veritable column reproach you. Again, the course of public affairs, which your conscience and your
+
+  4992-41797-0001: word errors HF 18, Core ML 19
+    LibriSpeech: WELL AS I SAY IT'S AN AWFUL QUEER WORLD THEY CLAP ALL THE BURGLARS INTO JAIL AND THE MURDERERS AND THE WIFE BEATERS I'VE ALLERS THOUGHT A GENTLE REPROOF WOULD BE ENOUGH PUNISHMENT FOR A WIFE BEATER CAUSE HE PROBABLY HAS A LOT O PROVOCATION THAT NOBODY KNOWS AND THE FIREBUGS CAN'T THINK O THE RIGHT NAME SOMETHING LIKE CENDENARIES AN THE BREAKERS O THE PEACE AN WHAT NOT AN YET THE LAW HAS NOTHIN TO SAY TO A MAN LIKE HEN LORD
+    HF:          Well, as I say, it's an awful queer world. They clap all the burglars and jailin the murderers and the white beaters. I allers thought a gentle reproof would be enough punishment for a white beater, cause he probably has a lot of provocation that nobody knows, and the firebugs can't think of the right name, something like Cindy Ares, and the breakers of the peace and whatnot, and yet the law has nothing to say to a man like him Lord.
+    Core ML:     Well, as I say, it's an awful queer world. They clap all the burglars and jailin the murderers and the white beaters. I allers thought a gentle reprove would be enough punishment for a white beater, cause he probably has a lot of provocation that nobody knows, and the firebugs can't think of the right name, something like Cindy Ares, and the breakers of the peace and whatnot, and yet the law has nothing to say to a man like him Lord.
+
+  5105-28241-0017: word errors HF 4, Core ML 2
+    LibriSpeech: AFTER PONDERING AWHILE HE SAID IF WE WERE FARTHER AWAY I SHOULD EXPECT TO FIND A DEPTH OF TWO OR THREE HUNDRED FATHOMS INSTEAD OF FIVE FATHOMS FIVE FATHOMS
+    HF:          After pondering a while, he said, If we were farther away, I should expect to find a depth of two or three hundred fathoms instead of five fathoms.
+    Core ML:     After pondering a while, he said, If we were farther away, I should expect to find a depth of two or three hundred fathoms instead of five fathoms, five fathoms.
+
+  5142-36377-0006: word errors HF 1, Core ML 0
+    LibriSpeech: A NEW MEMBER OF THE FAMILY CIRCLE WHO INSTANTLY ATTRACTED MY ATTENTION ENTERED THE ROOM
+    HF:          A new member of the family's circle, who instantly attracted my attention, entered the room.
+    Core ML:     A new member of the family circle, who instantly attracted my attention, entered the room.
+
+  5639-40744-0003: word errors HF 4, Core ML 4
+    LibriSpeech: IN A MOMENT HE COMMUNICATED HIS THOUGHTS TO HIS COMPANIONS AND IN THE NEXT MOMENT THEY RESOLVED TO TURN BACK AND CARRY HER OFF TO PLEASE RODOLFO FOR THE RICH WHO ARE OPEN HANDED ALWAYS FIND PARASITES READY TO ENCOURAGE THEIR BAD PROPENSITIES AND THUS TO CONCEIVE THIS WICKED DESIGN TO COMMUNICATE IT APPROVE IT RESOLVE ON RAVISHING LEOCADIA AND TO CARRY THAT DESIGN INTO EFFECT WAS THE WORK OF A MOMENT
+    HF:          In a moment, he communicated his thoughts to his companions, and in the next moment, they resolved to turn back and carry her off to please Rudolpho. For the rich, who are open-handed always find parasites ready to encourage their bad propensities. And thus to conceive this wicked design, to communicate it, approve it, resolve on ravish and leokadia, and to carry that design into effect was the work of a moment.
+    Core ML:     In a moment, he communicated his thoughts to his companions, and in the next moment, they resolved to turn back and carry her off to please Rudolpho. For the rich who are open-handed always find parasites ready to encourage their bad propensities. And thus to conceive this wicked design, to communicate it, approve it, resolve on ravish and leokadia, and to carry that design into effect was the work of a moment.
+
+  5639-40744-0027: word errors HF 9, Core ML 11
+    LibriSpeech: THUS SAYING AND PRESSING THE CRUCIFIX TO HER BREAST SHE FELL FAINTING INTO THE ARMS OF DONA ESTAFANIA WHO AS A GENTLEWOMAN TO WHOSE SEX PITY IS AS NATURAL AS CRUELTY IS TO MAN INSTANTLY PRESSED HER LIPS TO THOSE OF THE FAINTING GIRL SHEDDING OVER HER SO MANY TEARS THAT THERE NEEDED NO OTHER SPRINKLING OF WATER TO RECOVER LEOCADIA FROM HER SWOON
+    HF:          Thus saying, and pressing the crucifix to her breast, she fell fainting into the arms of Donna Estefania, who as a gentler woman, to whose sex pity is a natural as cruel to yes to man, instantly pressed her lips to those of the fainting girl, shedding over her so many tears that there needed no other sprinkling of water to recover Lelchadia from her swoon.
+    Core ML:     Thus saying, and pressing the crucifix to her breast, she fell fainting into the arms of Donna Estefania, who as a gentler woman, to whose sex pity is a natural as cruel to his two men, instantly pressed her lips to those of the fainting girl, shedding over her so many tears that there needed no other sprinkling of water to recover Lelchadia from her swoon.
+
+  5639-40744-0040: word errors HF 0, Core ML 1
+    LibriSpeech: THIS WAS DONE FOR THE EVENT TOOK PLACE AT A TIME WHEN THE CONSENT OF THE PARTIES WAS SUFFICIENT FOR THE CELEBRATION OF A MARRIAGE WITHOUT ANY OF THE PRELIMINARY FORMALITIES WHICH ARE NOW SO PROPERLY REQUIRED
+    HF:          This was done, for the event took place at a time when the consent of the parties was sufficient for the celebration of a marriage without any of the preliminary formalities which are now so properly required.
+    Core ML:     This was done, for the event took place at a time when the consent of the parties was sufficient for the celebration of the marriage, without any of the preliminary formalities which are now so properly required.
+
+  5683-32879-0020: word errors HF 1, Core ML 1
+    LibriSpeech: AND SHE THREW HER ARMS ROUND HER COUSIN'S NECK AND BRAVE RACHEL AT LAST BURST INTO TEARS
+    HF:          And she threw her arms round her cousin's neck and breathed Rachel at last, burst into tears.
+    Core ML:     And she threw her arms round her cousin's neck and breathed Rachel at last burst into tears.
+
+  61-70968-0012: word errors HF 4, Core ML 3
+    LibriSpeech: CRIES OF A NOTTINGHAM A NOTTINGHAM
+    HF:          Cries of a knotting-ham a knotting-ham
+    Core ML:     Cries of a knotting-ham, a knotting-
+
+  61-70968-0034: word errors HF 4, Core ML 5
+    LibriSpeech: A MONTFICHET A MONTFICHET GAMEWELL TO THE RESCUE
+    HF:          A mofiche, a mofiche, game well to the rescue.
+    Core ML:     A mofiche, a mofiche, a game well to the rescue.
+
+  61-70970-0024: word errors HF 6, Core ML 4
+    LibriSpeech: THEY MOVED THEREAFTER CAUTIOUSLY ABOUT THE HUT GROPING BEFORE AND ABOUT THEM TO FIND SOMETHING TO SHOW THAT WARRENTON HAD FULFILLED HIS MISSION
+    HF:          They moved there after cautiously about the hut, groping before and about them to find something to show that the warrant in head fulfilled his mission.
+    Core ML:     They moved there after cautiously about the hut, groping before and about them to find something to show that the warranton had fulfilled his mission.
+
+  6930-76324-0007: word errors HF 3, Core ML 1
+    LibriSpeech: NOW WHAT HAVE YOU TO SAY CYNTHIA SPRAGUE
+    HF:          Now, what have you to say? sent the esprag?
+    Core ML:     Now, what have you to say? Cynthia sprouted.
+
+  6930-76324-0015: word errors HF 1, Core ML 3
+    LibriSpeech: SMUGGLING THE HOUSE CLEANING PARAPHERNALIA INTO THE CELLAR WINDOW UNOBSERVED THAT AFTERNOON PROVED NO EASY TASK FOR CYNTHIA HAD ADDED A WHISK BROOM AND DUST PAN TO THE OUTFIT
+    HF:          Smuggling the house-cleaning paraphernalia into the cellar window, unobserved that afternoon proved no easy task, for Cynthia had added a whisk-room and dust-pan to the outfit.
+    Core ML:     Smuggling the house-cleaning paraphernalia into the cellar window, unobserved that afternoon proved no easy task, for Cynthia had added a whisked broom and dustpan to the outfit.
+
+  6930-81414-0008: word errors HF 0, Core ML 0
+    LibriSpeech: IT DID NOT BECKON OR INDEED MOVE AT ALL IT WAS AS STILL AS THE HAND OF DEATH
+    HF:          It did not beckon, or indeed move at all. It was as still as the hand of death.
+    Core ML:     It did not beckon or indeed move at all. It was as still as the hand of death.
+
+  6930-81414-0016: word errors HF 2, Core ML 2
+    LibriSpeech: BUT THAT IS KAFFAR'S KNIFE
+    HF:          But that is Kafir's life.
+    Core ML:     But that is Kafir's life,
+
+  7176-88083-0002: word errors HF 0, Core ML 0
+    LibriSpeech: HIS FEET WERE RED HIS LONG NARROW BEAK WITH ITS SAW TOOTHED EDGES AND SHARP HOOKED TIP WAS BRIGHT RED
+    HF:          His feet were red, his long, narrow beak, with its saw-toothed edges and sharp-hooked tip, was bright red.
+    Core ML:     His feet were red, his long, narrow beak, with its saw-toothed edges and sharp hooked tip, was bright red.
+
+  7176-92135-0009: word errors HF 2, Core ML 1
+    LibriSpeech: AND I SHOULD BEGIN WITH A SHORT HOMILY ON SOLILOQUY
+    HF:          And I should begin with a short homily on "Sunle Lukui"
+    Core ML:     And I should begin with a short homily on "Silulukwi".
+
+  8224-274384-0011: word errors HF 1, Core ML 0
+    LibriSpeech: THE ENGLISH IT IS EVIDENT HAD THEY NOT BEEN PREVIOUSLY ASSURED OF RECEIVING THE KING WOULD NEVER HAVE PARTED WITH SO CONSIDERABLE A SUM AND WHILE THEY WEAKENED THEMSELVES BY THE SAME MEASURE HAVE STRENGTHENED A PEOPLE WITH WHOM THEY MUST AFTERWARDS HAVE SO MATERIAL AN INTEREST TO DISCUSS
+    HF:          The English, it is evident, had they not been previously assured of receiving the king, would never have parted with so considerable a sum, and while they weakened themselves by the saying measure, have strengthened a people with whom they must afterwards have so material an interest to discuss.
+    Core ML:     The English, it is evident, had they not been previously assured of receiving the king, would never have parted with so considerable a sum, and while they weakened themselves by the same measure, have strengthened a people with whom they must afterwards have so material an interest to discuss.
+
+  8230-279154-0017: word errors HF 0, Core ML 2
+    LibriSpeech: THERE MAY BE A SPECIFIC FEELING WHICH COULD BE CALLED THE FEELING OF PASTNESS ESPECIALLY WHERE IMMEDIATE MEMORY IS CONCERNED
+    HF:          There may be a specific feeling which could be called the feeling of pastness, especially where immediate memory is concerned.
+    Core ML:     There may be a specific filling which could be called the filling of pastness, especially where immediate memory is concerned.
+
+  8230-279154-0025: word errors HF 0, Core ML 0
+    LibriSpeech: WE MIGHT PROVISIONALLY THOUGH PERHAPS NOT QUITE CORRECTLY DEFINE MEMORY AS THAT WAY OF KNOWING ABOUT THE PAST WHICH HAS NO ANALOGUE IN OUR KNOWLEDGE OF THE FUTURE SUCH A DEFINITION WOULD AT LEAST SERVE TO MARK THE PROBLEM WITH WHICH WE ARE CONCERNED THOUGH SOME EXPECTATIONS MAY DESERVE TO RANK WITH MEMORY AS REGARDS IMMEDIACY
+    HF:          We might provisionally, though perhaps not quite correctly, define memory as that way of knowing about the past, which has no analog in our knowledge of the future. Such a definition would at least serve to mark the problem with which we are concerned, though some expectations may deserve to rank with memory as regards immediacy.
+    Core ML:     We might provisionally, though perhaps not quite correctly, define memory as that way of knowing about the past, which has no analogue in our knowledge of the future. Such a definition would at least serve to mark the problem with which we are concerned, though some expectations may deserve to rank with memory as regards immediacy.
+
+  8455-210777-0024: word errors HF 0, Core ML 1
+    LibriSpeech: HOW MUCH OF EVIL OF REAL ACCOMPLISHED EVIL HAD THERE NOT OCCURRED TO ME DURING THE LAST FEW DAYS
+    HF:          How much of evil, of real accomplished evil, had there not occurred to me during the last few days?
+    Core ML:     How much of evil, a real accomplished evil, had there not occurred to me during the last few days?
+
+  8455-210777-0049: word errors HF 1, Core ML 1
+    LibriSpeech: LIEUTENANT CROSSTREES IS A VERY GALLANT OFFICER
+    HF:          Lt. Crostries is a very gallant officer.
+    Core ML:     Lt. Crostrys is a very gallant officer.
+
+  8555-284447-0002: word errors HF 10, Core ML 10
+    LibriSpeech: I WOULDN'T MIND A CUP O COFFEE MYSELF SAID CAP'N BILL I'VE HAD CONSID'BLE EXERCISE THIS MORNIN AND I'M ALL READY FOR BREAKFAS
+    HF:          I wouldn't mind a cup of coffee myself, said Kettlebell. I've had considerable exercise this morning and I'm already for breakfast.
+    Core ML:     I wouldn't mind a cup of coffee myself, said Kettleville. I've had considerable exercise this morning and I'm already for breakfast.
+
+  8555-284447-0004: word errors HF 0, Core ML 3
+    LibriSpeech: AS SOON AS THEY ENTERED THE ROOM OF THE GREAT KNIFE THE BOOLOOROO GAVE A YELL OF DISAPPOINTMENT
+    HF:          As soon as they entered the room of the great knife, the boolooroo gave a yell of disappointment.
+    Core ML:     As soon as they entered the room of the great knife, the boo-la-roo gave a yell of disappointment.
+
+  8555-284447-0018: word errors HF 1, Core ML 2
+    LibriSpeech: AT ONCE THE GOAT GAVE A LEAP ESCAPED FROM THE SOLDIERS AND WITH BOWED HEAD RUSHED UPON THE BOOLOOROO
+    HF:          At once the goat gave a leap, escaped from the soldiers, and with bowed head rushed upon the bularoo.
+    Core ML:     At once the goat gave a leap, escaped from the soldiers, and with bowed head rushed upon the bulu room.
+
+  8555-284449-0014: word errors HF 1, Core ML 2
+    LibriSpeech: THE FORMER BOOLOOROO GROANED
+    HF:          The former bullaroo groaned.
+    Core ML:     The former bull aroo groaned.
+
+  8555-284449-0015: word errors HF 2, Core ML 2
+    LibriSpeech: I'LL NOT BE WICKED ANY MORE SIGHED THE OLD BOOLOOROO I'LL REFORM
+    HF:          I'll not be wicked any more, sighed the old bull-roo I'll reform.
+    Core ML:     I'll not be wicked any more, sighed the old Blu-roo. I'll reform.
+
+  908-157963-0008: word errors HF 5, Core ML 4
+    LibriSpeech: THOU GENTLE MAID OF SILENT VALLEYS AND OF MODEST BROOKS FOR THOU SHALL BE CLOTHED IN LIGHT AND FED WITH MORNING MANNA TILL SUMMERS HEAT MELTS THEE BESIDE THE FOUNTAINS AND THE SPRINGS TO FLOURISH IN ETERNAL VALES THEY WHY SHOULD THEL COMPLAIN
+    HF:          Thou gentle maid of silent valleys and of modest brooks, for thou shalt be clothed in light, and fed with morning manna, till summer's heat melts thee beside the fountains and the springs, to flourish in eternal veils, they why should thou complain?
+    Core ML:     Thou gentle maid of silent valleys, and of modest brooks, for thou shalt be clothed in light, and fed with mourning manna, till summers heat melts thee beside the fountains and the springs, to flourish in eternal veils, they why should thou complain?

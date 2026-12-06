@@ -11,15 +11,15 @@
 		B0A500000000000000001200 /* encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000100 /* encoder_float16.mlpackage */; };
 		B0A500000000000000001201 /* decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000101 /* decoder_float16.mlpackage */; };
 		B0A500000000000000002012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
-		B0A500000000000000002202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000002202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */; };
 		B0A500000000000000002203 /* v1_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000103 /* v1_decoder_float16.mlpackage */; };
 		B0A500000000000000003012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
 		B0A500000000000000003014 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
-		B0A500000000000000003202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000003202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */; };
 		B0A500000000000000003204 /* v1_stateful_decoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */; };
 		B0A500000000000000004012 /* watch_benchmark in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000012 /* watch_benchmark */; };
 		B0A500000000000000004014 /* v1_decoder_tables in Resources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000014 /* v1_decoder_tables */; };
-		B0A500000000000000004202 /* v1_encoder4_cached_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */; };
+		B0A500000000000000004202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */; };
 		B0A500000000000000004205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */ = {isa = PBXBuildFile; fileRef = B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */; };
 /* End PBXBuildFile section */
 
@@ -28,7 +28,7 @@
 		B0A500000000000000000014 /* v1_decoder_tables */ = {isa = PBXFileReference; lastKnownFileType = folder; name = v1_decoder_tables; path = ../packages/v1/v1_decoder_tables; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000100 /* encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = encoder_float16.mlpackage; path = ../packages/baseline/encoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000101 /* decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = decoder_float16.mlpackage; path = ../packages/baseline/decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
-		B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_encoder4_cached_float16.mlpackage; path = ../packages/v1/v1_encoder4_cached_float16.mlpackage; sourceTree = SOURCE_ROOT; };
+		B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_cached_chunk_encoder_float16.mlpackage; path = ../packages/v1/v1_cached_chunk_encoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000103 /* v1_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_decoder_float16.mlpackage; path = ../packages/v1/v1_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_float16.mlpackage; path = ../packages/v1/v1_stateful_decoder_float16.mlpackage; sourceTree = SOURCE_ROOT; };
 		B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */ = {isa = PBXFileReference; lastKnownFileType = folder.mlpackage; name = v1_stateful_decoder_cross_cache_float16.mlpackage; path = ../packages/v1/v1_stateful_decoder_cross_cache_float16.mlpackage; sourceTree = SOURCE_ROOT; };
@@ -78,7 +78,7 @@
 			children = (
 				B0A500000000000000000100 /* encoder_float16.mlpackage */,
 				B0A500000000000000000101 /* decoder_float16.mlpackage */,
-				B0A500000000000000000102 /* v1_encoder4_cached_float16.mlpackage */,
+				B0A500000000000000000102 /* v1_cached_chunk_encoder_float16.mlpackage */,
 				B0A500000000000000000103 /* v1_decoder_float16.mlpackage */,
 				B0A500000000000000000104 /* v1_stateful_decoder_float16.mlpackage */,
 				B0A500000000000000000105 /* v1_stateful_decoder_cross_cache_float16.mlpackage */,
@@ -253,7 +253,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0A500000000000000002202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000002202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */,
 				B0A500000000000000002203 /* v1_decoder_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -262,7 +262,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0A500000000000000003202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000003202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */,
 				B0A500000000000000003204 /* v1_stateful_decoder_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -271,7 +271,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B0A500000000000000004202 /* v1_encoder4_cached_float16.mlpackage in Sources */,
+				B0A500000000000000004202 /* v1_cached_chunk_encoder_float16.mlpackage in Sources */,
 				B0A500000000000000004205 /* v1_stateful_decoder_cross_cache_float16.mlpackage in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

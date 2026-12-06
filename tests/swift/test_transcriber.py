@@ -13,9 +13,9 @@ import numpy
 import pytest
 import torch
 
-from moonshine_coreml.versions.v1.coreml import CoreMLEncoder4Cached
+from moonshine_coreml.versions.v1.coreml import CoreMLCachedChunkEncoder
 from moonshine_coreml.reference.hugging_face_model import SAMPLE_RATE, load_tokenizer
-from moonshine_coreml.data.librispeech import REPOSITORY_ROOT
+from moonshine_coreml import REPOSITORY_ROOT
 from moonshine_coreml.versions.v1.pytorch_support import ENCODER_FRAME_COUNT, MAX_RECORDING_SAMPLE_COUNT, plan_chunks
 from moonshine_coreml.versions.v1.pytorch import encode_with_cache
 
@@ -59,8 +59,8 @@ def v1_encoder_frames_by_clip(swift_programs, tmp_path_factory) -> dict[str, num
 
 
 @pytest.fixture(scope="module")
-def coreml_encoder4_cached() -> CoreMLEncoder4Cached:
-    return CoreMLEncoder4Cached.load("float16")
+def coreml_cached_chunk_encoder() -> CoreMLCachedChunkEncoder:
+    return CoreMLCachedChunkEncoder.load("float16")
 
 
 @pytest.fixture(scope="module")
@@ -90,7 +90,7 @@ def test_chunk_plan_is_pythons(swift_programs):
 
 @pytest.mark.parametrize("clip_id", BENCHMARK_CLIPS)
 def test_v1_encoder_frames_are_pythons_bit_for_bit(
-    swift_programs, v1_encoder_frames_by_clip, coreml_encoder4_cached, clip_id, tmp_path
+    swift_programs, v1_encoder_frames_by_clip, coreml_cached_chunk_encoder, clip_id, tmp_path
 ):
     """The same package in both, so any difference is Swift's chunking, state or copying. Python gets Swift's own
     reformatted frames."""
@@ -99,7 +99,7 @@ def test_v1_encoder_frames_are_pythons_bit_for_bit(
     channels_first_frames = swift_programs.reformat(audio_frames, tmp_path / "reformatted.f16")
     real_frame_count = BENCHMARK_CLIPS[clip_id]["real_encoder_frame_count"]
     python_frames = encode_with_cache(
-        coreml_encoder4_cached, torch.from_numpy(channels_first_frames.astype(numpy.float32)), real_frame_count
+        coreml_cached_chunk_encoder, torch.from_numpy(channels_first_frames.astype(numpy.float32)), real_frame_count
     )[0, :, 0].T.numpy()
 
     swift_frames = v1_encoder_frames_by_clip[clip_id]

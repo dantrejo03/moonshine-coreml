@@ -11,7 +11,7 @@ import pytest
 from moonshine_coreml.coreml_tools.conversion import package_path
 from moonshine_coreml.versions.v1 import coreml as v1
 from moonshine_coreml.reference.hugging_face_model import SAMPLES_PER_FRAME
-from moonshine_coreml.data.librispeech import REPOSITORY_ROOT
+from moonshine_coreml import REPOSITORY_ROOT
 from moonshine_coreml.versions.baseline import coreml as baseline
 from moonshine_coreml.versions.v1.pytorch_support import (
     AUDIO_FRAME_COUNT,
@@ -27,7 +27,7 @@ SWIFT_SOURCE_PATHS = [
 APP_PACKAGE_PATHS = [
     package_path(baseline.PACKAGES_DIRECTORY, baseline.ENCODER_PACKAGE_NAME, "float16"),
     package_path(baseline.PACKAGES_DIRECTORY, baseline.DECODER_PACKAGE_NAME, "float16"),
-    package_path(v1.PACKAGES_DIRECTORY, v1.ENCODER4_CACHED_PACKAGE_NAME, "float16"),
+    package_path(v1.PACKAGES_DIRECTORY, v1.CACHED_CHUNK_ENCODER_PACKAGE_NAME, "float16"),
     package_path(v1.PACKAGES_DIRECTORY, v1.DECODER_PACKAGE_NAME, "float16"),
     *(
         package_path(v1.PACKAGES_DIRECTORY, v1.decoder_package_name("float16", uses_cross_attention_cache), "float16")

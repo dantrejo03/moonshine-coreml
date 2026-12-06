@@ -1,7 +1,8 @@
 """The baseline's Core ML encoder packages against BaselineEncoder, the PyTorch module it was converted from.
 
-Both get identical inputs: the clip zero-padded to 35 s and the frame mask from prepare_encoder_inputs. Stage 2 proved
-BaselineEncoder matches HF, so any difference here comes from conversion or precision.
+Both get identical inputs: the clip zero-padded to 35 s and the frame mask from prepare_encoder_inputs.
+tests/pytorch/baseline/test_correctness.py proved BaselineEncoder matches HF, so any difference here comes from
+conversion or precision.
 
     .venv/bin/python -m pytest tests/coreml/baseline/test_encoder.py -s   # -s prints each signal's numbers
 """
@@ -20,7 +21,7 @@ from moonshine_coreml.versions.baseline.pytorch import ENCODER_FRAME_COUNT, FIXE
 PRECISION_NAMES = list(COMPUTE_UNITS_BY_PRECISION)
 ENCODER_FRAME_SECONDS = FIXED_AUDIO_SECONDS / ENCODER_FRAME_COUNT  # 20 ms
 
-# float32 checks the conversion, so it gets stage 2's bar: float32 rounding gives differences around 1e-5.
+# float32 checks the conversion, so it gets the PyTorch tests' bar: float32 rounding gives differences around 1e-5.
 FLOAT32_MAX_ALLOWED_FRAME_DIFFERENCE = 1e-3
 # float16 measures precision loss. A starting bar, from ~/moonshine-coreml-conversion's whole-clip bar, applied here to
 # every single frame: a whole-clip cosine is dominated by loud speech and can hide a few bad quiet frames.

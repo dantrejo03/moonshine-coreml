@@ -80,11 +80,11 @@ struct StatefulDecoder {
                 try model.prediction(from: inputs, using: state)
             }
             let (nextTokenId, choosingTokenDuration) = try PartTimer.measure("choosing token", index: position + 1) {
-                try GreedyDecoder.indexOfHighestScore(in: GreedyDecoder.logits(from: outputs))
+                try NextTokenChoice.indexOfHighestScore(in: NextTokenChoice.logits(from: outputs))
             }
             if steps.isEmpty {
                 // Once per transcription and outside every part, so its cost lands in left over.
-                logitsLayout = describeLayout(of: try GreedyDecoder.logits(from: outputs))
+                logitsLayout = describeLayout(of: try NextTokenChoice.logits(from: outputs))
             }
             steps.append(DecoderStepTiming(
                 buildingInputs: buildingInputsDuration, prediction: predictionDuration, choosingToken: choosingTokenDuration
