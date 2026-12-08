@@ -118,7 +118,7 @@ token ids into text isn't included.
 The scope that follows from it:
 
 - **Push-to-talk, not streaming.** Streaming, showing text while the person talks, is a different product with a
-  different metric. The Swift package's `MoonshineStreaming` covers it; this writeup doesn't.
+  different metric, and this writeup doesn't cover it.
 - **Apple Watch Series 9 or later, on watchOS 11 or later.** A Series 9 is the only watch it was measured on, and
   watchOS 11 is the first with Core ML state, which the optimized decoder needs.
 - **Recordings up to 15 s.** That's what a quick note runs to, and it's a starting point rather than a measured limit:
